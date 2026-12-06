@@ -7,3 +7,8 @@
 - [x] Consolidate splash, welcome, and install into one first-run flow.
 - [x] Apply the official logo to authentication and install surfaces.
 - [x] Verify first-visit, returning-user, install, mobile, and desktop behavior.
+
+- [x] Remove promotional homepage hero, statistics, and competing signup blocks.
+- [ ] Add organizer form builder, public forms, registration management, and discovery.
+- [ ] Apply form schema to existing database and verify a real organizer registration.
+- [ ] Verify mobile/desktop, validation rules, and save changes.

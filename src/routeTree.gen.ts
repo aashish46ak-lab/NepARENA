@@ -56,6 +56,7 @@ import { Route as OrgFollowersIdRouteImport } from './routes/org-followers.$id'
 import { Route as PostsIdRouteImport } from './routes/posts.$id'
 import { Route as TournamentsIdRouteImport } from './routes/tournaments.$id'
 import { Route as VoteGoatRouteImport } from './routes/vote.goat'
+import { Route as OrgNameFormsFormIdRouteImport } from './routes/$orgName.forms.$formId'
 import { Route as AdminTournamentsIdRouteImport } from './routes/admin.tournaments.$id'
 import { Route as OSlugAboutRouteImport } from './routes/o.$slug.about'
 import { Route as OSlugHistoryRouteImport } from './routes/o.$slug.history'
@@ -296,6 +297,11 @@ const VoteGoatRoute = VoteGoatRouteImport.update({
   path: '/vote/goat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrgNameFormsFormIdRoute = OrgNameFormsFormIdRouteImport.update({
+  id: '/$orgName/forms/$formId',
+  path: '/$orgName/forms/$formId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminTournamentsIdRoute = AdminTournamentsIdRouteImport.update({
   id: '/admin/tournaments/$id',
   path: '/admin/tournaments/$id',
@@ -365,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/auth/': typeof AuthIndexRoute
   '/games/': typeof GamesIndexRoute
   '/members/': typeof MembersIndexRoute
+  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
@@ -416,6 +423,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthIndexRoute
   '/games': typeof GamesIndexRoute
   '/members': typeof MembersIndexRoute
+  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
@@ -470,6 +478,7 @@ export interface FileRoutesById {
   '/auth/': typeof AuthIndexRoute
   '/games/': typeof GamesIndexRoute
   '/members/': typeof MembersIndexRoute
+  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
@@ -525,6 +534,7 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/games/'
     | '/members/'
+    | '/$orgName/forms/$formId'
     | '/admin/tournaments/$id'
     | '/o/$slug/about'
     | '/o/$slug/history'
@@ -576,6 +586,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/games'
     | '/members'
+    | '/$orgName/forms/$formId'
     | '/admin/tournaments/$id'
     | '/o/$slug/about'
     | '/o/$slug/history'
@@ -629,6 +640,7 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/games/'
     | '/members/'
+    | '/$orgName/forms/$formId'
     | '/admin/tournaments/$id'
     | '/o/$slug/about'
     | '/o/$slug/history'
@@ -672,6 +684,7 @@ export interface RootRouteChildren {
   PostsIdRoute: typeof PostsIdRoute
   VoteGoatRoute: typeof VoteGoatRoute
   AuthIndexRoute: typeof AuthIndexRoute
+  OrgNameFormsFormIdRoute: typeof OrgNameFormsFormIdRoute
   AdminTournamentsIdRoute: typeof AdminTournamentsIdRoute
 }
 
@@ -1006,6 +1019,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoteGoatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$orgName/forms/$formId': {
+      id: '/$orgName/forms/$formId'
+      path: '/$orgName/forms/$formId'
+      fullPath: '/$orgName/forms/$formId'
+      preLoaderRoute: typeof OrgNameFormsFormIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/tournaments/$id': {
       id: '/admin/tournaments/$id'
       path: '/admin/tournaments/$id'
@@ -1154,6 +1174,7 @@ const rootRouteChildren: RootRouteChildren = {
   PostsIdRoute: PostsIdRoute,
   VoteGoatRoute: VoteGoatRoute,
   AuthIndexRoute: AuthIndexRoute,
+  OrgNameFormsFormIdRoute: OrgNameFormsFormIdRoute,
   AdminTournamentsIdRoute: AdminTournamentsIdRoute,
 }
 export const routeTree = rootRouteImport
