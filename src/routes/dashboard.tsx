@@ -1,3 +1,5 @@
+import { FileText } from 'lucide-react'; // existing lucide-react import ma FileText thapnuhola
+import { FormsPanel } from '@/components/forms/FormsPanel';
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type ElementType } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -46,6 +48,7 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: "dashboard", label: "Overview", icon: LayoutDashboard },
+  { id: 'forms', label: 'Forms', icon: FileText },
   { id: "tournaments", label: "Tournaments", icon: Trophy },
   { id: "forms", label: "Forms", icon: ClipboardList },
   { id: "players", label: "Players / Teams", icon: Users, ownerOnly: true },
