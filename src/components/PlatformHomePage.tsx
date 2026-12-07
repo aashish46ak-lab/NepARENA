@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 import { HomeTournamentStrip } from "@/components/HomeTournamentStrip";
 import { PendingMatchesPanel } from "@/components/PendingMatchesPanel";
 import { useAuth } from "@/hooks/useAuth";
+import { ActiveForms } from "@/components/forms/ActiveForms";
 
-/** Shared content width ramp by breakpoint */
 const shell =
   "mx-auto w-full max-w-md px-3 sm:max-w-2xl sm:px-4 md:max-w-3xl lg:max-w-5xl lg:px-6";
 
@@ -37,7 +37,6 @@ export function PlatformHomePage() {
         </div>
       </div>
 
-      {/* Main grid: phone 1 col · lg+ feed + rail */}
       <div className={cn(shell, "pb-8 pt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 lg:pt-5")}>
         <div className="min-w-0">
           {user && (
@@ -52,15 +51,14 @@ export function PlatformHomePage() {
 
           {user && <PendingMatchesPanel />}
 
+          <ActiveForms title="Open registrations" />
+
           <section className="border-b border-white/5 lg:border-0" data-onboard="feed">
             <div className="pb-4 pt-4 lg:pt-0">
               <div className="mb-3 flex items-center gap-2">
                 <Newspaper className="h-4 w-4 text-sky-400" />
                 <h2 className="text-sm font-semibold text-white sm:text-base">Feed</h2>
-                <Link
-                  to="/feed"
-                  className="ml-auto text-xs font-medium text-sky-400 hover:underline sm:text-sm"
-                >
+                <Link to="/feed" className="ml-auto text-xs font-medium text-sky-400 hover:underline sm:text-sm">
                   Open full feed
                 </Link>
               </div>
@@ -81,9 +79,7 @@ export function PlatformHomePage() {
                     }}
                     className={cn(
                       "flex-1 rounded-full py-2 text-xs font-semibold transition sm:py-2.5 sm:text-sm",
-                      feedMode === id
-                        ? "bg-white/10 text-white shadow-sm"
-                        : "text-neutral-500 hover:text-neutral-300",
+                      feedMode === id ? "bg-white/10 text-white shadow-sm" : "text-neutral-500 hover:text-neutral-300",
                     )}
                   >
                     {label}
@@ -94,19 +90,12 @@ export function PlatformHomePage() {
               <SocialFeed key={feedKey} mode={feedMode} hideComposer />
             </div>
           </section>
-
         </div>
 
-        {/* Desktop / large tablet rail */}
         <aside className="hidden lg:block">
           <div className="sticky top-28 space-y-5">
-            <div
-              className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
-              data-onboard="tournament-strip"
-            >
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                Cups
-              </p>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-onboard="tournament-strip">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Cups</p>
               <HomeTournamentStrip />
             </div>
           </div>

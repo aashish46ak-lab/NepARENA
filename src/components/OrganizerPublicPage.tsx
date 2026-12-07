@@ -29,6 +29,7 @@ import {
   isUpcomingStatus,
   isHistoryStatus,
 } from "@/components/OrganizerSquareCard";
+import { ActiveForms } from "@/components/forms/ActiveForms";
 
 type TabId = "home" | "posts" | "live" | "history" | "message" | "gallery";
 type Tourney = {
@@ -358,6 +359,8 @@ export function OrganizerPublicPage() {
                   {primaryGame ? String(primaryGame).replace(/_/g, " ") : "Not set"}
                 </p>
               </div>
+
+              <ActiveForms organizerId={organizer.id} title="Active registration forms" />
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center transition hover:border-sky-400/30 hover:bg-sky-500/5">

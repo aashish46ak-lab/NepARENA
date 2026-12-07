@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   Shield, Loader2, Trophy, Users, Settings, LayoutDashboard,
   History, Link2, ShieldCheck, Flag, MessageCircle,
-  Newspaper, MoreVertical, User, ChevronDown,
+  Newspaper, MoreVertical, User, ChevronDown, ClipboardList,
 } from "lucide-react";
 import { DashboardOverview } from "@/components/admin/DashboardOverview";
 import { TournamentsPanel } from "@/components/admin/TournamentsPanel";
@@ -19,12 +19,13 @@ import { ReportsPanel } from "@/components/admin/ReportsPanel";
 import { SiteSettingsPanel } from "@/components/admin/SiteSettingsPanel";
 import { MessagesInbox } from "@/components/MessagesInbox";
 import { SocialFeed } from "@/components/SocialFeed";
+import { FormsPanel } from "@/components/forms/FormsPanel";
 import { getDefaultOrganizer, listOrganizerMemberships } from "@/lib/organizers";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
-  validateSearch: (search: { t?: string }): { t: string } => ({
+  validateSearch: (search: Record<string, unknown>): { t: string } => ({
     t: typeof search.t === "string" ? search.t : "dashboard",
   }),
   head: () => ({
@@ -46,6 +47,7 @@ interface Section {
 const SECTIONS: Section[] = [
   { id: "dashboard", label: "Overview", icon: LayoutDashboard },
   { id: "tournaments", label: "Tournaments", icon: Trophy },
+  { id: "forms", label: "Forms", icon: ClipboardList },
   { id: "players", label: "Players / Teams", icon: Users, ownerOnly: true },
   { id: "reports", label: "Results / Reports", icon: Flag },
   { id: "history", label: "History", icon: History },
@@ -56,7 +58,7 @@ const SECTIONS: Section[] = [
   { id: "settings", label: "Site Settings", icon: Settings },
 ];
 
-const MOD_ALLOWED = new Set(["tournaments", "reports", "messages", "feed"]);
+const MOD_ALLOWED = new Set(["tournaments", "forms", "reports", "messages", "feed"]);
 
 function DashboardPage() {
   const { user, loading, isAdmin, isOwner, roles } = useAuth();
@@ -369,10 +371,9 @@ function DashboardPage() {
                 organizerMeta={orgMeta ? { name: orgMeta.name, logo_url: orgMeta.logo_url, slug: orgMeta.slug || "" } : undefined}
               />
             )}
-            {active === "messages" && orgId && (
-              <MessagesInbox mode="organizer" organizerId={orgId} />
-            )}
+            {active === "messages" && orgId && <MessagesInbox mode="organizer" organizerId={orgId} />}
             {active === "tournaments" && <TournamentsPanel />}
+            {active === "forms" && <FormsPanel organizerId={orgId} orgSlug={orgMeta?.slug ?? null} />}
             {active === "players" && isOrgOwner && <UsersPanel />}
             {active === "reports" && <ReportsPanel />}
             {active === "history" && <HistoryPanel />}
