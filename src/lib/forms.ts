@@ -26,7 +26,7 @@ export async function uploadFormFile(file: File, formId: string, imageOnly: bool
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Sign in to upload an attachment");
   const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-  const path = `${user.id}/${formId}/${crypto.randomUUID()}.${ext}`;
+  const path = `${user.id}/${formId}/${crypto.randomUUID().toLowerCase()}.${ext}`;
   const { error } = await supabase.storage.from("form-uploads").upload(path, file, { upsert: false, contentType: file.type });
   if (error) throw new Error("Attachment upload failed. Please try again.");
   return path;
