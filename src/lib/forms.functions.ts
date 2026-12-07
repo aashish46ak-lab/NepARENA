@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { RegistrationForm } from "./forms-schema";
 // Public read uses the same existing account project, never a privileged key.
 export const getPublicForm = createServerFn({ method: "GET" })
-  .inputValidator(z.object({ slug: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/), id: z.string().uuid() }))
+  .inputValidator((d: unknown) => z.object({ slug: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/), id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const key = "sb_publishable_H-A3XMZW18syaPUJCMk-yA_QhNZ8VQn";
     const client = createClient("https://jssexmnwpwjzkqxkevqf.supabase.co", key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => {

@@ -31,3 +31,34 @@ export async function uploadFormFile(file: File, formId: string, imageOnly: bool
   if (error) throw new Error("Attachment upload failed. Please try again.");
   return path;
 }
+export async function listOrganizerForms(organizerId: string) { return listForms(organizerId, false); }
+export async function deleteForm(id: string) {
+  const { error } = await supabase.from("forms").delete().eq("id", id);
+  if (error) throw new Error("Could not delete the form.");
+}
+export async function listRegistrations(formIds: string[]): Promise<Registration[]> {
+  if (!formIds.length) return [];
+  const { data, error } = await supabase.from("form_submissions").select("*").in("form_id", formIds).order("submitted_at", { ascending: false }).limit(1000);
+  if (error) throw new Error("Registrations are unavailable.");
+  const rows = (data ?? []) as Registration[];
+  const ids = [...new Set(rows.map(r => r.user_id).filter((x): x is string => !!x))];
+  if (ids.length) {
+    const { data: profiles } = await supabase.from("public_members").select("id,username,full_name,avatar_url").in("id", ids);
+    const map = new Map((profiles ?? []).map((p: { id: string; username: string | null; full_name: string | null; avatar_url: string | null }) => [p.id, p]));
+    rows.forEach(r => { if (r.user_id) r.profile = map.get(r.user_id); });
+  }
+  return rows;
+}
+export async function setRegistrationStatus(id: string, status: "approved" | "rejected" | "pending") {
+  const { error } = await supabase.from("form_submissions").update({ status }).eq("id", id);
+  if (error) throw new Error("Could not update the registration.");
+}
+export async function deleteRegistration(id: string) {
+  const { error } = await supabase.from("form_submissions").delete().eq("id", id);
+  if (error) throw new Error("Could not delete the registration.");
+}
+export async function attachmentLink(path: string) {
+  const { data, error } = await supabase.storage.from("form-uploads").createSignedUrl(path, 600);
+  if (error || !data) throw new Error("Attachment unavailable.");
+  return data.signedUrl;
+}

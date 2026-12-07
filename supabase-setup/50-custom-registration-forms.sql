@@ -139,7 +139,9 @@ GRANT EXECUTE ON FUNCTION public.submit_registration_form(uuid,jsonb,text) TO an
 CREATE FUNCTION public.decrement_form_registrations() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN UPDATE public.forms SET registration_count=greatest(0,registration_count-1) WHERE id=old.form_id; RETURN old; END; $$;
 REVOKE ALL ON FUNCTION public.decrement_form_registrations() FROM PUBLIC;
 CREATE TRIGGER decrement_form_registration AFTER DELETE ON public.form_submissions FOR EACH ROW EXECUTE FUNCTION public.decrement_form_registrations();
--- Create private 'form-uploads' bucket via Storage API, 5MB, PDF/PNG/JPEG/WebP only.
+GRANT DELETE ON public.forms TO authenticated;
+CREATE POLICY forms_delete ON public.forms FOR DELETE TO authenticated USING(public.can_manage_registration_forms(organizer_id));
+INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types) VALUES('form-uploads','form-uploads',false,5242880,ARRAY['application/pdf','image/png','image/jpeg','image/webp']) ON CONFLICT(id) DO NOTHING;
 CREATE POLICY form_upload_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='form-uploads' AND (storage.foldername(name))[1]=auth.uid()::text AND EXISTS(SELECT 1 FROM public.forms WHERE id::text=(storage.foldername(name))[2] AND status='active' AND (end_date IS NULL OR end_date>now()) AND (max_registrations IS NULL OR registration_count<max_registrations)));
 CREATE POLICY form_upload_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id='form-uploads' AND ((storage.foldername(name))[1]=auth.uid()::text OR EXISTS(SELECT 1 FROM public.form_submissions s WHERE public.can_manage_form(s.form_id) AND EXISTS(SELECT 1 FROM jsonb_each_text(s.submission_data) a WHERE a.value=storage.objects.name))));
 COMMIT;
