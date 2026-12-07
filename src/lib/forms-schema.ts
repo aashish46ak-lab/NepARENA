@@ -21,6 +21,8 @@ export const formSchema = z.object({
   id: z.string().uuid(), organizer_id: z.string().uuid(), title: z.string().trim().min(1).max(150),
   description: z.string().max(3000), event_name: z.string().max(150),
   cover_image: z.union([z.literal(""), z.string().url().max(2000).refine(v => v.startsWith("https://"), "Use an HTTPS image")]),
+  payment_qr_url: z.union([z.literal(""), z.string().url().max(2000).refine(v => v.startsWith("https://"), "Use an HTTPS image")]).default(""),
+  registration_fee: z.number().min(0).max(99999999.99).default(0),
   status: z.enum(["draft", "active", "closed"]), start_date: z.string().datetime().nullable(), end_date: z.string().datetime().nullable(),
   max_registrations: z.number().int().min(1).max(100000).nullable(),
   settings: z.object({ login_required: z.boolean(), multiple_submissions: z.boolean(), success_message: z.string().trim().min(1).max(1000), submit_text: z.string().trim().min(1).max(60) }),
@@ -67,7 +69,27 @@ export function isFormOpen(form: Pick<RegistrationForm, "status" | "start_date" 
   return form.status === "active" && (!form.start_date || Date.parse(form.start_date) <= now) && (!form.end_date || Date.parse(form.end_date) > now) && (form.max_registrations === null || (form.registration_count ?? 0) < form.max_registrations);
 }
 export function emptyForm(organizerId: string): RegistrationForm {
-  return { id: crypto.randomUUID(), organizer_id: organizerId, title: "", description: "", event_name: "", cover_image: "", status: "draft", start_date: null, end_date: null, max_registrations: null, settings: { login_required: true, multiple_submissions: false, success_message: "Registration received. Thank you!", submit_text: "Register now" }, fields: [emptyField()] };
+  return {
+    id: crypto.randomUUID(),
+    organizer_id: organizerId,
+    title: "",
+    description: "",
+    event_name: "",
+    cover_image: "",
+    payment_qr_url: "",
+    registration_fee: 0,
+    status: "draft",
+    start_date: null,
+    end_date: null,
+    max_registrations: null,
+    settings: {
+      login_required: true,
+      multiple_submissions: false,
+      success_message: "Registration received. Thank you!",
+      submit_text: "Register now",
+    },
+    fields: [emptyField()],
+  };
 }
 export function emptyField(): FormField {
   return { id: crypto.randomUUID(), field_type: "short_text", label: "Display Name", placeholder: "", description: "", required: true, visible: true, options: [], min_length: null, max_length: null, min_number: null, max_number: null, default_value: "" };
