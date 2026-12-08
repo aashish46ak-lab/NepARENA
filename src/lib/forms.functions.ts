@@ -14,6 +14,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_H-A3XMZW18syaPUJCMk-yA_QhNZ8VQn
 export const getPublicForm = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data }) => {
+    const input = inputSchema.parse(data);
     const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: {
