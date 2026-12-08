@@ -59,6 +59,7 @@ import { Route as VoteGoatRouteImport } from './routes/vote.goat'
 import { Route as OrgNameFormsFormIdRouteImport } from './routes/$orgName.forms.$formId'
 import { Route as AdminTournamentsIdRouteImport } from './routes/admin.tournaments.$id'
 import { Route as OSlugAboutRouteImport } from './routes/o.$slug.about'
+import { Route as OSlugFormsRouteImport } from './routes/o.$slug.forms'
 import { Route as OSlugHistoryRouteImport } from './routes/o.$slug.history'
 import { Route as OSlugPostsRouteImport } from './routes/o.$slug.posts'
 
@@ -312,6 +313,11 @@ const OSlugAboutRoute = OSlugAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => OSlugRoute,
 } as any)
+const OSlugFormsRoute = OSlugFormsRouteImport.update({
+  id: '/forms',
+  path: '/forms',
+  getParentRoute: () => OSlugRoute,
+} as any)
 const OSlugHistoryRoute = OSlugHistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -374,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
+  '/o/$slug/forms': typeof OSlugFormsRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
   '/o/$slug/posts': typeof OSlugPostsRoute
 }
@@ -426,6 +433,7 @@ export interface FileRoutesByTo {
   '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
+  '/o/$slug/forms': typeof OSlugFormsRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
   '/o/$slug/posts': typeof OSlugPostsRoute
 }
@@ -481,6 +489,7 @@ export interface FileRoutesById {
   '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
+  '/o/$slug/forms': typeof OSlugFormsRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
   '/o/$slug/posts': typeof OSlugPostsRoute
 }
@@ -537,6 +546,7 @@ export interface FileRouteTypes {
     | '/$orgName/forms/$formId'
     | '/admin/tournaments/$id'
     | '/o/$slug/about'
+    | '/o/$slug/forms'
     | '/o/$slug/history'
     | '/o/$slug/posts'
   fileRoutesByTo: FileRoutesByTo
@@ -589,6 +599,7 @@ export interface FileRouteTypes {
     | '/$orgName/forms/$formId'
     | '/admin/tournaments/$id'
     | '/o/$slug/about'
+    | '/o/$slug/forms'
     | '/o/$slug/history'
     | '/o/$slug/posts'
   id:
@@ -643,6 +654,7 @@ export interface FileRouteTypes {
     | '/$orgName/forms/$formId'
     | '/admin/tournaments/$id'
     | '/o/$slug/about'
+    | '/o/$slug/forms'
     | '/o/$slug/history'
     | '/o/$slug/posts'
   fileRoutesById: FileRoutesById
@@ -1040,6 +1052,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OSlugAboutRouteImport
       parentRoute: typeof OSlugRoute
     }
+    '/o/$slug/forms': {
+      id: '/o/$slug/forms'
+      path: '/forms'
+      fullPath: '/o/$slug/forms'
+      preLoaderRoute: typeof OSlugFormsRouteImport
+      parentRoute: typeof OSlugRoute
+    }
     '/o/$slug/history': {
       id: '/o/$slug/history'
       path: '/history'
@@ -1125,12 +1144,14 @@ const TournamentsRouteWithChildren = TournamentsRoute._addFileChildren(
 
 interface OSlugRouteChildren {
   OSlugAboutRoute: typeof OSlugAboutRoute
+  OSlugFormsRoute: typeof OSlugFormsRoute
   OSlugHistoryRoute: typeof OSlugHistoryRoute
   OSlugPostsRoute: typeof OSlugPostsRoute
 }
 
 const OSlugRouteChildren: OSlugRouteChildren = {
   OSlugAboutRoute: OSlugAboutRoute,
+  OSlugFormsRoute: OSlugFormsRoute,
   OSlugHistoryRoute: OSlugHistoryRoute,
   OSlugPostsRoute: OSlugPostsRoute,
 }

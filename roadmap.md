@@ -9,6 +9,8 @@
 - [x] Verify first-visit, returning-user, install, mobile, and desktop behavior.
 
 - [x] Remove promotional homepage hero, statistics, and competing signup blocks.
-- [ ] Add organizer form builder, public forms, registration management, and discovery.
-- [ ] Apply form schema to existing database and verify a real organizer registration.
-- [ ] Verify mobile/desktop, validation rules, and save changes.
+- [ ] Restore the dashboard and add one Forms destination under Overview.
+- [ ] Complete the shared-schema form builder, organizer forms list, and submission review.
+- [ ] Connect organizer Forms navigation, active-form discovery, and public submission.
+- [ ] Fix all TypeScript/build errors and add focused form-rule tests.
+- [ ] Verify organizer and player flows on mobile/desktop with the existing database.

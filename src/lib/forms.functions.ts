@@ -8,14 +8,24 @@ const inputSchema = z.object({
   id: z.string().uuid(),
 });
 
-type PublicFormInput = z.infer<typeof inputSchema>;
+const SUPABASE_URL = "https://jssexmnwpwjzkqxkevqf.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_H-A3XMZW18syaPUJCMk-yA_QhNZ8VQn";
 
 export const getPublicForm = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown): PublicFormInput => inputSchema.parse(d))
-  .handler(async ({ data }: { data: PublicFormInput }) => {
-    const key = "sb_publishable_H-A3XMZW18syaPUJCMk-yA_QhNZ8VQn";
-    const client = createClient("https://jssexmnwpwjzkqxkevqf.supabase.co", key, {
+  .inputValidator((input: unknown) => inputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) => {
+          const headers = new Headers(init?.headers);
+          if (headers.get("Authorization") === `Bearer ${SUPABASE_PUBLISHABLE_KEY}`) {
+            headers.delete("Authorization");
+          }
+          headers.set("apikey", SUPABASE_PUBLISHABLE_KEY);
+          return fetch(input, { ...init, headers });
+        },
+      },
     });
     const { data: form, error } = await client
       .from("forms")

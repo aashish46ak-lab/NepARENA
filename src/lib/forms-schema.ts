@@ -33,6 +33,9 @@ export const formSchema = z.object({
 });
 export type RegistrationForm = z.infer<typeof formSchema> & { registration_count?: number; organizer?: { name: string; slug: string; logo_url: string | null }; created_at?: string };
 export type Answers = Record<string, string | number | boolean | string[]>;
+export function formNeedsLogin(fields: FormField[], current = false) {
+  return current || fields.some((field) => field.visible && (field.field_type === "image" || field.field_type === "file"));
+}
 export function validateAnswers(fields: FormField[], input: Answers): Answers {
   const result: Answers = {};
   for (const f of fields) {

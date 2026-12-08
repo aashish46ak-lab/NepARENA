@@ -38,7 +38,7 @@ async function sendWebPush(
   vapid: { publicKey: string; privateKey: string; subject: string },
 ) {
   // Minimal Web Push using native crypto + fetch (RFC 8291 / 8292 simplified via web-push lib)
-  const { default: webpush } = await import("https://esm.sh/web-push@3.6.7");
+  const webpush = await import("https://esm.sh/web-push@3.6.7");
   webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
   await webpush.sendNotification(
     {

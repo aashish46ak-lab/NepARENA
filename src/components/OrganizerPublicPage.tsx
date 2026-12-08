@@ -13,7 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Loader2, BadgeCheck, MessageCircle, Share2, History, Radio, Home,
-  MoreHorizontal, LayoutDashboard, Flag, Newspaper, Images, Calendar,
+  MoreHorizontal, LayoutDashboard, Flag, Newspaper, Images, Calendar, FileText,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ import {
 } from "@/components/OrganizerSquareCard";
 import { ActiveForms } from "@/components/forms/ActiveForms";
 
-type TabId = "home" | "posts" | "live" | "history" | "message" | "gallery";
+type TabId = "home" | "forms" | "posts" | "live" | "history" | "message" | "gallery";
 type Tourney = {
   id: string; name: string; status: string; starts_at: string | null;
   ends_at: string | null; game?: string | null; banner_url?: string | null; is_published?: boolean; registration_open?: boolean;
@@ -39,6 +39,7 @@ type Tourney = {
 
 const NAV: { id: TabId; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Home", icon: Home },
+  { id: "forms", label: "Forms", icon: FileText },
   { id: "posts", label: "Posts", icon: Newspaper },
   { id: "live", label: "Live", icon: Radio },
   { id: "history", label: "History", icon: History },
@@ -272,6 +273,15 @@ export function OrganizerPublicPage() {
             {NAV.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
+              if (item.id === "forms") {
+                return (
+                  <Link key={item.id} to="/o/$slug/forms" params={{ slug }} data-tab={item.id}
+                    className="flex h-[3.15rem] w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-white/10 bg-white/[0.03] text-[10px] font-semibold text-neutral-400 transition hover:border-white/20 hover:bg-white/[0.06]">
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              }
               return (
                 <button key={item.id} type="button" data-tab={item.id} onClick={() => onNav(item.id)}
                   className={cn(
