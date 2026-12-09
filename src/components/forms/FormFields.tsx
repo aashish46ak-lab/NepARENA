@@ -95,9 +95,13 @@ export function FormFields({
 
           return (
             <div key={field.id} className="min-w-0 space-y-2">
-              <Label htmlFor={field.id}>
-                {field.label}
-                {field.required && <span className="text-destructive"> *</span>}
+              <Label htmlFor={field.id} className="inline-flex flex-wrap items-center gap-2">
+                <span>{field.label}</span>
+                {field.required ? (
+                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
+                    req
+                  </span>
+                ) : null}
               </Label>
               {field.description && (
                 <p className="break-words text-xs text-muted-foreground">{field.description}</p>
