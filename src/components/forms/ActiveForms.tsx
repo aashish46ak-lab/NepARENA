@@ -13,7 +13,6 @@ export function ActiveForms({
   orgSlug,
   title = "Active Forms",
   showProfiles = false,
-  compact = false,
 }: {
   organizerId?: string;
   orgSlug?: string;
@@ -76,14 +75,14 @@ export function ActiveForms({
 
   return (
     <section className="min-w-0 py-2">
-      <h2 className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-white sm:text-base">
-        <ClipboardList className="h-4 w-4 text-sky-400" />
+      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-white">
+        <ClipboardList className="h-4 w-4 shrink-0 text-sky-400" />
         {title}
       </h2>
       {query.isPending ? (
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {[1, 2].map((n) => (
-            <Skeleton key={n} className="h-28 w-full rounded-xl" />
+            <Skeleton key={n} className="h-44 w-full rounded-2xl" />
           ))}
         </div>
       ) : query.isError ? (
@@ -92,11 +91,11 @@ export function ActiveForms({
           <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>Retry</Button>
         </div>
       ) : forms.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm text-neutral-400">
+        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-neutral-400">
           No open registrations right now.
         </p>
       ) : (
-        <div className={compact ? "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-2.5 sm:grid-cols-2"}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {forms.map((f) => {
             const slug = (f.organizer?.slug || orgSlug || "").trim();
             const fee = Number(f.registration_fee || 0);
@@ -107,59 +106,61 @@ export function ActiveForms({
             return (
               <article
                 key={f.id}
-                className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:border-white/20 hover:bg-white/[0.05]"
+                className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:border-white/20 hover:bg-white/[0.05]"
               >
                 {formParams ? (
-                  <Link to="/$orgName/forms/$formId" params={formParams} className="block cursor-pointer p-3">
-                    <div className="flex gap-3">
-                      {f.cover_image ? (
-                        <img src={f.cover_image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover sm:h-[4.5rem] sm:w-[4.5rem]" />
-                      ) : (
-                        <div className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-white/[0.04] sm:h-[4.5rem] sm:w-[4.5rem]">
-                          <ClipboardList className="h-6 w-6 text-neutral-600" />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-white">{f.title}</h3>
-                        {f.event_name ? <p className="mt-0.5 truncate text-[11px] text-neutral-400">{f.event_name}</p> : null}
-                        {f.organizer?.name ? <p className="truncate text-[11px] text-sky-400/90">{f.organizer.name}</p> : null}
-                        <p className="mt-1 text-[11px] text-neutral-500">
-                          {f.registration_count ?? 0}
-                          {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} · {fee > 0 ? `Rs ${fee}` : "Free"}
-                        </p>
-                        {preview.length > 0 ? (
-                          <div className="mt-1.5 flex -space-x-1.5">
+                  <Link to="/$orgName/forms/$formId" params={formParams} className="block min-w-0">
+                    {f.cover_image ? (
+                      <img src={f.cover_image} alt="" className="aspect-[16/9] w-full object-cover" />
+                    ) : (
+                      <div className="flex aspect-[16/9] w-full items-center justify-center bg-white/[0.04]">
+                        <ClipboardList className="h-10 w-10 text-neutral-600" />
+                      </div>
+                    )}
+                    <div className="min-w-0 space-y-1 p-3.5">
+                      <h3 className="truncate text-sm font-semibold text-white">{f.title}</h3>
+                      {f.event_name ? <p className="truncate text-xs text-neutral-400">{f.event_name}</p> : null}
+                      {f.organizer?.name ? <p className="truncate text-[11px] text-sky-400/90">{f.organizer.name}</p> : null}
+                      <p className="text-[11px] text-neutral-500">
+                        {f.registration_count ?? 0}
+                        {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
+                        {fee > 0 ? ` · Rs ${fee}` : " · Free"}
+                      </p>
+                      {preview.length > 0 ? (
+                        <div className="flex items-center gap-1.5 pt-1">
+                          <div className="flex -space-x-2">
                             {preview.map((r) => {
-                              const name = r.profile?.full_name || r.profile?.username || r.user_email?.split("@")[0] || "?";
+                              const name =
+                                r.profile?.full_name || r.profile?.username || r.user_email?.split("@")[0] || "?";
                               return (
-                                <Avatar key={r.id} className="h-5 w-5 border border-[#121212]" title={name}>
+                                <Avatar key={r.id} className="h-6 w-6 border-2 border-[#121212]" title={name}>
                                   <AvatarImage src={r.profile?.avatar_url || undefined} alt={name} />
-                                  <AvatarFallback className="text-[7px]">{name.slice(0, 1).toUpperCase()}</AvatarFallback>
+                                  <AvatarFallback className="text-[8px]">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
                                 </Avatar>
                               );
                             })}
                           </div>
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
                     </div>
                   </Link>
                 ) : (
-                  <div className="p-3">
+                  <div className="p-3.5">
                     <h3 className="text-sm font-semibold text-white">{f.title}</h3>
                     <p className="mt-1 text-xs text-neutral-500">Form link unavailable</p>
                   </div>
                 )}
                 {slug ? (
-                  <div className="flex gap-1.5 border-t border-white/10 px-2.5 py-2">
-                    <Button asChild size="sm" className="h-8 flex-1 text-xs">
+                  <div className="mt-auto flex gap-2 border-t border-white/10 px-3 py-2.5">
+                    <Button asChild size="sm" className="h-9 flex-1">
                       <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
-                        <ExternalLink className="h-3 w-3" /> Submit
+                        <ExternalLink className="h-3.5 w-3.5" /> Submit form
                       </Link>
                     </Button>
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="h-8 flex-1 text-xs"
+                      className="h-9 flex-1"
                       onClick={() => {
                         void navigate({
                           to: "/o/$slug/forms",
@@ -168,7 +169,7 @@ export function ActiveForms({
                         });
                       }}
                     >
-                      <List className="h-3 w-3" /> View list
+                      <List className="h-3.5 w-3.5" /> View list
                     </Button>
                   </div>
                 ) : null}
