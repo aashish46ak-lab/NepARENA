@@ -1,95 +1,49 @@
-/**
- * Organizer team (owner / admin / moderator) — single source for dashboard + public page.
- */
 import { supabase } from "./supabase";
-import type { OrganizerMember, OrganizerMemberRole } from "./organizers";
 
-/** Team member with profile fields for dashboard + public pages */
+export type OrganizerMemberRole = "owner" | "admin" | "moderator" | "editor" | "viewer";
+
+export type OrganizerMember = {
+  organizer_id: string;
+  user_id: string;
+  role: OrganizerMemberRole;
+};
+
 export type OrganizerTeamMember = OrganizerMember & {
-  full_name: string | null;
-  username: string | null;
-  avatar_url: string | null;
-  email: string | null;
-  is_verified?: boolean;
+  username?: string | null;
+  full_name?: string | null;
+  avatar_url?: string | null;
 };
 
 export async function listOrganizerTeam(
   organizerId: string,
 ): Promise<OrganizerTeamMember[]> {
-  const { data: rows, error } = await supabase
+  const { data, error } = await supabase
     .from("organizer_members")
-    .select("id, organizer_id, user_id, role, created_at")
-    .eq("organizer_id", organizerId)
-    .order("created_at", { ascending: true });
-  if (error || !rows?.length) return [];
-
-  const userIds = rows.map((r) => r.user_id as string);
+    .select("organizer_id, user_id, role")
+    .eq("organizer_id", organizerId);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as OrganizerMember[];
+  const ids = rows.map((r) => r.user_id);
+  if (!ids.length) return [];
   const { data: profiles } = await supabase
-    .from("profiles")
-    .select("id, full_name, username, avatar_url, is_verified")
-    .in("id", userIds);
-
-  const pmap = new Map(
-    ((profiles ?? []) as {
-      id: string;
-      full_name: string | null;
-      username: string | null;
-      avatar_url: string | null;
-      is_verified?: boolean;
-    }[]).map((p) => [p.id, p]),
+    .from("public_members")
+    .select("id, username, full_name, avatar_url")
+    .in("id", ids);
+  const map = new Map(
+    (profiles ?? []).map((p: { id: string; username: string | null; full_name: string | null; avatar_url: string | null }) => [
+      p.id,
+      p,
+    ]),
   );
-
-  const roleOrder: Record<OrganizerMemberRole, number> = {
-    owner: 0,
-    admin: 1,
-    moderator: 2,
-  };
-
-  return (rows as OrganizerMember[])
-    .map((r) => {
-      const p = pmap.get(r.user_id);
-      return {
-        ...r,
-        full_name: p?.full_name ?? null,
-        username: p?.username ?? null,
-        avatar_url: p?.avatar_url ?? null,
-        email: null as string | null,
-        is_verified: !!p?.is_verified,
-      };
-    })
-    .sort(
-      (a, b) =>
-        (roleOrder[a.role] ?? 9) - (roleOrder[b.role] ?? 9) ||
-        (a.full_name || "").localeCompare(b.full_name || ""),
-    );
-}
-
-export async function searchProfilesForTeam(
-  query: string,
-  limit = 12,
-): Promise<
-  {
-    id: string;
-    full_name: string | null;
-    username: string | null;
-    avatar_url: string | null;
-    is_verified?: boolean;
-  }[]
-> {
-  const q = query.trim();
-  if (q.length < 1) return [];
-  const { data } = await supabase
-    .from("profiles")
-    .select("id, full_name, username, avatar_url, is_verified")
-    .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
-    .limit(limit);
-  return (data ?? []) as {
-    id: string;
-    full_name: string | null;
-    username: string | null;
-    avatar_url: string | null;
-    is_verified?: boolean;
-  }[];
+  return rows.map((r) => {
+    const p = map.get(r.user_id);
+    return {
+      ...r,
+      username: p?.username ?? null,
+      full_name: p?.full_name ?? null,
+      avatar_url: p?.avatar_url ?? null,
+    };
+  });
 }
 
 export async function addOrganizerMember(params: {
@@ -106,13 +60,6 @@ export async function addOrganizerMember(params: {
     { onConflict: "organizer_id,user_id" },
   );
   if (error) return { ok: false, error: error.message };
-
-  if (params.role === "owner") {
-    await supabase
-      .from("organizers")
-      .update({ owner_user_id: params.userId })
-      .eq("id", params.organizerId);
-  }
   return { ok: true };
 }
 
@@ -121,12 +68,19 @@ export async function updateOrganizerMemberRole(params: {
   userId: string;
   role: OrganizerMemberRole;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error: rpcError } = await supabase.rpc("update_organizer_member_role", {
+    p_organizer_id: params.organizerId,
+    p_user_id: params.userId,
+    p_role: params.role,
+  });
+  if (!rpcError) return { ok: true };
+
   const { error } = await supabase
     .from("organizer_members")
     .update({ role: params.role })
     .eq("organizer_id", params.organizerId)
     .eq("user_id", params.userId);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: rpcError?.message || error.message };
 
   if (params.role === "owner") {
     await supabase
