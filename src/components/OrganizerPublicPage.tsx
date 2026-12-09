@@ -1,8 +1,7 @@
-/** Organizer public hub — home stats, members, community links, Request to join */
+/** Organizer public hub */
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useRef, useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import {
   getOrganizerBySlug, getFollowerCount, followOrganizer, unfollowOrganizer,
@@ -12,8 +11,8 @@ import { supabase } from "@/lib/supabase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Loader2, BadgeCheck, MessageCircle, Share2, History, Radio, Home,
-  MoreHorizontal, LayoutDashboard, Flag, Newspaper, Images, Calendar, FileText,
+  Loader2, BadgeCheck, MessageCircle, History, Radio, Home,
+  LayoutDashboard, Newspaper, Images, Calendar, FileText,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -23,11 +22,7 @@ import { SocialFeed } from "@/components/SocialFeed";
 import { OrganizerChat } from "@/components/OrganizerChat";
 import { GalleryBlock } from "@/components/OrganizerGalleryBlock";
 import {
-  SquareCard,
-  Empty,
-  isLiveStatus,
-  isUpcomingStatus,
-  isHistoryStatus,
+  SquareCard, Empty, isLiveStatus, isUpcomingStatus, isHistoryStatus,
 } from "@/components/OrganizerSquareCard";
 import { ActiveForms } from "@/components/forms/ActiveForms";
 
@@ -53,7 +48,6 @@ export function OrganizerPublicPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabId>("home");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -119,14 +113,25 @@ export function OrganizerPublicPage() {
     [tournaments],
   );
 
+  const { data: communityLinks = [] } = useQuery({
+    queryKey: ["org_community_links", organizer?.id],
+    enabled: !!organizer?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("community_links")
+        .select("id, platform, label, url, organizer_id")
+        .eq("organizer_id", organizer!.id)
+        .order("sort_order", { ascending: true })
+        .limit(12);
+      if (error) return [] as { id: string; platform: string; label: string | null; url: string }[];
+      return (data ?? []) as { id: string; platform: string; label: string | null; url: string }[];
+    },
+  });
+
   const joinedAt = (organizer as { created_at?: string } | null)?.created_at ?? null;
   const primaryGame = (organizer as { primary_game?: string } | null)?.primary_game
     || (organizer as { game?: string } | null)?.game
     || null;
-
-  useEffect(() => {
-    if (tab !== "message") return;
-  }, [tab]);
 
   const onNav = (id: TabId) => {
     setTab(id);
@@ -170,9 +175,7 @@ export function OrganizerPublicPage() {
       <PageShell force="platform" hideChrome>
         <div className="mx-auto max-w-md px-4 py-20 text-center">
           <p className="text-neutral-400">Organizer not found.</p>
-          <Button asChild className="mt-4">
-            <Link to="/organizers">Browse organizers</Link>
-          </Button>
+          <Button asChild className="mt-4"><Link to="/organizers">Browse organizers</Link></Button>
         </div>
       </PageShell>
     );
@@ -180,18 +183,23 @@ export function OrganizerPublicPage() {
 
   return (
     <PageShell force="platform" hideChrome>
-      <div className={cn("bg-[#0a0a0a]", tab === "message" ? "flex h-[calc(100dvh-5.25rem)] max-h-[calc(100dvh-5.25rem)] flex-col overflow-hidden" : "min-h-[100dvh] pb-8")}>
+      <div className={cn("bg-[#0a0a0a]", tab === "message" ? "flex h-[calc(100dvh-5.25rem)] max-h-[calc(100dvh-5.25rem)] flex-col overflow-hidden" : "min-h-[100dvh] pb-20")}>
         <div className={cn("sticky top-0 z-40 border-b border-white/8 bg-[#0a0a0a]/95 backdrop-blur-md", tab === "message" && "shrink-0")}>
-          <div ref={navRef} className="mx-auto flex max-w-lg gap-1 overflow-x-auto px-2 py-2 sm:max-w-2xl scrollbar-none">
+          <div ref={navRef} className="mx-auto flex max-w-lg gap-1.5 overflow-x-auto px-2 py-2.5 sm:max-w-2xl scrollbar-none">
             {NAV.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
               return (
-                <button key={item.id} type="button" data-tab={item.id} onClick={() => onNav(item.id)}
+                <button
+                  key={item.id}
+                  type="button"
+                  data-tab={item.id}
+                  onClick={() => onNav(item.id)}
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
+                    "inline-flex min-w-[5.75rem] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition",
                     active ? "bg-white text-black" : "bg-white/5 text-neutral-300 hover:bg-white/10",
-                  )}>
+                  )}
+                >
                   <Icon className="h-3.5 w-3.5" />
                   {item.label}
                 </button>
@@ -281,19 +289,46 @@ export function OrganizerPublicPage() {
                   <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Followers</p>
                 </div>
               </div>
-              {team.length > 0 && (
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Team</p>
-                  <div className="flex flex-wrap gap-2">
-                    {team.slice(0, 12).map((m: { id: string; username?: string | null; full_name?: string | null; avatar_url?: string | null }) => (
-                      <Link key={m.id} to="/members/$id" params={{ id: m.id }} className="flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-2 py-1 text-xs text-neutral-200">
-                        <Avatar className="h-6 w-6"><AvatarImage src={m.avatar_url || undefined} /><AvatarFallback>{(m.username || "?")[0]}</AvatarFallback></Avatar>
-                        {m.username || m.full_name || "Member"}
-                      </Link>
-                    ))}
+
+              <ActiveForms organizerId={organizer.id} orgSlug={slug} title="Registration forms" />
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Community links</p>
+                {communityLinks.length === 0 ? (
+                  <p className="text-sm text-neutral-500">No social links yet — add them from the organizer dashboard</p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {communityLinks.map((l) => {
+                      const raw = (l.label || "").trim();
+                      const looksLikeUrl =
+                        !raw ||
+                        /^https?:\/\//i.test(raw) ||
+                        /^www\./i.test(raw) ||
+                        /[/.]/.test(raw);
+                      const display = looksLikeUrl
+                        ? (l.platform ? String(l.platform).replace(/_/g, " ") : "Link")
+                        : raw;
+                      return (
+                        <a
+                          key={l.id}
+                          href={l.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3 transition hover:border-violet-400/40 hover:bg-white/[0.08]"
+                        >
+                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.1] ring-1 ring-white/10">
+                            <PlatformIcon platform={l.platform} className="h-5 w-5" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold capitalize text-white">{display}</span>
+                            <span className="block truncate text-[10px] text-neutral-500">{l.platform}</span>
+                          </span>
+                        </a>
+                      );
+                    })}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </section>
           )}
 
@@ -319,7 +354,12 @@ export function OrganizerPublicPage() {
           )}
 
           {tab === "posts" && (
-            <SocialFeed organizerId={organizer.id} organizerMeta={{ name: organizer.name, logo_url: organizer.logo_url, slug: organizer.slug }} hideComposer={!isStaff} emptyLabel={`${organizer.name} is yet to post`} />
+            <SocialFeed
+              organizerId={organizer.id}
+              organizerMeta={{ name: organizer.name, logo_url: organizer.logo_url, slug: organizer.slug }}
+              hideComposer={!isStaff}
+              emptyLabel={`${organizer.name} is yet to post`}
+            />
           )}
 
           {tab === "live" && (
@@ -341,7 +381,9 @@ export function OrganizerPublicPage() {
 
           {tab === "history" && (
             <section className="space-y-3 animate-in fade-in duration-300">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><History className="h-3.5 w-3.5" /> Tournament history</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+                <History className="h-3.5 w-3.5" /> Tournament history
+              </h2>
               {completed.length === 0 ? (
                 <Empty text={`${organizer.name} is new — no completed tournaments yet`} />
               ) : (
@@ -362,7 +404,7 @@ export function OrganizerPublicPage() {
 
           {tab === "gallery" && (
             <section className="animate-in fade-in duration-300">
-              <GalleryBlock organizerId={organizer.id} />
+              <GalleryBlock organizerId={organizer.id} userId={user?.id} />
             </section>
           )}
         </div>
