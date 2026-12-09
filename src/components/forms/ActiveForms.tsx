@@ -4,7 +4,7 @@ import { listForms } from "@/lib/forms";
 import { isFormOpen } from "@/lib/forms-schema";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ClipboardList, ArrowUpRight } from "lucide-react";
+import { ClipboardList, ArrowUpRight, List } from "lucide-react";
 
 export function ActiveForms({
   organizerId,
@@ -70,12 +70,20 @@ export function ActiveForms({
                   </span>
                 </div>
                 {slug ? (
-                  <Button asChild className="mt-4 w-full" variant="secondary">
-                    <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
-                      Open Form
-                      <ArrowUpRight className="h-4 w-4" />
-                    </Link>
-                  </Button>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <Button asChild variant="outline" className="w-full">
+                      <Link to="/o/$slug/forms" params={{ slug }}>
+                        <List className="h-4 w-4" />
+                        View list
+                      </Link>
+                    </Button>
+                    <Button asChild className="w-full" variant="secondary">
+                      <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
+                        Submit form
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
+                    </Button>
+                  </div>
                 ) : null}
               </article>
             );
