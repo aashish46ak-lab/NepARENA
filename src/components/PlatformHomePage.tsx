@@ -51,7 +51,7 @@ export function PlatformHomePage() {
 
           {user && <PendingMatchesPanel />}
 
-          <ActiveForms title="Open registrations" />
+          <ActiveForms title="Open registrations" compact />
 
           <section className="border-b border-white/5 lg:border-0" data-onboard="feed">
             <div className="pb-4 pt-4 lg:pt-0">
@@ -78,8 +78,8 @@ export function PlatformHomePage() {
                       setFeedKey((k) => k + 1);
                     }}
                     className={cn(
-                      "flex-1 rounded-full py-2 text-xs font-semibold transition sm:py-2.5 sm:text-sm",
-                      feedMode === id ? "bg-white/10 text-white shadow-sm" : "text-neutral-500 hover:text-neutral-300",
+                      "flex-1 rounded-full py-1.5 text-xs font-semibold transition sm:text-sm",
+                      feedMode === id ? "bg-white/10 text-white" : "text-neutral-400 hover:text-neutral-200",
                     )}
                   >
                     {label}
@@ -87,30 +87,20 @@ export function PlatformHomePage() {
                 ))}
               </div>
 
-              <SocialFeed key={feedKey} mode={feedMode} hideComposer />
+              <SocialFeed key={`${feedMode}-${feedKey}`} mode={feedMode} />
             </div>
           </section>
         </div>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-28 space-y-5">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-onboard="tournament-strip">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Cups</p>
-              <HomeTournamentStrip />
-            </div>
+          <div className="sticky top-24 space-y-4">
+            <HomeTournamentStrip />
           </div>
         </aside>
       </div>
 
       {user && (
-        <CreatePostModal
-          open={postOpen}
-          onOpenChange={setPostOpen}
-          onPosted={() => {
-            setPostOpen(false);
-            setFeedKey((k) => k + 1);
-          }}
-        />
+        <CreatePostModal open={postOpen} onClose={() => setPostOpen(false)} onPosted={() => setFeedKey((k) => k + 1)} />
       )}
     </PageShell>
   );
