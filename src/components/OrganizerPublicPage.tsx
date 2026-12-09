@@ -1,18 +1,18 @@
-/** Organizer public hub — restored */
+/** Organizer public hub */
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import {
   getOrganizerBySlug, getFollowerCount, followOrganizer, unfollowOrganizer,
-  isFollowing, listOrganizerTeam, DEFAULT_ORGANIZER_SLUG,
+  isFollowing, listOrganizerTeam,
 } from "@/lib/organizers";
 import { supabase } from "@/lib/supabase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Loader2, BadgeCheck, MessageCircle, Share2, History, Radio, Home,
-  MoreHorizontal, LayoutDashboard, Flag, Newspaper, Images, Calendar, FileText,
+  Loader2, BadgeCheck, MessageCircle, History, Radio, Home,
+  Newspaper, Images, FileText,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -24,6 +24,7 @@ import {
   SquareCard, Empty, isLiveStatus, isUpcomingStatus, isHistoryStatus,
 } from "@/components/OrganizerSquareCard";
 import { ActiveForms } from "@/components/forms/ActiveForms";
+import { PlatformIcon } from "@/lib/platforms";
 
 type TabId = "home" | "forms" | "posts" | "live" | "history" | "message" | "gallery";
 type Tourney = {
@@ -43,11 +44,9 @@ const NAV: { id: TabId; label: string; icon: typeof Home }[] = [
 
 export function OrganizerPublicPage() {
   const { slug } = useParams({ from: "/o/$slug" });
-  const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabId>("home");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -71,6 +70,18 @@ export function OrganizerPublicPage() {
     queryKey: ["org_team", organizer?.id],
     queryFn: () => listOrganizerTeam(organizer!.id),
     enabled: !!organizer?.id,
+  });
+  const { data: communityLinks = [] } = useQuery({
+    queryKey: ["org_community_links", organizer?.id],
+    enabled: !!organizer?.id,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("community_links")
+        .select("id, platform, label, url, sort_order")
+        .eq("organizer_id", organizer!.id)
+        .order("sort_order", { ascending: true });
+      return data ?? [];
+    },
   });
   const { data: postCount = 0 } = useQuery({
     queryKey: ["org_post_count", organizer?.id],
@@ -105,8 +116,6 @@ export function OrganizerPublicPage() {
   const liveAndUpcoming = useMemo(() => tournaments.filter((t) => isLiveStatus(t.status) || isUpcomingStatus(t.status)), [tournaments]);
   const completed = useMemo(() => tournaments.filter((t) => isHistoryStatus(t.status)), [tournaments]);
 
-  const onNav = (id: TabId) => setTab(id);
-
   if (isLoading) {
     return (
       <PageShell force="platform" hideChrome>
@@ -122,9 +131,6 @@ export function OrganizerPublicPage() {
     );
   }
 
-  const joinedAt = (organizer as { created_at?: string }).created_at;
-  const primaryGame = (organizer as { primary_game?: string }).primary_game;
-
   return (
     <PageShell force="platform" hideChrome>
       <div className={cn("bg-[#0a0a0a]", tab === "message" ? "flex h-[calc(100dvh-5.25rem)] flex-col overflow-hidden" : "min-h-[100dvh] pb-8")}>
@@ -134,7 +140,7 @@ export function OrganizerPublicPage() {
               const Icon = item.icon;
               const active = tab === item.id;
               return (
-                <button key={item.id} type="button" onClick={() => onNav(item.id)}
+                <button key={item.id} type="button" onClick={() => setTab(item.id)}
                   className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
                     active ? "bg-white text-black" : "bg-white/5 text-neutral-300 hover:bg-white/10")}>
                   <Icon className="h-3.5 w-3.5" />{item.label}
@@ -196,6 +202,27 @@ export function OrganizerPublicPage() {
             <div className="mt-5">
               <ActiveForms organizerId={organizer.id} orgSlug={slug} title="Active forms" showProfiles />
             </div>
+
+            {communityLinks.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Community links</p>
+                {communityLinks.map((link: { id: string; platform?: string | null; label?: string | null; url: string }) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 transition hover:border-white/20"
+                  >
+                    <PlatformIcon platform={link.platform || link.label} className="h-5 w-5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-white">{link.label || link.platform || "Link"}</p>
+                      <p className="truncate text-xs text-neutral-500">{link.url}</p>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            )}
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
