@@ -1,5 +1,5 @@
 /**
- * Simple bottom nav — flat bar, sliding active indicator (no liquid/floating island).
+ * Simple bottom nav — flat bar + expandable island on organizer pages.
  */
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Building2, MessageCircle, Gamepad2, User } from "lucide-react";
@@ -14,8 +14,7 @@ const TABS = [
     to: "/organizers" as const,
     label: "Organizers",
     icon: Building2,
-    match: (p: string) =>
-      p.startsWith("/organizers") || p.startsWith("/become-organizer"),
+    match: (p: string) => p.startsWith("/organizers") || p.startsWith("/become-organizer"),
   },
   {
     to: "/messages" as const,
@@ -55,7 +54,6 @@ function SimpleNavBar({
   msgUnread: number;
 }) {
   const activeIndex = resolveActiveIndex(pathname);
-
   return (
     <div className="relative flex h-14 w-full items-stretch">
       <div
@@ -145,6 +143,8 @@ export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user } = useAuth();
   const [msgUnread, setMsgUnread] = useState(0);
+  const [islandOpen, setIslandOpen] = useState(false);
+  const useIsland = pathname.startsWith("/o/");
 
   useEffect(() => {
     if (!user?.id) {
@@ -159,8 +159,7 @@ export function BottomNav() {
           .select("id, unread_count")
           .eq("user_id", user.id);
         const total = (data ?? []).reduce(
-          (acc: number, r: { unread_count?: number | null }) =>
-            acc + (Number(r.unread_count) || 0),
+          (acc: number, r: { unread_count?: number | null }) => acc + (Number(r.unread_count) || 0),
           0,
         );
         if (!cancelled) setMsgUnread(total);
@@ -177,10 +176,44 @@ export function BottomNav() {
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/platform")) return null;
   if (pathname.startsWith("/admin/tournaments")) return null;
   if (pathname.startsWith("/vote/")) return null;
-  // Organizer pages have their own top nav
-  if (pathname.startsWith("/o/")) return null;
   if (/^\/[^/]+\/forms\//.test(pathname)) return null;
   if (pathname.startsWith("/games/") && pathname !== "/games/" && pathname !== "/games") return null;
+
+  if (useIsland) {
+    return (
+      <>
+        <SideNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] lg:hidden">
+          <div className="pointer-events-auto relative z-50 pt-10">
+            {!islandOpen ? (
+              <button
+                type="button"
+                onClick={() => setIslandOpen(true)}
+                className="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-black/80 shadow-lg backdrop-blur-md transition hover:scale-105 active:scale-95"
+                aria-label="Open navigation"
+              >
+                <span className="flex gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/85" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/55" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
+                </span>
+              </button>
+            ) : (
+              <div className="w-[min(100vw-1.5rem,22rem)] overflow-hidden rounded-2xl border border-white/10 bg-black/90 shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200">
+                <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Navigate</span>
+                  <button type="button" className="text-xs text-neutral-400" onClick={() => setIslandOpen(false)}>
+                    Close
+                  </button>
+                </div>
+                <SimpleNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
+              </div>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
