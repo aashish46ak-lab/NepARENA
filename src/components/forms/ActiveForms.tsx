@@ -48,51 +48,64 @@ export function ActiveForms({
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {forms.map((f) => {
-            const slug = f.organizer?.slug || orgSlug;
+            const slug = (f.organizer?.slug || orgSlug || "").trim();
             const fee = Number(f.registration_fee || 0);
+            const formParams = slug ? { orgName: slug, formId: f.id } : null;
             return (
               <article
                 key={f.id}
-                className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-4"
+                className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:border-sky-400/40 hover:bg-white/[0.05]"
               >
-                <div className="mb-2 flex items-start justify-between gap-2">
-                  <h3 className="line-clamp-2 text-sm font-semibold text-white">{f.title}</h3>
-                  <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                    {fee > 0 ? `NPR ${fee}` : "Free"}
-                  </span>
-                </div>
-                {f.event_name ? (
-                  <p className="mb-1 text-[11px] text-sky-300/90">{f.event_name}</p>
-                ) : null}
-                {f.description ? (
-                  <p className="mb-3 line-clamp-2 text-xs text-neutral-400">{f.description}</p>
+                {formParams ? (
+                  <Link
+                    to="/$orgName/forms/$formId"
+                    params={formParams}
+                    className="block p-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  >
+                    <div className="mb-2 flex items-start justify-between gap-2">
+                      <h3 className="line-clamp-2 text-sm font-semibold text-white group-hover:text-sky-200">
+                        {f.title}
+                      </h3>
+                      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        {fee > 0 ? `NPR ${fee}` : "Free"}
+                      </span>
+                    </div>
+                    {f.event_name ? (
+                      <p className="mb-1 text-[11px] text-sky-300/90">{f.event_name}</p>
+                    ) : null}
+                    {f.description ? (
+                      <p className="mb-3 line-clamp-2 text-xs text-neutral-400">{f.description}</p>
+                    ) : (
+                      <div className="mb-3" />
+                    )}
+                    <p className="mb-3 text-[11px] text-neutral-500">
+                      {f.registration_count ?? 0}
+                      {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
+                    </p>
+                    <p className="text-[11px] font-medium text-sky-400/90">Tap card to open form →</p>
+                  </Link>
                 ) : (
-                  <div className="mb-3" />
+                  <div className="p-4">
+                    <h3 className="text-sm font-semibold text-white">{f.title}</h3>
+                    <p className="mt-2 text-xs text-neutral-500">Form link unavailable</p>
+                  </div>
                 )}
-                <p className="mb-3 text-[11px] text-neutral-500">
-                  {f.registration_count ?? 0}
-                  {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {slug ? (
-                    <>
-                      <Button asChild size="sm" className="flex-1">
-                        <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          Submit form
-                        </Link>
-                      </Button>
-                      <Button asChild size="sm" variant="secondary" className="flex-1">
-                        <Link to="/o/$slug/forms" params={{ slug }}>
-                          <List className="h-3.5 w-3.5" />
-                          View list
-                        </Link>
-                      </Button>
-                    </>
-                  ) : (
-                    <p className="text-xs text-neutral-500">Link unavailable</p>
-                  )}
-                </div>
+                {slug ? (
+                  <div className="flex gap-2 border-t border-white/10 px-4 py-3">
+                    <Button asChild size="sm" className="flex-1">
+                      <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Submit form
+                      </Link>
+                    </Button>
+                    <Button asChild size="sm" variant="secondary" className="flex-1">
+                      <Link to="/o/$slug/forms" params={{ slug }}>
+                        <List className="h-3.5 w-3.5" />
+                        View list
+                      </Link>
+                    </Button>
+                  </div>
+                ) : null}
               </article>
             );
           })}
