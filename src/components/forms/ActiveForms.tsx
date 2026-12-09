@@ -4,7 +4,7 @@ import { listForms } from "@/lib/forms";
 import { isFormOpen } from "@/lib/forms-schema";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ClipboardList, ArrowUpRight, List } from "lucide-react";
+import { ClipboardList, ExternalLink, List } from "lucide-react";
 
 export function ActiveForms({
   organizerId,
@@ -12,7 +12,6 @@ export function ActiveForms({
   title = "Active Forms",
 }: {
   organizerId?: string;
-  /** When organizer join is unavailable (anon RLS), pass the known slug for links. */
   orgSlug?: string;
   title?: string;
 }) {
@@ -24,67 +23,76 @@ export function ActiveForms({
   const forms = (query.data ?? []).filter((f) => isFormOpen(f));
 
   return (
-    <section className="py-4 min-w-0">
-      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
-        <ClipboardList className="h-4 w-4 text-primary" />
+    <section className="min-w-0 py-2">
+      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-white">
+        <ClipboardList className="h-4 w-4 text-sky-400" />
         {title}
       </h2>
       {query.isPending ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {[1, 2].map((n) => (
-            <Skeleton key={n} className="h-40 w-full rounded-lg" />
+            <Skeleton key={n} className="h-36 w-full rounded-xl" />
           ))}
         </div>
       ) : query.isError ? (
-        <div className="flex items-center justify-between gap-3 border-y border-border py-4">
-          <p className="text-sm text-muted-foreground">Forms are temporarily unavailable.</p>
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4">
+          <p className="text-sm text-neutral-400">Forms are temporarily unavailable.</p>
           <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>
             Retry
           </Button>
         </div>
       ) : forms.length === 0 ? (
-        <p className="border-y border-border py-5 text-sm text-muted-foreground">No open registrations right now.</p>
+        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-neutral-400">
+          No open registrations right now.
+        </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {forms.map((f) => {
             const slug = f.organizer?.slug || orgSlug;
+            const fee = Number(f.registration_fee || 0);
             return (
-              <article key={f.id} className="min-w-0 rounded-lg border border-border bg-card p-4">
-                <div className="mb-3 flex items-center gap-2">
-                  {f.organizer?.logo_url ? (
-                    <img loading="lazy" src={f.organizer.logo_url} alt="" className="h-8 w-8 rounded-md object-cover" />
-                  ) : (
-                    <ClipboardList className="h-8 w-8 text-muted-foreground" />
-                  )}
-                  <span className="truncate text-xs text-muted-foreground">
-                    {f.organizer?.name || f.event_name || "Registration"}
+              <article
+                key={f.id}
+                className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-4"
+              >
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <h3 className="line-clamp-2 text-sm font-semibold text-white">{f.title}</h3>
+                  <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    {fee > 0 ? `NPR ${fee}` : "Free"}
                   </span>
                 </div>
-                <h3 className="font-semibold break-words">{f.title}</h3>
-                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{f.description}</p>
-                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>{f.end_date ? `Closes ${new Date(f.end_date).toLocaleDateString()}` : "Open registration"}</span>
-                  <span>
-                    {f.registration_count ?? 0}
-                    {f.max_registrations ? ` / ${f.max_registrations}` : ""} registered
-                  </span>
-                </div>
-                {slug ? (
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    <Button asChild variant="outline" className="w-full">
-                      <Link to="/o/$slug/forms" params={{ slug }}>
-                        <List className="h-4 w-4" />
-                        View list
-                      </Link>
-                    </Button>
-                    <Button asChild className="w-full" variant="secondary">
-                      <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
-                        Submit form
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </div>
+                {f.event_name ? (
+                  <p className="mb-1 text-[11px] text-sky-300/90">{f.event_name}</p>
                 ) : null}
+                {f.description ? (
+                  <p className="mb-3 line-clamp-2 text-xs text-neutral-400">{f.description}</p>
+                ) : (
+                  <div className="mb-3" />
+                )}
+                <p className="mb-3 text-[11px] text-neutral-500">
+                  {f.registration_count ?? 0}
+                  {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {slug ? (
+                    <>
+                      <Button asChild size="sm" className="flex-1">
+                        <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Submit form
+                        </Link>
+                      </Button>
+                      <Button asChild size="sm" variant="secondary" className="flex-1">
+                        <Link to="/o/$slug/forms" params={{ slug }}>
+                          <List className="h-3.5 w-3.5" />
+                          View list
+                        </Link>
+                      </Button>
+                    </>
+                  ) : (
+                    <p className="text-xs text-neutral-500">Link unavailable</p>
+                  )}
+                </div>
               </article>
             );
           })}
