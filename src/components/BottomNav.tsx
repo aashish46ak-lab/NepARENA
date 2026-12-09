@@ -1,5 +1,5 @@
 /**
- * Simple bottom nav — flat bar + expandable island on organizer pages.
+ * Bottom nav (mobile) + side rail (desktop). Desktop rail is larger with labels.
  */
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Building2, MessageCircle, Gamepad2, User } from "lucide-react";
@@ -48,14 +48,16 @@ function SimpleNavBar({
   pathname,
   userId,
   msgUnread,
+  compact = false,
 }: {
   pathname: string;
   userId?: string;
   msgUnread: number;
+  compact?: boolean;
 }) {
   const activeIndex = resolveActiveIndex(pathname);
   return (
-    <div className="relative flex h-14 w-full items-stretch">
+    <div className={cn("relative flex w-full items-stretch", compact ? "h-14" : "h-16 sm:h-[4.25rem]")}>
       <div
         aria-hidden
         className="pointer-events-none absolute bottom-1 top-1 z-0 rounded-xl bg-white/10 transition-all duration-300 ease-out"
@@ -76,13 +78,17 @@ function SimpleNavBar({
             key={tab.label}
             {...href}
             className={cn(
-              "relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors duration-200",
+              "relative z-10 flex flex-1 flex-col items-center justify-center font-semibold transition-colors duration-200",
+              compact ? "gap-0.5 text-[10px]" : "gap-1 text-[11px] sm:text-xs",
               active ? "text-white" : "text-neutral-400 hover:text-neutral-200",
             )}
             aria-current={active ? "page" : undefined}
           >
             <span className="relative">
-              <Icon className={cn("h-5 w-5", active && "scale-105")} strokeWidth={active ? 2.4 : 2} />
+              <Icon
+                className={cn(compact ? "h-5 w-5" : "h-6 w-6 sm:h-7 sm:w-7", active && "scale-105")}
+                strokeWidth={active ? 2.4 : 2}
+              />
               {"badge" in tab && tab.badge && msgUnread > 0 ? (
                 <span className="absolute -right-2 -top-1.5 grid min-w-[16px] place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
                   {msgUnread > 9 ? "9+" : msgUnread}
@@ -97,6 +103,7 @@ function SimpleNavBar({
   );
 }
 
+/** Desktop side rail — larger hit targets, icons + labels */
 function SideNavBar({
   pathname,
   userId,
@@ -108,8 +115,8 @@ function SideNavBar({
 }) {
   const activeIndex = resolveActiveIndex(pathname);
   return (
-    <aside className="pointer-events-none fixed bottom-0 left-0 top-0 z-40 hidden w-16 flex-col items-center py-6 lg:flex">
-      <div className="pointer-events-auto flex flex-col gap-1 rounded-2xl border border-white/10 bg-black/70 p-2 backdrop-blur-md">
+    <aside className="pointer-events-none fixed bottom-0 left-0 top-0 z-40 hidden w-[5.5rem] flex-col items-center py-5 xl:w-24 lg:flex">
+      <div className="pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-white/12 bg-black/75 p-2.5 shadow-xl shadow-black/40 backdrop-blur-md">
         {TABS.map((tab, i) => {
           const active = i === activeIndex;
           const Icon = tab.icon;
@@ -123,14 +130,23 @@ function SideNavBar({
               {...href}
               title={tab.label}
               className={cn(
-                "relative grid h-11 w-11 place-items-center rounded-xl transition-colors duration-200",
-                active ? "bg-white/15 text-white" : "text-neutral-400 hover:bg-white/5 hover:text-white",
+                "relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 transition-colors duration-200",
+                active
+                  ? "bg-white/15 text-white ring-1 ring-white/20"
+                  : "text-neutral-400 hover:bg-white/8 hover:text-white",
               )}
             >
-              <Icon className="h-5 w-5" />
-              {"badge" in tab && tab.badge && msgUnread > 0 ? (
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500" />
-              ) : null}
+              <span className="relative">
+                <Icon className="h-6 w-6 xl:h-7 xl:w-7" strokeWidth={active ? 2.4 : 2} />
+                {"badge" in tab && tab.badge && msgUnread > 0 ? (
+                  <span className="absolute -right-2 -top-1.5 grid min-w-[16px] place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                    {msgUnread > 9 ? "9+" : msgUnread}
+                  </span>
+                ) : null}
+              </span>
+              <span className="max-w-[4.5rem] truncate text-center text-[10px] font-semibold leading-tight xl:text-[11px]">
+                {tab.label}
+              </span>
             </Link>
           );
         })}
@@ -206,7 +222,7 @@ export function BottomNav() {
                     Close
                   </button>
                 </div>
-                <SimpleNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
+                <SimpleNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} compact />
               </div>
             )}
           </div>
@@ -218,12 +234,22 @@ export function BottomNav() {
   return (
     <>
       <SideNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
+      {/* Mobile + tablet bottom bar */}
       <nav
         className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] lg:hidden"
         aria-label="Main"
         data-onboard="bottom-nav"
       >
-        <div className="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-black/80 shadow-lg backdrop-blur-md">
+        <div className="pointer-events-auto w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-black/80 shadow-lg backdrop-blur-md">
+          <SimpleNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
+        </div>
+      </nav>
+      {/* Desktop bottom bar — larger, centered under content */}
+      <nav
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden justify-center px-4 pb-4 lg:flex"
+        aria-label="Main desktop"
+      >
+        <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl border border-white/12 bg-black/85 shadow-2xl shadow-black/50 backdrop-blur-xl">
           <SimpleNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
         </div>
       </nav>
