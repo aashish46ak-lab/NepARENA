@@ -12,6 +12,13 @@ function deviceKey(formId: string) {
   return `neparena_form_submitted_${formId}`;
 }
 
+function isPaymentSsField(field: { field_type: string; label: string; description?: string | null }) {
+  if (field.field_type !== "image" && field.field_type !== "file") return false;
+  return /payment|screenshot|ss|slip|esewa|khalti|receipt|qr/i.test(
+    `${field.label} ${field.description || ""}`,
+  );
+}
+
 export function PublicFormPage({ form, unavailable }: { form: RegistrationForm | null; unavailable: boolean }) {
   const { user } = useAuth();
   const [answers, setAnswers] = useState<Answers>({});
@@ -73,7 +80,18 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
     }
     setSubmitting(true);
     try {
-      await submitForm(form, answers, user?.email ?? guestEmail);
+      const fields = form.fields.map((field) =>
+        isPaymentSsField(field) && payMode === "pay_later"
+          ? { ...field, required: false, visible: false }
+          : field,
+      );
+      const payload = { ...answers };
+      if (payMode === "pay_later") {
+        form.fields.forEach((field) => {
+          if (isPaymentSsField(field)) delete payload[field.id];
+        });
+      }
+      await submitForm({ ...form, fields }, payload, user?.email ?? guestEmail);
       try {
         localStorage.setItem(deviceKey(form.id), "1");
       } catch {
@@ -156,6 +174,13 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
                   onClick={() => {
                     setPayMode("pay_later");
                     setQrFullscreen(false);
+                    setAnswers((prev) => {
+                      const next = { ...prev };
+                      form.fields.forEach((field) => {
+                        if (isPaymentSsField(field)) delete next[field.id];
+                      });
+                      return next;
+                    });
                   }}
                   className={cn(
                     "rounded-lg px-3 py-2.5 text-sm font-bold transition",
@@ -199,13 +224,7 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
                     Tap QR for full screen · Scan with eSewa, Khalti, or mobile banking
                     {fee > 0 ? ` (NPR ${fee})` : ""}
                   </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void downloadQr()}
-                    disabled={downloading}
-                  >
+                  <Button type="button" variant="outline" size="sm" onClick={() => void downloadQr()} disabled={downloading}>
                     {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                     Download QR
                   </Button>
@@ -221,10 +240,7 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
           )}
 
           {error && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300"
-            >
+            <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -262,7 +278,11 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
               ) : null}
 
               <FormFields
-                fields={form.fields}
+                fields={form.fields.map((field) => {
+                  if (!isPaymentSsField(field)) return field;
+                  if (payMode === "pay_later") return { ...field, visible: false, required: false };
+                  return { ...field, visible: true };
+                })}
                 answers={answers}
                 onChange={setAnswers}
                 formId={form.id}
