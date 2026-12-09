@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { notify } from "./notifications";
 import { formSchema, validateAnswers, type RegistrationForm, type Answers } from "./forms-schema";
 
 /** Payment status is independent of review status. Only organizers may set Paid. */
@@ -137,11 +138,36 @@ export async function listRegistrations(formIds: string[]): Promise<Registration
 }
 
 export async function setRegistrationStatus(id: string, status: "pending" | "approved" | "rejected") {
+  const { data: row } = await supabase
+    .from("form_submissions")
+    .select("id, user_id, form_id, status")
+    .eq("id", id)
+    .maybeSingle();
   const { error } = await supabase.from("form_submissions").update({ status }).eq("id", id);
   if (error) throw new Error("Could not update the registration.");
+  if (row?.user_id) {
+    const title =
+      status === "approved"
+        ? "Form approved"
+        : status === "rejected"
+          ? "Form not approved"
+          : "Form status updated";
+    const body =
+      status === "approved"
+        ? "Your registration was approved by the organizer."
+        : status === "rejected"
+          ? "Your registration was not approved. You may submit again if the form is still open."
+          : `Your registration is now ${status}.`;
+    void notify({ userId: row.user_id, title, body, type: "info", link: "/", meta: { form_id: row.form_id, status } });
+  }
 }
 
 export async function setPaymentStatus(id: string, payment_status: PaymentStatus) {
+  const { data: row } = await supabase
+    .from("form_submissions")
+    .select("id, user_id, form_id")
+    .eq("id", id)
+    .maybeSingle();
   const { error } = await supabase.from("form_submissions").update({ payment_status }).eq("id", id);
   if (error) {
     throw new Error(
@@ -149,6 +175,19 @@ export async function setPaymentStatus(id: string, payment_status: PaymentStatus
         ? "Payment status column is missing. Run the forms payment migration."
         : "Could not update payment status.",
     );
+  }
+  if (row?.user_id) {
+    void notify({
+      userId: row.user_id,
+      title: payment_status === "paid" ? "Payment marked as paid" : "Payment set to pending",
+      body:
+        payment_status === "paid"
+          ? "The organizer confirmed your payment."
+          : "Your payment status was set back to pending.",
+      type: "info",
+      link: "/",
+      meta: { form_id: row.form_id, payment_status },
+    });
   }
 }
 
