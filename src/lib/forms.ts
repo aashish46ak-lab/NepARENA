@@ -23,8 +23,16 @@ export async function saveForm(form: RegistrationForm) {
 }
 export async function submitForm(form: RegistrationForm, answers: Answers, email: string) {
   const validated = validateAnswers(form.fields, answers);
-  const { data, error } = await supabase.rpc("submit_registration_form", { p_form_id: form.id, p_answers: validated, p_email: email.trim() });
-  if (error) throw new Error(error.message);
+  const { data, error } = await supabase.rpc("submit_registration_form", {
+    p_form_id: form.id,
+    p_answers: validated,
+    p_email: email.trim(),
+  });
+  if (error) {
+    const msg = error.message || "Submission failed";
+    // Surface DB messages cleanly (e.g. already registered, closed, invalid attachment)
+    throw new Error(msg.replace(/^.*error:\s*/i, "").slice(0, 300));
+  }
   return String(data);
 }
 export async function uploadFormFile(file: File, formId: string, imageOnly: boolean) {
@@ -58,9 +66,13 @@ export async function listRegistrations(formIds: string[]): Promise<Registration
 }
 export async function setRegistrationStatus(id: string, status: "pending" | "approved" | "rejected") {
   const { error } = await supabase.from("form_submissions").update({ status }).eq("id", id);
-  if (error) throw new Error("Could not update registration status.");
+  if (error) throw new Error("Could not update the registration.");
 }
-export async function getFormUploadUrl(path: string) {
+export async function deleteRegistration(id: string) {
+  const { error } = await supabase.from("form_submissions").delete().eq("id", id);
+  if (error) throw new Error("Could not delete the registration.");
+}
+export async function attachmentLink(path: string) {
   const { data, error } = await supabase.storage.from("form-uploads").createSignedUrl(path, 600);
   if (error || !data) throw new Error("Attachment unavailable.");
   return data.signedUrl;
