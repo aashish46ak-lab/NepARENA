@@ -1,11 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, CheckCircle2, Download, Loader2, QrCode } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, Loader2, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { submitForm } from "@/lib/forms";
 import { isFormOpen, type Answers, type RegistrationForm } from "@/lib/forms-schema";
 import { FormFields } from "./FormFields";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+function deviceKey(formId: string) {
+  return `neparena_form_submitted_${formId}`;
+}
 
 export function PublicFormPage({ form, unavailable }: { form: RegistrationForm | null; unavailable: boolean }) {
   const { user } = useAuth();
@@ -15,16 +20,41 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
   const [downloading, setDownloading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [payMode, setPayMode] = useState<"pay_later" | "pay_now">("pay_later");
+  const [qrFullscreen, setQrFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!form?.id) return;
+    try {
+      if (localStorage.getItem(deviceKey(form.id)) === "1") setSubmitted(true);
+    } catch {
+      /* private mode */
+    }
+  }, [form?.id]);
 
   if (!form) {
-    return <div className="mx-auto my-12 max-w-xl rounded-2xl border border-white/10 bg-[#0d111a] p-8 text-center text-slate-300">{unavailable ? "This form is temporarily unavailable. Please try again later." : "Form not found or no longer available."}</div>;
+    return (
+      <div className="mx-auto my-12 max-w-xl rounded-2xl border border-white/10 bg-[#0d111a] p-8 text-center text-slate-300">
+        {unavailable
+          ? "This form is temporarily unavailable. Please try again later."
+          : "Form not found or no longer available."}
+      </div>
+    );
   }
 
   if (submitted) {
-    return <div className="mx-auto my-12 max-w-xl space-y-3 rounded-2xl border border-emerald-500/30 bg-[#0d111a] p-8 text-center text-white"><CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" /><h2 className="text-xl font-bold">Registration Submitted!</h2><p className="text-sm text-slate-300">{form.settings.success_message}</p></div>;
+    return (
+      <div className="mx-auto my-12 max-w-xl space-y-3 rounded-2xl border border-emerald-500/30 bg-[#0d111a] p-8 text-center text-white">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
+        <h2 className="text-xl font-bold">Registration Submitted!</h2>
+        <p className="text-sm text-slate-300">{form.settings.success_message}</p>
+        <p className="text-xs text-slate-500">This device has already submitted this form (1 submission per device).</p>
+      </div>
+    );
   }
 
   const fee = Number(form.registration_fee || 0);
+  const hasPayment = fee > 0 || !!form.payment_qr_url;
   const open = isFormOpen(form);
   const mustSignIn = form.settings.login_required && !user;
 
@@ -33,9 +63,22 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
     setError(null);
     if (!open) return setError("Registration is closed.");
     if (mustSignIn) return setError("Please sign in to submit this registration.");
+    try {
+      if (localStorage.getItem(deviceKey(form.id)) === "1") {
+        setSubmitted(true);
+        return setError("This device has already submitted this form.");
+      }
+    } catch {
+      /* ignore */
+    }
     setSubmitting(true);
     try {
       await submitForm(form, answers, user?.email ?? guestEmail);
+      try {
+        localStorage.setItem(deviceKey(form.id), "1");
+      } catch {
+        /* ignore */
+      }
       setSubmitted(true);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Submission failed. Please try again.");
@@ -64,50 +107,217 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
     }
   };
 
-  return <div className="mx-auto my-8 max-w-2xl px-4">
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d111a] text-white">
-      {form.cover_image && <img src={form.cover_image} alt={form.title} className="h-48 w-full border-b border-white/10 object-cover sm:h-60" />}
-      <div className="space-y-6 p-5 sm:p-6">
-        {form.organizer && (
-          <div className="flex items-center gap-2.5 text-sm text-slate-400">
-            {form.organizer.logo_url ? (
-              <img src={form.organizer.logo_url} alt="" className="h-8 w-8 rounded-md object-cover" />
-            ) : null}
-            <span className="font-medium text-slate-300">{form.organizer.name}</span>
-            {form.event_name ? <span className="text-slate-500">· {form.event_name}</span> : null}
-          </div>
+  return (
+    <div className="mx-auto my-8 max-w-2xl px-4">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d111a] text-white">
+        {form.cover_image && (
+          <img
+            src={form.cover_image}
+            alt={form.title}
+            className="h-48 w-full border-b border-white/10 object-cover sm:h-60"
+          />
         )}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-words text-2xl font-bold">{form.title}</h1>
-            {form.description && <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-300">{form.description}</p>}
+        <div className="space-y-6 p-5 sm:p-6">
+          {form.organizer && (
+            <div className="flex items-center gap-2.5 text-sm text-slate-400">
+              {form.organizer.logo_url ? (
+                <img src={form.organizer.logo_url} alt="" className="h-8 w-8 rounded-md object-cover" />
+              ) : null}
+              <span className="font-medium text-slate-300">{form.organizer.name}</span>
+              {form.event_name ? <span className="text-slate-500">· {form.event_name}</span> : null}
+            </div>
+          )}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="break-words text-2xl font-bold">{form.title}</h1>
+              {form.description && (
+                <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-300">{form.description}</p>
+              )}
+            </div>
+            <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+              {fee > 0 ? `Entry Fee: NPR ${fee}` : "Free Entry"}
+            </span>
           </div>
-          <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">{fee > 0 ? `Entry Fee: NPR ${fee}` : "Free Entry"}</span>
-        </div>
 
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
-          <span>{form.registration_count ?? 0}{form.max_registrations !== null ? ` / ${form.max_registrations}` : ""} registered</span>
-          {form.end_date && <span>Closes {new Date(form.end_date).toLocaleString()}</span>}
-        </div>
-
-        {form.payment_qr_url && <section className="flex flex-col items-center gap-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 sm:flex-row">
-          <div className="shrink-0 rounded-xl bg-white p-2"><img src={form.payment_qr_url} alt="Payment QR" className="h-36 w-36 object-contain" /></div>
-          <div className="space-y-2 text-center sm:text-left">
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400"><QrCode className="h-4 w-4" /> Scan &amp; Pay {fee > 0 ? `NPR ${fee}` : ""}</h2>
-            <p className="text-xs leading-relaxed text-slate-300">Pay with eSewa, Khalti, or mobile banking using this QR, then upload the payment screenshot below.</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => void downloadQr()} disabled={downloading}>{downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Download QR</Button>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
+            <span>
+              {form.registration_count ?? 0}
+              {form.max_registrations !== null ? ` / ${form.max_registrations}` : ""} registered
+            </span>
+            {form.end_date && <span>Closes {new Date(form.end_date).toLocaleString()}</span>}
           </div>
-        </section>}
 
-        {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300"><AlertCircle className="h-4 w-4 shrink-0" /><span>{error}</span></div>}
+          {hasPayment && (
+            <section className="space-y-3 rounded-xl border border-white/10 bg-[#121826] p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Payment</p>
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-black/30 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayMode("pay_later");
+                    setQrFullscreen(false);
+                  }}
+                  className={cn(
+                    "rounded-lg px-3 py-2.5 text-sm font-bold transition",
+                    payMode === "pay_later"
+                      ? "bg-blue-600 text-white shadow"
+                      : "text-slate-400 hover:text-white",
+                  )}
+                >
+                  Pay Later
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayMode("pay_now")}
+                  className={cn(
+                    "rounded-lg px-3 py-2.5 text-sm font-bold transition",
+                    payMode === "pay_now"
+                      ? "bg-emerald-600 text-white shadow"
+                      : "text-slate-400 hover:text-white",
+                  )}
+                >
+                  Pay Now
+                </button>
+              </div>
+              {payMode === "pay_later" && (
+                <p className="text-xs leading-relaxed text-slate-400">
+                  You can submit now and pay later. Choose <span className="font-semibold text-slate-200">Pay Now</span>{" "}
+                  only if you want to scan the QR and upload a payment screenshot right away.
+                </p>
+              )}
+              {payMode === "pay_now" && form.payment_qr_url && (
+                <div className="flex flex-col items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+                  <button
+                    type="button"
+                    onClick={() => setQrFullscreen(true)}
+                    className="rounded-xl bg-white p-2 ring-offset-2 ring-offset-[#0d111a] transition hover:ring-2 hover:ring-emerald-400"
+                    aria-label="Open QR full screen"
+                  >
+                    <img src={form.payment_qr_url} alt="Payment QR" className="h-40 w-40 object-contain" />
+                  </button>
+                  <p className="text-center text-xs text-slate-300">
+                    Tap QR for full screen · Scan with eSewa, Khalti, or mobile banking
+                    {fee > 0 ? ` (NPR ${fee})` : ""}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void downloadQr()}
+                    disabled={downloading}
+                  >
+                    {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                    Download QR
+                  </Button>
+                </div>
+              )}
+              {payMode === "pay_now" && !form.payment_qr_url && fee > 0 && (
+                <p className="text-xs text-amber-300/90">
+                  Fee is NPR {fee}. Organizer has not attached a QR yet — pay via their instructions and upload the
+                  screenshot in the form below.
+                </p>
+              )}
+            </section>
+          )}
 
-        {!open ? <div className="rounded-xl border border-white/10 bg-[#121826] p-5 text-center"><h2 className="font-semibold">Registration Closed</h2><p className="mt-1 text-sm text-slate-400">This form is not accepting new entries right now.</p></div> : <form onSubmit={handleSubmit} className="space-y-5">
-          {mustSignIn ? <div className="rounded-xl border border-blue-500/25 bg-blue-500/5 p-4 text-center"><p className="text-sm text-slate-300">Sign in to upload attachments and submit your verified entry.</p><Button asChild className="mt-3"><Link to="/auth">Sign in to register</Link></Button></div> : !user ? <div><label htmlFor="guest-email" className="mb-1.5 block text-xs font-semibold text-slate-300">Your Email *</label><input id="guest-email" type="email" required value={guestEmail} onChange={(event) => setGuestEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/10 bg-[#121826] px-4 py-2.5 text-sm text-white" /></div> : null}
+          {error && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
-          <FormFields fields={form.fields} answers={answers} onChange={setAnswers} formId={form.id} preview={mustSignIn} />
-          <Button type="submit" disabled={submitting || mustSignIn} className="mt-2 w-full bg-blue-600 py-3 text-sm font-bold text-white hover:bg-blue-500 disabled:opacity-50">{submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : form.settings.submit_text}</Button>
-        </form>}
+          {!open ? (
+            <div className="rounded-xl border border-white/10 bg-[#121826] p-5 text-center">
+              <h2 className="font-semibold">Registration Closed</h2>
+              <p className="mt-1 text-sm text-slate-400">This form is not accepting new entries right now.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {mustSignIn ? (
+                <div className="rounded-xl border border-blue-500/25 bg-blue-500/5 p-4 text-center">
+                  <p className="text-sm text-slate-300">Sign in to upload attachments and submit your verified entry.</p>
+                  <Button asChild className="mt-3">
+                    <Link to="/auth">Sign in to register</Link>
+                  </Button>
+                </div>
+              ) : !user ? (
+                <div>
+                  <label htmlFor="guest-email" className="mb-1.5 block text-xs font-semibold text-slate-300">
+                    Your Email *
+                  </label>
+                  <input
+                    id="guest-email"
+                    type="email"
+                    required
+                    value={guestEmail}
+                    onChange={(event) => setGuestEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-white/10 bg-[#121826] px-4 py-2.5 text-sm text-white"
+                  />
+                </div>
+              ) : null}
+
+              <FormFields
+                fields={form.fields}
+                answers={answers}
+                onChange={setAnswers}
+                formId={form.id}
+                preview={mustSignIn}
+              />
+              <Button
+                type="submit"
+                disabled={submitting || mustSignIn}
+                className="mt-2 w-full bg-blue-600 py-3 text-sm font-bold text-white hover:bg-blue-500 disabled:opacity-50"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Submitting…
+                  </>
+                ) : (
+                  form.settings.submit_text
+                )}
+              </Button>
+            </form>
+          )}
+        </div>
       </div>
+
+      {qrFullscreen && form.payment_qr_url && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/95 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Payment QR full screen"
+        >
+          <button
+            type="button"
+            onClick={() => setQrFullscreen(false)}
+            className="absolute right-4 top-4 rounded-full border border-white/20 bg-white/10 p-2 text-white"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={form.payment_qr_url}
+            alt="Payment QR"
+            className="max-h-[70vh] max-w-full rounded-2xl bg-white p-4 object-contain"
+          />
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button type="button" variant="secondary" onClick={() => void downloadQr()} disabled={downloading}>
+              {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              Download QR
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setQrFullscreen(false)}>
+              Close
+            </Button>
+          </div>
+          {fee > 0 && <p className="mt-3 text-sm text-slate-300">Pay NPR {fee}</p>}
+        </div>
+      )}
     </div>
-  </div>;
+  );
 }
