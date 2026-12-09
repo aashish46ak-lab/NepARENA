@@ -22,6 +22,7 @@ export function FormFields({
 }) {
   const [uploading, setUploading] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [lightbox, setLightbox] = useState<string | null>(null);
   const objectUrls = useRef<Record<string, string>>({});
   const set = (id: string, value: Answers[string]) => onChange({ ...answers, [id]: value });
 
@@ -224,7 +225,6 @@ export function FormFields({
                         </span>
                         <span className="text-xs text-slate-400">
                           {field.field_type === "image" ? "PNG, JPG or WebP · max 5 MB" : "PDF or image · max 5 MB"}
-                          {!preview ? "" : " · Sign in required"}
                         </span>
                       </>
                     )}
@@ -232,19 +232,16 @@ export function FormFields({
                   {(previews[field.id] || (typeof value === "string" && value && field.field_type === "image")) && (
                     <div className="overflow-hidden rounded-xl border border-white/10 bg-black/40">
                       {previews[field.id] ? (
-                        <img src={previews[field.id]} alt="Upload preview" className="max-h-56 w-full object-contain" />
+                        <button type="button" className="block w-full" onClick={() => setLightbox(previews[field.id])}>
+                          <img src={previews[field.id]} alt="Upload preview" className="max-h-56 w-full object-contain" />
+                          <span className="block border-t border-white/10 py-1.5 text-center text-[11px] text-slate-400">
+                            Tap to view full size
+                          </span>
+                        </button>
                       ) : (
                         <p className="p-3 text-center text-xs text-emerald-300">Attachment ready ✓</p>
                       )}
-                      {typeof value === "string" && value && (
-                        <p className="border-t border-white/10 px-3 py-2 text-center text-[11px] text-slate-400">
-                          Uploaded successfully — you can change it by choosing another file
-                        </p>
-                      )}
                     </div>
-                  )}
-                  {!previews[field.id] && typeof value === "string" && value && field.field_type === "file" && (
-                    <p className="text-xs font-medium text-emerald-400">File uploaded ✓</p>
                   )}
                 </div>
               ) : (
@@ -273,6 +270,28 @@ export function FormFields({
             </div>
           );
         })}
+      {lightbox ? (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/95 p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightbox(null)}
+        >
+          <button
+            type="button"
+            className="absolute right-4 top-4 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white"
+            onClick={() => setLightbox(null)}
+          >
+            Close
+          </button>
+          <img
+            src={lightbox}
+            alt="Full size upload"
+            className="max-h-[90vh] max-w-full rounded-xl object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
