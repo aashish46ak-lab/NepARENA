@@ -1,13 +1,29 @@
 import { supabase } from "./supabase";
 import { formSchema, validateAnswers, type RegistrationForm, type Answers } from "./forms-schema";
-export type Registration = { id: string; form_id: string; user_id: string | null; user_email: string; submission_data: Answers; status: "pending" | "approved" | "rejected"; submitted_at: string; profile?: { username: string | null; full_name: string | null; avatar_url: string | null } };
+
+/** Payment status is independent of review status. Only organizers may set Paid. */
+export type PaymentStatus = "pending" | "paid";
+
+export type Registration = {
+  id: string;
+  form_id: string;
+  user_id: string | null;
+  user_email: string;
+  submission_data: Answers;
+  status: "pending" | "approved" | "rejected";
+  payment_status?: PaymentStatus | null;
+  submitted_at: string;
+  profile?: { username: string | null; full_name: string | null; avatar_url: string | null };
+};
+
 export async function listForms(organizerId?: string, activeOnly = true): Promise<RegistrationForm[]> {
-  // Prefer a direct select; enrich with organizer slug/name via a second query so
-  // cards on the platform home page stay clickable even without a join.
   let query = supabase
     .from("forms")
-    .select("id, organizer_id, title, description, event_name, cover_image, status, start_date, end_date, max_registrations, settings, fields, registration_count, created_at, updated_at, payment_qr_url, registration_fee")
-    .order("created_at", { ascending: false });
+    .select(
+      "id, organizer_id, title, description, event_name, cover_image, status, start_date, end_date, max_registrations, settings, fields, registration_count, created_at, updated_at, payment_qr_url, registration_fee",
+    )
+    .order("created_at", { ascending: false })
+    .limit(100);
   if (organizerId) query = query.eq("organizer_id", organizerId);
   if (activeOnly) query = query.eq("status", "active");
   const { data, error } = await query;
@@ -35,49 +51,124 @@ export async function listForms(organizerId?: string, activeOnly = true): Promis
   }
   return rows;
 }
+
 export async function saveForm(form: RegistrationForm) {
   const parsed = formSchema.parse(form);
-  const { data, error } = await supabase.from("forms").upsert(parsed).select().single();
-  if (error) throw error;
-  return data as RegistrationForm;
+  const { error } = await supabase.rpc("save_registration_form", { p_form: parsed });
+  if (error) throw new Error(error.message);
 }
-export async function getForm(id: string) {
-  const { data, error } = await supabase.from("forms").select("*").eq("id", id).single();
-  if (error) throw error;
-  return data as RegistrationForm;
+
+export async function submitForm(form: RegistrationForm, answers: Answers, email: string) {
+  const validated = validateAnswers(form.fields, answers);
+  const { data, error } = await supabase.rpc("submit_registration_form", {
+    p_form_id: form.id,
+    p_answers: validated,
+    p_email: email.trim(),
+  });
+  if (error) {
+    const msg = error.message || "Submission failed";
+    throw new Error(msg.replace(/^.*error:\s*/i, "").slice(0, 300));
+  }
+  return String(data);
 }
-export async function listRegistrations(formIds: string[]) {
+
+export async function uploadFormFile(file: File, formId: string, imageOnly: boolean) {
+  const allowed = imageOnly
+    ? ["image/png", "image/jpeg", "image/webp"]
+    : ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+  if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+    throw new Error("Use a PDF, PNG, JPG or WebP under 5 MB");
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Sign in to upload an attachment");
+  const ext =
+    file.type === "application/pdf" ? "pdf" : file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const path = `${user.id}/${formId}/${crypto.randomUUID().toLowerCase()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("form-uploads")
+    .upload(path, file, { upsert: false, contentType: file.type });
+  if (error) throw new Error("Attachment upload failed. Please try again.");
+  return path;
+}
+
+export async function listOrganizerForms(organizerId: string) {
+  return listForms(organizerId, false);
+}
+
+export async function deleteForm(id: string) {
+  const { error } = await supabase.from("forms").delete().eq("id", id);
+  if (error) throw new Error("Could not delete the form.");
+}
+
+export async function listRegistrations(formIds: string[]): Promise<Registration[]> {
   if (!formIds.length) return [];
   const { data, error } = await supabase
-    .from("form_registrations")
-    .select("id, form_id, user_id, user_email, submission_data, status, submitted_at, profile:profiles(username, full_name, avatar_url)")
+    .from("form_submissions")
+    .select("*")
     .in("form_id", formIds)
-    .order("submitted_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as Registration[];
+    .order("submitted_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error("Registrations are unavailable.");
+  const rows = (data ?? []) as Registration[];
+  for (const r of rows) {
+    if (r.payment_status !== "paid") r.payment_status = "pending";
+  }
+  const ids = [...new Set(rows.map((r) => r.user_id).filter((x): x is string => !!x))];
+  if (ids.length) {
+    const { data: profiles } = await supabase
+      .from("public_members")
+      .select("id,username,full_name,avatar_url")
+      .in("id", ids);
+    const map = new Map(
+      (profiles ?? []).map(
+        (p: { id: string; username: string | null; full_name: string | null; avatar_url: string | null }) => [
+          p.id,
+          p,
+        ],
+      ),
+    );
+    rows.forEach((r) => {
+      if (r.user_id) r.profile = map.get(r.user_id);
+    });
+  }
+  return rows;
 }
-export async function submitForm(formId: string, email: string, answers: Answers, userId?: string | null) {
-  const form = await getForm(formId);
-  const validated = validateAnswers(form.fields, answers);
-  const { data, error } = await supabase
-    .from("form_registrations")
-    .insert({
-      form_id: formId,
-      user_id: userId ?? null,
-      user_email: email,
-      submission_data: validated,
-      status: "pending",
-    })
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
+
+export async function setRegistrationStatus(id: string, status: "pending" | "approved" | "rejected") {
+  const { error } = await supabase.from("form_submissions").update({ status }).eq("id", id);
+  if (error) throw new Error("Could not update the registration.");
 }
-export function isFormOpen(form: RegistrationForm) {
-  if (form.status !== "active") return false;
-  const now = Date.now();
-  if (form.start_date && new Date(form.start_date).getTime() > now) return false;
-  if (form.end_date && new Date(form.end_date).getTime() < now) return false;
-  if (form.max_registrations != null && (form.registration_count ?? 0) >= form.max_registrations) return false;
-  return true;
+
+export async function setPaymentStatus(id: string, payment_status: PaymentStatus) {
+  const { error } = await supabase.from("form_submissions").update({ payment_status }).eq("id", id);
+  if (error) {
+    throw new Error(
+      error.message.includes("payment_status")
+        ? "Payment status column is missing. Run the forms payment migration."
+        : "Could not update payment status.",
+    );
+  }
+}
+
+export async function deleteRegistration(id: string) {
+  const { error } = await supabase.from("form_submissions").delete().eq("id", id);
+  if (error) throw new Error("Could not delete the registration.");
+}
+
+export async function attachmentLink(path: string) {
+  const { data, error } = await supabase.storage.from("form-uploads").createSignedUrl(path, 600);
+  if (error || !data) throw new Error("Attachment unavailable.");
+  return data.signedUrl;
+}
+
+export async function hasUserSubmittedForm(formId: string, userId?: string | null, email?: string | null) {
+  if (!userId && !email) return false;
+  let q = supabase.from("form_submissions").select("id").eq("form_id", formId).limit(1);
+  if (userId) q = q.eq("user_id", userId);
+  else if (email) q = q.ilike("user_email", email.trim());
+  const { data, error } = await q.maybeSingle();
+  if (error) return false;
+  return !!data;
 }
