@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ClipboardList, ExternalLink, List } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export function ActiveForms({
   organizerId,
@@ -16,14 +17,50 @@ export function ActiveForms({
   organizerId?: string;
   orgSlug?: string;
   title?: string;
-  /** When true (org public page), show recent registrant avatars under each open form */
   showProfiles?: boolean;
 }) {
   const query = useQuery({
-    queryKey: ["active_forms", organizerId],
-    queryFn: () => listForms(organizerId),
+    queryKey: ["active_forms", organizerId ?? "all"],
+    queryFn: async () => {
+      const forms = await listForms(organizerId, true);
+      const missing = forms.filter((f) => !f.organizer?.slug);
+      if (missing.length) {
+        const ids = [...new Set(missing.map((f) => f.organizer_id).filter(Boolean))];
+        if (ids.length) {
+          const { data: orgs } = await supabase
+            .from("organizers")
+            .select("id, name, slug, logo_url")
+            .in("id", ids);
+          const map = new Map(
+            (orgs ?? []).map((o: { id: string; name: string; slug: string; logo_url: string | null }) => [
+              o.id,
+              { name: o.name, slug: o.slug, logo_url: o.logo_url },
+            ]),
+          );
+          for (const f of forms) {
+            if (!f.organizer?.slug) {
+              const o = map.get(f.organizer_id);
+              if (o) f.organizer = o;
+            }
+          }
+        }
+      }
+      if (orgSlug) {
+        for (const f of forms) {
+          if (!f.organizer?.slug) {
+            f.organizer = {
+              name: f.event_name || orgSlug,
+              slug: orgSlug,
+              logo_url: f.organizer?.logo_url ?? null,
+            };
+          }
+        }
+      }
+      return forms;
+    },
     refetchInterval: 30000,
   });
+
   const forms = (query.data ?? []).filter((f) => isFormOpen(f));
   const formIds = forms.map((f) => f.id);
 
@@ -66,85 +103,62 @@ export function ActiveForms({
             const preview = showProfiles
               ? (regsQ.data ?? []).filter((r) => r.form_id === f.id).slice(0, 8)
               : [];
-            return (
-              <article
-                key={f.id}
-                className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:border-white/20"
-              >
-                {formParams ? (
-                  <Link
-                    to="/$orgName/forms/$formId"
-                    params={formParams}
-                    className="block p-4"
-                  >
-                    {f.cover_image ? (
-                      <img
-                        src={f.cover_image}
-                        alt=""
-                        className="mb-3 aspect-[16/9] w-full rounded-lg object-cover"
-                      />
-                    ) : (
-                      <div className="mb-3" />
-                    )}
-                    <h3 className="text-sm font-semibold text-white">{f.title}</h3>
-                    {f.event_name ? (
-                      <p className="mt-0.5 text-xs text-neutral-400">{f.event_name}</p>
-                    ) : null}
-                    <p className="mb-1 mt-2 text-[11px] text-neutral-500">
-                      {f.registration_count ?? 0}
-                      {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
-                      {fee > 0 ? ` · Rs ${fee}` : " · Free"}
-                    </p>
-                    {preview.length > 0 ? (
-                      <div className="mb-2 flex items-center gap-1.5 pt-1">
-                        <div className="flex -space-x-2">
-                          {preview.map((r) => {
-                            const name =
-                              r.profile?.full_name ||
-                              r.profile?.username ||
-                              r.user_email?.split("@")[0] ||
-                              "?";
-                            return (
-                              <Avatar
-                                key={r.id}
-                                className="h-7 w-7 border-2 border-[#121212] ring-0"
-                                title={name}
-                              >
-                                <AvatarImage src={r.profile?.avatar_url || undefined} alt={name} />
-                                <AvatarFallback className="text-[9px] font-semibold">
-                                  {name.slice(0, 2).toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
-                            );
-                          })}
-                        </div>
-                        {(f.registration_count ?? 0) > preview.length ? (
-                          <span className="text-[10px] text-neutral-500">
-                            +{(f.registration_count ?? 0) - preview.length} more
-                          </span>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    <p className="text-[11px] font-medium text-sky-400/90">Tap card to open form →</p>
-                  </Link>
+            const cardInner = (
+              <>
+                {f.cover_image ? (
+                  <img src={f.cover_image} alt="" className="mb-3 aspect-[16/9] w-full rounded-lg object-cover" />
                 ) : (
-                  <div className="p-4">
-                    <h3 className="text-sm font-semibold text-white">{f.title}</h3>
-                    <p className="mt-2 text-xs text-neutral-500">Form link unavailable</p>
+                  <div className="mb-3 flex aspect-[16/9] w-full items-center justify-center rounded-lg bg-white/[0.04]">
+                    <ClipboardList className="h-8 w-8 text-neutral-600" />
                   </div>
+                )}
+                <h3 className="text-sm font-semibold text-white">{f.title}</h3>
+                {f.event_name ? <p className="mt-0.5 text-xs text-neutral-400">{f.event_name}</p> : null}
+                {f.organizer?.name ? <p className="mt-0.5 text-[11px] text-sky-400/80">{f.organizer.name}</p> : null}
+                <p className="mb-1 mt-2 text-[11px] text-neutral-500">
+                  {f.registration_count ?? 0}
+                  {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
+                  {fee > 0 ? ` · Rs ${fee}` : " · Free"}
+                </p>
+                {preview.length > 0 ? (
+                  <div className="mb-2 flex items-center gap-1.5 pt-1">
+                    <div className="flex -space-x-2">
+                      {preview.map((r) => {
+                        const name =
+                          r.profile?.full_name || r.profile?.username || r.user_email?.split("@")[0] || "?";
+                        return (
+                          <Avatar key={r.id} className="h-7 w-7 border-2 border-[#121212] ring-0" title={name}>
+                            <AvatarImage src={r.profile?.avatar_url || undefined} alt={name} />
+                            <AvatarFallback className="text-[9px] font-semibold">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                        );
+                      })}
+                    </div>
+                    {(f.registration_count ?? 0) > preview.length ? (
+                      <span className="text-[10px] text-neutral-500">+{(f.registration_count ?? 0) - preview.length} more</span>
+                    ) : null}
+                  </div>
+                ) : null}
+                <p className="text-[11px] font-medium text-sky-400/90">Tap card to open form →</p>
+              </>
+            );
+            return (
+              <article key={f.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:border-white/20 hover:bg-white/[0.05]">
+                {formParams ? (
+                  <Link to="/$orgName/forms/$formId" params={formParams} className="block cursor-pointer p-4">{cardInner}</Link>
+                ) : (
+                  <div className="block p-4 opacity-90">{cardInner}</div>
                 )}
                 {slug ? (
                   <div className="flex gap-2 border-t border-white/10 px-4 py-3">
                     <Button asChild size="sm" className="flex-1">
                       <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Submit form
+                        <ExternalLink className="h-3.5 w-3.5" /> Submit form
                       </Link>
                     </Button>
                     <Button asChild size="sm" variant="secondary" className="flex-1">
-                      <Link to="/o/$slug/forms" params={{ slug }}>
-                        <List className="h-3.5 w-3.5" />
-                        View list
+                      <Link to="/o/$slug/forms" params={{ slug }} search={{ form: f.id } as never}>
+                        <List className="h-3.5 w-3.5" /> View list
                       </Link>
                     </Button>
                   </div>
