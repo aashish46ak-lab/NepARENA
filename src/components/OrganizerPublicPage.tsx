@@ -1,5 +1,5 @@
 /** Organizer public hub */
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { PageShell } from "@/components/PageShell";
@@ -214,13 +214,42 @@ export function OrganizerPublicPage() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 transition hover:border-white/20"
                   >
-                    <PlatformIcon platform={link.platform || link.label} className="h-5 w-5 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-white">{link.label || link.platform || "Link"}</p>
-                      <p className="truncate text-xs text-neutral-500">{link.url}</p>
-                    </div>
+                    <PlatformIcon platform={link.platform || link.label} className="h-6 w-6 shrink-0" />
+                    <p className="min-w-0 truncate text-sm font-medium text-white">{link.label || link.platform || "Link"}</p>
                   </a>
                 ))}
+              </div>
+            )}
+
+            {((organizer as { about?: string }).about || organizer.description || (organizer as { bio?: string }).bio) && (
+              <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">About</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-300">
+                  {(organizer as { about?: string }).about || organizer.description || (organizer as { bio?: string }).bio}
+                </p>
+              </div>
+            )}
+
+            {team.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Admins & mods</p>
+                <div className="flex flex-wrap gap-2">
+                  {team.map((m: { user_id: string; role?: string; full_name?: string | null; username?: string | null; avatar_url?: string | null }) => {
+                    const name = m.full_name || m.username || "Staff";
+                    return (
+                      <div key={m.user_id} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3">
+                        <Avatar className="h-7 w-7">
+                          <AvatarImage src={m.avatar_url || undefined} />
+                          <AvatarFallback className="text-[9px]">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-white">{name}</p>
+                          <p className="text-[10px] capitalize text-neutral-500">{m.role || "staff"}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -242,6 +271,11 @@ export function OrganizerPublicPage() {
                 <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Followers</p>
               </div>
             </div>
+
+            <footer className="mt-8 border-t border-white/8 py-6 text-center text-[11px] text-neutral-500">
+              <p className="font-medium text-neutral-400">{organizer.name}</p>
+              <p className="mt-2">Powered by NepARENA</p>
+            </footer>
           </div>
         )}
 
@@ -262,15 +296,15 @@ export function OrganizerPublicPage() {
           {tab === "posts" && <SocialFeed organizerId={organizer.id} />}
           {tab === "live" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              {liveAndUpcoming.length === 0 ? <Empty title="No live or upcoming cups" /> : liveAndUpcoming.map((t) => (
-                <SquareCard key={t.id} tournament={t} />
+              {liveAndUpcoming.length === 0 ? <Empty text="No live or upcoming cups" /> : liveAndUpcoming.map((tourney) => (
+                <SquareCard key={tourney.id} t={tourney} variant={isLiveStatus(tourney.status) ? "live" : "upcoming"} orgLogo={organizer.logo_url} />
               ))}
             </div>
           )}
           {tab === "history" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              {completed.length === 0 ? <Empty title="No past events yet" /> : completed.map((t) => (
-                <SquareCard key={t.id} tournament={t} />
+              {completed.length === 0 ? <Empty text="No past events yet" /> : completed.map((tourney) => (
+                <SquareCard key={tourney.id} t={tourney} variant="history" orgLogo={organizer.logo_url} />
               ))}
             </div>
           )}
