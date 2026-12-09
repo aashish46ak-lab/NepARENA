@@ -163,12 +163,33 @@ export async function attachmentLink(path: string) {
   return data.signedUrl;
 }
 
+/** True only when user already has an approved entry. Pending/rejected can resubmit. */
 export async function hasUserSubmittedForm(formId: string, userId?: string | null, email?: string | null) {
   if (!userId && !email) return false;
-  let q = supabase.from("form_submissions").select("id").eq("form_id", formId).limit(1);
+  let q = supabase
+    .from("form_submissions")
+    .select("id, status")
+    .eq("form_id", formId)
+    .eq("status", "approved")
+    .limit(1);
   if (userId) q = q.eq("user_id", userId);
   else if (email) q = q.ilike("user_email", email.trim());
   const { data, error } = await q.maybeSingle();
   if (error) return false;
   return !!data;
+}
+
+export async function getPendingSubmissionId(formId: string, userId?: string | null, email?: string | null) {
+  if (!userId && !email) return null;
+  let q = supabase
+    .from("form_submissions")
+    .select("id, status")
+    .eq("form_id", formId)
+    .in("status", ["pending", "rejected"])
+    .order("submitted_at", { ascending: false })
+    .limit(1);
+  if (userId) q = q.eq("user_id", userId);
+  else if (email) q = q.ilike("user_email", email.trim());
+  const { data } = await q.maybeSingle();
+  return data?.id ? String(data.id) : null;
 }
