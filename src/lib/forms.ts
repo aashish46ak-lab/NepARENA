@@ -2,9 +2,12 @@ import { supabase } from "./supabase";
 import { formSchema, validateAnswers, type RegistrationForm, type Answers } from "./forms-schema";
 export type Registration = { id: string; form_id: string; user_id: string | null; user_email: string; submission_data: Answers; status: "pending" | "approved" | "rejected"; submitted_at: string; profile?: { username: string | null; full_name: string | null; avatar_url: string | null } };
 export async function listForms(organizerId?: string, activeOnly = true): Promise<RegistrationForm[]> {
+  // Do not join organizers here: anon SELECT on organizers fails when a policy
+  // expression calls is_platform_super_admin() without EXECUTE for anon (42501).
+  // Forms table is publicly readable for active/closed rows.
   let query = supabase
     .from("forms")
-    .select("*, organizer:organizers(name,slug,logo_url)")
+    .select("id, organizer_id, title, description, event_name, cover_image, status, start_date, end_date, max_registrations, settings, fields, registration_count, created_at, updated_at, payment_qr_url, registration_fee")
     .order("created_at", { ascending: false })
     .limit(100);
   if (organizerId) query = query.eq("organizer_id", organizerId);
@@ -53,15 +56,11 @@ export async function listRegistrations(formIds: string[]): Promise<Registration
   }
   return rows;
 }
-export async function setRegistrationStatus(id: string, status: "approved" | "rejected" | "pending") {
+export async function setRegistrationStatus(id: string, status: "pending" | "approved" | "rejected") {
   const { error } = await supabase.from("form_submissions").update({ status }).eq("id", id);
-  if (error) throw new Error("Could not update the registration.");
+  if (error) throw new Error("Could not update registration status.");
 }
-export async function deleteRegistration(id: string) {
-  const { error } = await supabase.from("form_submissions").delete().eq("id", id);
-  if (error) throw new Error("Could not delete the registration.");
-}
-export async function attachmentLink(path: string) {
+export async function getFormUploadUrl(path: string) {
   const { data, error } = await supabase.storage.from("form-uploads").createSignedUrl(path, 600);
   if (error || !data) throw new Error("Attachment unavailable.");
   return data.signedUrl;

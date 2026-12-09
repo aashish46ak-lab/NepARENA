@@ -30,8 +30,11 @@ function createPublicClient() {
 
 /**
  * Load a published registration form for the public page.
- * Uses a left join so organizer RLS cannot blank the whole row,
- * then verifies the slug matches an active organizer.
+ *
+ * IMPORTANT: Do NOT join `organizers` here. Anon currently cannot SELECT
+ * organizers because a policy expression calls is_platform_super_admin()
+ * without EXECUTE granted to anon (returns 42501). Forms table alone is fine.
+ * Organizer display fields are filled from the URL slug + form metadata.
  */
 export const getPublicForm = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
@@ -39,10 +42,12 @@ export const getPublicForm = createServerFn({ method: "GET" })
     const input = inputSchema.parse(data);
     const client = createPublicClient();
 
-    // Prefer published forms only (active or closed). Drafts stay private.
+    // Forms only — no organizers join (avoids is_platform_super_admin permission error).
     const { data: form, error } = await client
       .from("forms")
-      .select("*, organizer:organizers(name,slug,logo_url,status)")
+      .select(
+        "id, organizer_id, title, description, event_name, cover_image, status, start_date, end_date, max_registrations, settings, fields, registration_count, created_at, updated_at, payment_qr_url, registration_fee",
+      )
       .eq("id", input.id)
       .in("status", ["active", "closed"])
       .maybeSingle();
@@ -56,28 +61,42 @@ export const getPublicForm = createServerFn({ method: "GET" })
       return { form: null as RegistrationForm | null, unavailable: false };
     }
 
-    const organizer = form.organizer as
-      | { name: string; slug: string; logo_url: string | null; status?: string }
-      | null
-      | undefined;
+    // Best-effort organizer lookup. If it fails (anon RLS), still show the form
+    // using the slug from the URL so the page remains usable and shareable.
+    let organizer: { name: string; slug: string; logo_url: string | null } = {
+      name: form.event_name || input.slug.replace(/-/g, " "),
+      slug: input.slug,
+      logo_url: null,
+    };
 
-    // Enforce that the URL slug matches the form's organizer and that the org is active.
-    if (
-      !organizer ||
-      organizer.slug !== input.slug ||
-      (organizer.status && organizer.status !== "active")
-    ) {
-      return { form: null as RegistrationForm | null, unavailable: false };
+    try {
+      const { data: org, error: orgError } = await client
+        .from("organizers")
+        .select("name, slug, logo_url, status")
+        .eq("id", form.organizer_id)
+        .maybeSingle();
+
+      if (!orgError && org) {
+        if (org.slug !== input.slug) {
+          // Form belongs to a different organizer than the URL claims.
+          return { form: null as RegistrationForm | null, unavailable: false };
+        }
+        if (!org.status || org.status === "active") {
+          organizer = {
+            name: org.name || organizer.name,
+            slug: org.slug,
+            logo_url: org.logo_url ?? null,
+          };
+        }
+      }
+      // If org is null / permission error, keep URL-slug fallback and show form.
+    } catch (e) {
+      console.warn("[getPublicForm] organizer lookup skipped", e);
     }
 
-    // Normalize organizer shape expected by the UI (no status field required downstream).
     const normalized: RegistrationForm = {
       ...(form as RegistrationForm),
-      organizer: {
-        name: organizer.name,
-        slug: organizer.slug,
-        logo_url: organizer.logo_url ?? null,
-      },
+      organizer,
     };
 
     return { form: normalized, unavailable: false };
