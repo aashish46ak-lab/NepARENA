@@ -14,6 +14,10 @@ export const Route = createFileRoute("/o/$slug/forms")({
     meta: [
       { title: `Active Forms — ${params.slug} — NepARENA` },
       { name: "description", content: "Register for open competitions or submit your verified entry." },
+      { property: "og:title", content: `Active Forms — ${params.slug} — NepARENA` },
+      { property: "og:description", content: "Register for open competitions or submit your verified entry." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: OrganizerFormsPage,
@@ -78,6 +82,13 @@ function OrganizerFormsPage() {
         {formsQ.isPending ? (
           <div className="grid place-items-center py-16">
             <Loader2 className="h-7 w-7 animate-spin text-sky-500" />
+          </div>
+        ) : formsQ.isError ? (
+          <div className="mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d111a] px-6 py-12 text-center">
+            <ClipboardList className="mx-auto mb-4 h-10 w-10 text-slate-500" />
+            <h2 className="text-lg font-semibold">Forms Could Not Load</h2>
+            <p className="mt-2 text-sm text-slate-400">Please check your connection and try again.</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => void formsQ.refetch()}>Retry</Button>
           </div>
         ) : forms.length === 0 ? (
           <div className="mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d111a] px-6 py-12 text-center">

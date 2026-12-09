@@ -86,6 +86,7 @@ function defaultFields() {
 export function FormBuilder({ organizerId, initialForm, onSaved, onCancel }: FormBuilderProps) {
   const [title, setTitle] = useState(initialForm?.title ?? "");
   const [description, setDescription] = useState(initialForm?.description ?? "");
+  const [eventName, setEventName] = useState(initialForm?.event_name ?? "");
   const [coverImage, setCoverImage] = useState(initialForm?.cover_image ?? "");
   const [paymentQrUrl, setPaymentQrUrl] = useState(initialForm?.payment_qr_url ?? "");
   const [registrationFee, setRegistrationFee] = useState(String(initialForm?.registration_fee ?? 0));
@@ -156,7 +157,7 @@ export function FormBuilder({ organizerId, initialForm, onSaved, onCancel }: For
         organizer_id: organizerId,
         title: title.trim(),
         description: description.trim(),
-        event_name: initialForm?.event_name ?? "",
+        event_name: eventName.trim(),
         cover_image: coverImage.trim(),
         payment_qr_url: paymentQrUrl.trim(),
         registration_fee: fee,
@@ -227,10 +228,14 @@ export function FormBuilder({ organizerId, initialForm, onSaved, onCancel }: For
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <div className="md:col-span-2">
           <label htmlFor="form-title" className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-300">Heading / Name *</label>
           <input id="form-title" type="text" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Nepal Championship Cup 2026" className={inputClass} required maxLength={150} />
+        </div>
+        <div>
+          <label htmlFor="form-event" className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-300">Tournament / Event (Optional)</label>
+          <input id="form-event" type="text" value={eventName} onChange={(event) => setEventName(event.target.value)} placeholder="e.g. Winter Cup" className={inputClass} maxLength={150} />
         </div>
         <div>
           <label htmlFor="form-status" className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-300">Status</label>
@@ -256,6 +261,7 @@ export function FormBuilder({ organizerId, initialForm, onSaved, onCancel }: For
             return <button key={preset.key} type="button" aria-pressed={enabled} onClick={() => togglePreset(preset, !enabled)} className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium transition ${enabled ? "border-blue-500/60 bg-blue-500/10 text-white" : "border-white/10 bg-[#121826] text-slate-400"}`}><CheckSquare className={`h-4 w-4 ${enabled ? "text-blue-400" : "text-slate-600"}`} />{preset.toggleLabel}</button>;
           })}
         </div>
+        {formNeedsLogin(fields) && <p className="mt-3 text-xs text-slate-400">Sign-in is required automatically because this form accepts an image or file.</p>}
       </fieldset>
 
       <div className="space-y-3 border-t border-white/10 pt-5">

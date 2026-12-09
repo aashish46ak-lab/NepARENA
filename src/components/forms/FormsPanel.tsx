@@ -106,8 +106,12 @@ export function FormsPanel({ organizerId, orgSlug }: { organizerId: string | nul
   };
 
   if (!organizerId) return <p className="text-sm text-muted-foreground">Select an organizer to manage forms.</p>;
-  if (creating || editing) return <FormBuilder organizerId={organizerId} initialForm={editing ?? undefined} onCancel={closeBuilder} onSaved={() => { closeBuilder(); refresh(); }} />;
-  if (viewing) return <Registrations form={viewing} rows={(registrations.data ?? []).filter((row) => row.form_id === viewing.id)} loading={registrations.isPending} onBack={() => setViewing(null)} onChanged={refresh} />;
+  if (creating || editing) return <FormBuilder organizerId={organizerId} initialForm={editing ?? undefined} onCancel={closeBuilder} onSaved={() => {
+    toast.success(editing ? "Form updated" : "Form created and added to the list");
+    closeBuilder();
+    refresh();
+  }} />;
+  if (viewing) return <Registrations form={viewing} rows={(registrations.data ?? []).filter((row) => row.form_id === viewing.id)} loading={registrations.isPending} loadError={registrations.isError} onBack={() => setViewing(null)} onChanged={refresh} />;
 
   const all = forms.data ?? [];
   const shown = filter === "all" ? all : all.filter((form) => form.status === filter);
@@ -118,7 +122,7 @@ export function FormsPanel({ organizerId, orgSlug }: { organizerId: string | nul
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{stats.map(([label, count]) => <div key={label} className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-xl font-semibold">{count}</p></div>)}</div>
     <div className="flex gap-2 overflow-x-auto pb-1">{(["all", "active", "draft", "closed"] as Filter[]).map((key) => <Button key={key} size="sm" variant={filter === key ? "default" : "secondary"} onClick={() => setFilter(key)} className="shrink-0 capitalize">{key === "all" ? "All Forms" : `${key} Forms`}</Button>)}</div>
 
-    {forms.isPending ? <div className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div> : forms.isError ? <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4"><p className="text-sm text-destructive">Forms are unavailable. Confirm that both Forms SQL migrations have been applied.</p><Button variant="outline" size="sm" className="mt-3" onClick={() => void forms.refetch()}>Retry</Button></div> : shown.length === 0 ? <p className="border-y border-border py-8 text-center text-sm text-muted-foreground">No forms here yet. Create your first registration form.</p> : <div className="space-y-3">{shown.map((form) => <article key={form.id} className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4 xl:grid-cols-[minmax(0,1fr)_auto]">
+    {forms.isPending ? <div className="space-y-3"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div> : forms.isError ? <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4"><p className="text-sm font-medium text-destructive">Could not load your forms.</p><p className="mt-1 break-words text-xs text-muted-foreground">{forms.error instanceof Error ? forms.error.message : "Confirm that the Forms SQL setup has been applied, then retry."}</p><Button variant="outline" size="sm" className="mt-3" onClick={() => void forms.refetch()}>Retry</Button></div> : shown.length === 0 ? <p className="border-y border-border py-8 text-center text-sm text-muted-foreground">No forms here yet. Create your first registration form.</p> : <div className="space-y-3">{shown.map((form) => <article key={form.id} className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-border bg-card p-4 xl:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-semibold">{form.title}</h3><span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[10px] uppercase">{form.status}</span></div>
         <p className="mt-1 text-xs text-muted-foreground">{form.registration_count ?? 0}{form.max_registrations ? ` / ${form.max_registrations}` : ""} registered · {form.registration_fee > 0 ? `NPR ${form.registration_fee}` : "Free"}{form.end_date ? ` · closes ${new Date(form.end_date).toLocaleString()}` : ""}</p>
@@ -147,7 +151,7 @@ function AttachmentPreview({ path, image }: { path: string; image: boolean }) {
   return <div className="space-y-2">{image && <a href={query.data} target="_blank" rel="noopener noreferrer"><img src={query.data} alt="Submitted payment screenshot" className="max-h-72 max-w-full rounded-lg border border-border object-contain" loading="lazy" /></a>}<Button asChild size="sm" variant="outline"><a href={query.data} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Open {image ? "payment screenshot" : "attachment"}</a></Button></div>;
 }
 
-function Registrations({ form, rows, loading, onBack, onChanged }: { form: RegistrationForm; rows: Registration[]; loading: boolean; onBack: () => void; onChanged: () => void }) {
+function Registrations({ form, rows, loading, loadError, onBack, onChanged }: { form: RegistrationForm; rows: Registration[]; loading: boolean; loadError: boolean; onBack: () => void; onChanged: () => void }) {
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [sort, setSort] = useState<"new" | "old">("new");
@@ -175,7 +179,7 @@ function Registrations({ form, rows, loading, onBack, onChanged }: { form: Regis
   return <div className="min-w-0 space-y-4">
     <div className="flex flex-wrap items-center gap-2"><Button variant="ghost" size="icon" aria-label="Back to forms" onClick={onBack}><ArrowLeft className="h-4 w-4" /></Button><div className="mr-auto min-w-0"><h2 className="truncate text-lg font-semibold">{form.title}</h2><p className="text-xs text-muted-foreground">{rows.length} submissions</p></div><Button variant="secondary" onClick={exportCsv} disabled={!list.length}><Download className="h-4 w-4" /> Export CSV</Button></div>
     <div className="grid gap-2 sm:grid-cols-3"><Input placeholder="Search submissions" value={search} onChange={(event) => setSearch(event.target.value)} /><Input type="date" aria-label="Submitted from" value={from} onChange={(event) => setFrom(event.target.value)} /><select aria-label="Sort submissions" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={sort} onChange={(event) => setSort(event.target.value as "new" | "old")}><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
-    {loading ? <Skeleton className="h-32 w-full" /> : list.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No submissions match.</p> : list.map((row) => <article key={row.id} className="rounded-lg border border-border bg-card p-3">
+    {loading ? <Skeleton className="h-32 w-full" /> : loadError ? <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm"><p className="font-medium text-destructive">Could not load submissions.</p><Button variant="outline" size="sm" className="mt-3" onClick={onChanged}>Retry</Button></div> : list.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No submissions match.</p> : list.map((row) => <article key={row.id} className="rounded-lg border border-border bg-card p-3">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
         {row.profile?.avatar_url ? <img src={row.profile.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="grid h-10 w-10 place-items-center rounded-full bg-muted"><FileImage className="h-4 w-4 text-muted-foreground" /></div>}
         <button type="button" className="min-w-0 text-left" onClick={() => setOpen(open === row.id ? null : row.id)} aria-expanded={open === row.id}><p className="truncate font-medium">{row.profile?.username || row.profile?.full_name || row.user_email}</p><p className="truncate text-xs text-muted-foreground">{row.user_email} · {new Date(row.submitted_at).toLocaleString()} · <span className="uppercase">{row.status}</span></p></button>

@@ -2,11 +2,15 @@ import { supabase } from "./supabase";
 import { formSchema, validateAnswers, type RegistrationForm, type Answers } from "./forms-schema";
 export type Registration = { id: string; form_id: string; user_id: string | null; user_email: string; submission_data: Answers; status: "pending" | "approved" | "rejected"; submitted_at: string; profile?: { username: string | null; full_name: string | null; avatar_url: string | null } };
 export async function listForms(organizerId?: string, activeOnly = true): Promise<RegistrationForm[]> {
-  let query = supabase.from("forms").select("*, organizer:organizers(name,slug,logo_url)").order("created_at", { ascending: false }).limit(100);
+  let query = supabase
+    .from("forms")
+    .select("*, organizer:organizers(name,slug,logo_url)")
+    .order("created_at", { ascending: false })
+    .limit(100);
   if (organizerId) query = query.eq("organizer_id", organizerId);
   if (activeOnly) query = query.eq("status", "active");
   const { data, error } = await query;
-  if (error) throw new Error("Forms are unavailable. Please try again later.");
+  if (error) throw new Error(error.message || "Forms are unavailable. Please try again later.");
   return (data ?? []) as RegistrationForm[];
 }
 export async function saveForm(form: RegistrationForm) {

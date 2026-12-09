@@ -31,8 +31,8 @@ export const getPublicForm = createServerFn({ method: "GET" })
     const { data: form, error } = await client
       .from("forms")
       .select("*, organizer:organizers!inner(name,slug,logo_url)")
-      .eq("id", data.id)
-      .eq("organizer.slug", data.slug)
+      .eq("id", input.id)
+      .eq("organizer.slug", input.slug)
       .maybeSingle();
     if (error) return { form: null as RegistrationForm | null, unavailable: true };
     return { form: (form as RegistrationForm | null) ?? null, unavailable: false };

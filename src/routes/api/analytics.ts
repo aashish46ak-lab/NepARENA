@@ -91,7 +91,6 @@ async function requireSuperAdmin(request: Request): Promise<
 }
 
 export const Route = createFileRoute("/api/analytics")({
-  // @ts-expect-error server route handlers are supported at runtime
   server: {
     handlers: {
       GET: async ({ request }: { request: Request }) => {

@@ -7,6 +7,7 @@ import {
   useRouterState,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, Component, type ErrorInfo, type ReactNode } from "react";
 
@@ -81,13 +82,14 @@ function NotFoundComponent() {
   );
 }
 
-function SafeErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function SafeErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const message = error instanceof Error ? error.message : String(error);
   return (
     <BrandErrorBox
       title="Something went wrong"
-      message={error.message}
+      message={message}
       actions={
         <>
           <button
