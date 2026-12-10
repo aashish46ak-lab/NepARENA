@@ -7,6 +7,8 @@ import { isFormOpen, type Answers, type RegistrationForm } from "@/lib/forms-sch
 import { FormFields } from "./FormFields";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+import { PlatformIcon } from "@/lib/platforms";
 
 function deviceKey(formId: string) {
   return `neparena_form_submitted_${formId}`;
@@ -16,6 +18,55 @@ function isPaymentSsField(field: { field_type: string; label: string; descriptio
   if (field.field_type !== "image" && field.field_type !== "file") return false;
   return /payment|screenshot|ss|slip|esewa|khalti|receipt|qr/i.test(
     `${field.label} ${field.description || ""}`,
+  );
+}
+
+function AlreadySubmittedView({ form }: { form: RegistrationForm }) {
+  const orgId = form.organizer_id || (form.organizer as { id?: string } | undefined)?.id;
+  const [links, setLinks] = useState<{ id: string; platform: string; label: string | null; url: string }[]>([]);
+  useEffect(() => {
+    if (!orgId) return;
+    void (async () => {
+      const { data } = await supabase
+        .from("community_links")
+        .select("id, platform, label, url")
+        .eq("organizer_id", orgId)
+        .order("sort_order", { ascending: true })
+        .limit(12);
+      setLinks((data as typeof links) ?? []);
+    })();
+  }, [orgId]);
+
+  return (
+    <div className="mx-auto my-12 max-w-xl space-y-4 rounded-2xl border border-emerald-500/30 bg-[#0d111a] p-8 text-center text-white">
+      <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
+      <h2 className="text-xl font-bold">You've already submitted your form.</h2>
+      <p className="text-sm text-slate-300">
+        If you find something is wrong with your submission, please contact the admin.
+      </p>
+      {form.settings?.success_message ? (
+        <p className="text-xs text-slate-500">{form.settings.success_message}</p>
+      ) : null}
+      {links.length > 0 ? (
+        <div className="pt-2">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Contact / Social</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {links.map((l) => (
+              <a
+                key={l.id}
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-medium capitalize hover:bg-white/[0.08]"
+              >
+                <PlatformIcon platform={l.platform} className="h-4 w-4" />
+                {l.label || l.platform}
+              </a>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -50,14 +101,7 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
   }
 
   if (submitted) {
-    return (
-      <div className="mx-auto my-12 max-w-xl space-y-3 rounded-2xl border border-emerald-500/30 bg-[#0d111a] p-8 text-center text-white">
-        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
-        <h2 className="text-xl font-bold">Registration Submitted!</h2>
-        <p className="text-sm text-slate-300">{form.settings.success_message}</p>
-        <p className="text-xs text-slate-500">This device has already submitted this form (1 submission per device).</p>
-      </div>
-    );
+    return <AlreadySubmittedView form={form} />;
   }
 
   const fee = Number(form.registration_fee || 0);
@@ -99,7 +143,16 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
       }
       setSubmitted(true);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Submission failed. Please try again.");
+      const msg = submitError instanceof Error ? submitError.message : "Submission failed. Please try again.";
+      if (/already registered|already submitted/i.test(msg)) {
+        try {
+          localStorage.setItem(deviceKey(form.id), "1");
+        } catch {
+          /* ignore */
+        }
+        setSubmitted(true);
+      }
+      setError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -125,15 +178,80 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
     }
   };
 
+  const paymentSection = hasPayment ? (
+    <section className="space-y-3 rounded-xl border border-white/10 bg-[#121826] p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Payment</p>
+      <div className="grid grid-cols-2 gap-2 rounded-xl bg-black/30 p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setPayMode("pay_later");
+            setQrFullscreen(false);
+            setAnswers((prev) => {
+              const next = { ...prev };
+              form.fields.forEach((field) => {
+                if (isPaymentSsField(field)) delete next[field.id];
+              });
+              return next;
+            });
+          }}
+          className={cn(
+            "rounded-lg px-3 py-2.5 text-sm font-bold transition",
+            payMode === "pay_later" ? "bg-blue-600 text-white shadow" : "text-slate-400 hover:text-white",
+          )}
+        >
+          Pay Later
+        </button>
+        <button
+          type="button"
+          onClick={() => setPayMode("pay_now")}
+          className={cn(
+            "rounded-lg px-3 py-2.5 text-sm font-bold transition",
+            payMode === "pay_now" ? "bg-emerald-600 text-white shadow" : "text-slate-400 hover:text-white",
+          )}
+        >
+          Pay Now
+        </button>
+      </div>
+      {payMode === "pay_later" && (
+        <p className="text-xs leading-relaxed text-slate-400">
+          Submit now and pay later. Status stays <span className="font-semibold text-slate-200">Unpaid</span> until an
+          organizer approves payment.
+        </p>
+      )}
+      {payMode === "pay_now" && form.payment_qr_url && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+          <button
+            type="button"
+            onClick={() => setQrFullscreen(true)}
+            className="rounded-xl bg-white p-2 ring-offset-2 ring-offset-[#0d111a] transition hover:ring-2 hover:ring-emerald-400"
+            aria-label="Open QR full screen"
+          >
+            <img src={form.payment_qr_url} alt="Payment QR" className="h-40 w-40 object-contain" />
+          </button>
+          <p className="text-center text-xs text-slate-300">
+            Tap QR for full screen · Scan with eSewa, Khalti, or mobile banking
+            {fee > 0 ? ` (NPR ${fee})` : ""}
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={() => void downloadQr()} disabled={downloading}>
+            {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+            Download QR
+          </Button>
+        </div>
+      )}
+      {payMode === "pay_now" && !form.payment_qr_url && fee > 0 && (
+        <p className="text-xs text-amber-300/90">
+          Fee is NPR {fee}. Organizer has not attached a QR yet — upload the payment screenshot below if available.
+        </p>
+      )}
+    </section>
+  ) : null;
+
   return (
     <div className="mx-auto my-8 max-w-2xl px-4">
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d111a] text-white">
         {form.cover_image && (
-          <img
-            src={form.cover_image}
-            alt={form.title}
-            className="h-48 w-full border-b border-white/10 object-cover sm:h-60"
-          />
+          <img src={form.cover_image} alt={form.title} className="h-48 w-full border-b border-white/10 object-cover sm:h-60" />
         )}
         <div className="space-y-6 p-5 sm:p-6">
           {form.organizer && (
@@ -164,80 +282,6 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
             </span>
             {form.end_date && <span>Closes {new Date(form.end_date).toLocaleString()}</span>}
           </div>
-
-          {hasPayment && (
-            <section className="space-y-3 rounded-xl border border-white/10 bg-[#121826] p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Payment</p>
-              <div className="grid grid-cols-2 gap-2 rounded-xl bg-black/30 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPayMode("pay_later");
-                    setQrFullscreen(false);
-                    setAnswers((prev) => {
-                      const next = { ...prev };
-                      form.fields.forEach((field) => {
-                        if (isPaymentSsField(field)) delete next[field.id];
-                      });
-                      return next;
-                    });
-                  }}
-                  className={cn(
-                    "rounded-lg px-3 py-2.5 text-sm font-bold transition",
-                    payMode === "pay_later"
-                      ? "bg-blue-600 text-white shadow"
-                      : "text-slate-400 hover:text-white",
-                  )}
-                >
-                  Pay Later
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPayMode("pay_now")}
-                  className={cn(
-                    "rounded-lg px-3 py-2.5 text-sm font-bold transition",
-                    payMode === "pay_now"
-                      ? "bg-emerald-600 text-white shadow"
-                      : "text-slate-400 hover:text-white",
-                  )}
-                >
-                  Pay Now
-                </button>
-              </div>
-              {payMode === "pay_later" && (
-                <p className="text-xs leading-relaxed text-slate-400">
-                  You can submit now and pay later. Choose <span className="font-semibold text-slate-200">Pay Now</span>{" "}
-                  only if you want to scan the QR and upload a payment screenshot right away.
-                </p>
-              )}
-              {payMode === "pay_now" && form.payment_qr_url && (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-                  <button
-                    type="button"
-                    onClick={() => setQrFullscreen(true)}
-                    className="rounded-xl bg-white p-2 ring-offset-2 ring-offset-[#0d111a] transition hover:ring-2 hover:ring-emerald-400"
-                    aria-label="Open QR full screen"
-                  >
-                    <img src={form.payment_qr_url} alt="Payment QR" className="h-40 w-40 object-contain" />
-                  </button>
-                  <p className="text-center text-xs text-slate-300">
-                    Tap QR for full screen · Scan with eSewa, Khalti, or mobile banking
-                    {fee > 0 ? ` (NPR ${fee})` : ""}
-                  </p>
-                  <Button type="button" variant="outline" size="sm" onClick={() => void downloadQr()} disabled={downloading}>
-                    {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                    Download QR
-                  </Button>
-                </div>
-              )}
-              {payMode === "pay_now" && !form.payment_qr_url && fee > 0 && (
-                <p className="text-xs text-amber-300/90">
-                  Fee is NPR {fee}. Organizer has not attached a QR yet — pay via their instructions and upload the
-                  screenshot in the form below.
-                </p>
-              )}
-            </section>
-          )}
 
           {error && (
             <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
@@ -288,6 +332,9 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
                 formId={form.id}
                 preview={mustSignIn}
               />
+
+              {paymentSection}
+
               <Button
                 type="submit"
                 disabled={submitting || mustSignIn}
@@ -321,11 +368,7 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
           >
             <X className="h-5 w-5" />
           </button>
-          <img
-            src={form.payment_qr_url}
-            alt="Payment QR"
-            className="max-h-[70vh] max-w-full rounded-2xl bg-white p-4 object-contain"
-          />
+          <img src={form.payment_qr_url} alt="Payment QR" className="max-h-[70vh] max-w-full rounded-2xl bg-white p-4 object-contain" />
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button type="button" variant="secondary" onClick={() => void downloadQr()} disabled={downloading}>
               {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
