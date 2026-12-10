@@ -95,7 +95,6 @@ async function downloadFullTableImage(opts: {
   ctx.font = "13px system-ui,sans-serif";
   ctx.fillStyle = "#94a3b8";
   ctx.fillText(`${form.title} · ${rows.length} participants · ${new Date().toLocaleString()}`, 24, 84);
-
   const cols = ["SN", "Player", "In-game", "Game ID", ...fields.map((f) => f.label.slice(0, 16)), "Payment"];
   const colW = [44, 160, 120, 110, ...fields.map(() => 110), 90];
   let y = headerH;
@@ -133,7 +132,6 @@ async function downloadFullTableImage(opts: {
     });
     y += rowH;
   });
-
   const a = document.createElement("a");
   a.href = canvas.toDataURL(format === "jpeg" ? "image/jpeg" : "image/png", 0.92);
   a.download = `${form.title.replace(/[^a-z0-9]+/gi, "-")}-participants.${format === "jpeg" ? "jpg" : "png"}`;
@@ -269,58 +267,62 @@ export function FormsPanel({ organizerId, orgSlug }: { organizerId: string | nul
       ) : (
         <div className="space-y-3">
           {shown.map((form) => (
-            <div key={form.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card/40 p-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{form.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {form.status} · {form.registration_count ?? 0}
+            <div key={form.id} className="space-y-3 rounded-xl border border-border bg-card/40 p-3">
+              <div className="min-w-0">
+                <p className="break-words text-base font-semibold leading-snug">{form.title}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  <span className="capitalize">{form.status}</span>
+                  {" · "}
+                  {form.registration_count ?? 0}
                   {form.max_registrations != null ? ` / ${form.max_registrations}` : ""} entries
                 </p>
                 {orgSlug ? (
-                  <p className="mt-0.5 truncate font-mono text-[10px] text-sky-400/90">
+                  <p className="mt-1 break-all font-mono text-[11px] text-sky-400/90">
                     neparena.xyz/{orgSlug}/forms/{form.id}
                   </p>
                 ) : null}
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!orgSlug}
-                onClick={() => {
-                  if (!orgSlug) return;
-                  const url = `https://neparena.xyz/${orgSlug}/forms/${form.id}`;
-                  void navigator.clipboard.writeText(url).then(
-                    () => toast.success("Form link copied"),
-                    () => toast.message(url),
-                  );
-                }}
-              >
-                <Copy className="h-3.5 w-3.5" /> Copy link
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => setViewing(form)}>
-                <Users className="h-3.5 w-3.5" /> Participants
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setEditing(form)} title="Edit form">
-                <Pencil className="h-3.5 w-3.5" />
-              </Button>
-              <Confirm
-                label="Delete this form and all submissions?"
-                onConfirm={() =>
-                  void (async () => {
-                    try {
-                      await deleteForm(form.id);
-                      toast.success("Deleted");
-                      refresh();
-                    } catch (e) {
-                      toast.error(e instanceof Error ? e.message : "Delete failed");
-                    }
-                  })()
-                }
-              >
-                <Button size="sm" variant="ghost">
-                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!orgSlug}
+                  onClick={() => {
+                    if (!orgSlug) return;
+                    const url = `https://neparena.xyz/${orgSlug}/forms/${form.id}`;
+                    void navigator.clipboard.writeText(url).then(
+                      () => toast.success("Form link copied"),
+                      () => toast.message(url),
+                    );
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy link
                 </Button>
-              </Confirm>
+                <Button size="sm" variant="secondary" onClick={() => setViewing(form)}>
+                  <Users className="h-3.5 w-3.5" /> Participants
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditing(form)} title="Edit form">
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </Button>
+                <Confirm
+                  label="Delete this form and all submissions?"
+                  onConfirm={() =>
+                    void (async () => {
+                      try {
+                        await deleteForm(form.id);
+                        toast.success("Deleted");
+                        refresh();
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Delete failed");
+                      }
+                    })()
+                  }
+                >
+                  <Button size="sm" variant="ghost">
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                  </Button>
+                </Confirm>
+              </div>
             </div>
           ))}
         </div>
