@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Check, Download, FileImage, Loader2, Pencil, Plus, Trash2, Users, X,
+  ArrowLeft, Check, Copy, Download, FileImage, Loader2, Pencil, Plus, Trash2, Users, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -275,13 +275,32 @@ export function FormsPanel({ organizerId, orgSlug }: { organizerId: string | nul
                 <p className="text-xs text-muted-foreground">
                   {form.status} · {form.registration_count ?? 0}
                   {form.max_registrations != null ? ` / ${form.max_registrations}` : ""} entries
-                  {orgSlug ? ` · /${orgSlug}/forms/${form.id}` : ""}
                 </p>
+                {orgSlug ? (
+                  <p className="mt-0.5 truncate font-mono text-[10px] text-sky-400/90">
+                    neparena.xyz/{orgSlug}/forms/{form.id}
+                  </p>
+                ) : null}
               </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!orgSlug}
+                onClick={() => {
+                  if (!orgSlug) return;
+                  const url = `https://neparena.xyz/${orgSlug}/forms/${form.id}`;
+                  void navigator.clipboard.writeText(url).then(
+                    () => toast.success("Form link copied"),
+                    () => toast.message(url),
+                  );
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" /> Copy link
+              </Button>
               <Button size="sm" variant="secondary" onClick={() => setViewing(form)}>
                 <Users className="h-3.5 w-3.5" /> Participants
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setEditing(form)}>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(form)} title="Edit form">
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
               <Confirm
@@ -400,31 +419,11 @@ function Registrations({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/30 p-2.5">
-        <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Export table
-        </span>
-        <Button
-          size="sm"
-          className="bg-emerald-600 text-white hover:bg-emerald-500"
-          disabled={!filtered.length}
-          onClick={() =>
-            void downloadFullTableImage({ form, rows: filtered, format: "png" }).catch((e) =>
-              toast.error(e instanceof Error ? e.message : "PNG download failed"),
-            )
-          }
-        >
+        <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Export table</span>
+        <Button size="sm" className="bg-emerald-600 text-white hover:bg-emerald-500" disabled={!filtered.length} onClick={() => void downloadFullTableImage({ form, rows: filtered, format: "png" }).catch((e) => toast.error(e instanceof Error ? e.message : "PNG download failed"))}>
           <Download className="h-4 w-4" /> Download PNG
         </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={!filtered.length}
-          onClick={() =>
-            void downloadFullTableImage({ form, rows: filtered, format: "jpeg" }).catch((e) =>
-              toast.error(e instanceof Error ? e.message : "JPG download failed"),
-            )
-          }
-        >
+        <Button size="sm" variant="secondary" disabled={!filtered.length} onClick={() => void downloadFullTableImage({ form, rows: filtered, format: "jpeg" }).catch((e) => toast.error(e instanceof Error ? e.message : "JPG download failed"))}>
           <Download className="h-4 w-4" /> Download JPG
         </Button>
         <Button size="sm" variant="outline" onClick={exportCsv} disabled={!filtered.length}>
@@ -522,28 +521,16 @@ function Registrations({
             <div className="mb-3 flex flex-wrap gap-2">
               <span className="rounded-full border px-2 py-0.5 text-xs font-semibold">{paymentStatusLabel(form, selected)}</span>
               <span className="rounded-full border px-2 py-0.5 text-xs uppercase">{selected.status}</span>
-              <Button size="sm" disabled={busy} onClick={() => void act(() => setPaymentStatus(selected.id, paymentStatusLabel(form, selected) === "Paid" ? "unpaid" : "paid"), "Payment updated")}>
-                Toggle Paid / Unpaid
-              </Button>
+              <Button size="sm" disabled={busy} onClick={() => void act(() => setPaymentStatus(selected.id, paymentStatusLabel(form, selected) === "Paid" ? "unpaid" : "paid"), "Payment updated")}>Toggle Paid / Unpaid</Button>
             </div>
             <dl className="space-y-2 text-sm">
               {form.fields.filter((f) => f.visible && !["heading", "info"].includes(f.field_type)).map((f) => {
                 const v = selected.submission_data[f.id];
                 if (f.field_type === "image" || f.field_type === "file") {
                   if (!v || typeof v !== "string") return null;
-                  return (
-                    <div key={f.id}>
-                      <dt className="text-xs text-muted-foreground">{f.label}</dt>
-                      <dd className="mt-1"><AttachmentPreview path={v} image={f.field_type === "image"} /></dd>
-                    </div>
-                  );
+                  return (<div key={f.id}><dt className="text-xs text-muted-foreground">{f.label}</dt><dd className="mt-1"><AttachmentPreview path={v} image={f.field_type === "image"} /></dd></div>);
                 }
-                return (
-                  <div key={f.id} className="flex justify-between gap-3 border-b border-border/50 py-1.5">
-                    <dt className="text-muted-foreground">{f.label}</dt>
-                    <dd className="text-right font-medium">{answerText(v)}</dd>
-                  </div>
-                );
+                return (<div key={f.id} className="flex justify-between gap-3 border-b border-border/50 py-1.5"><dt className="text-muted-foreground">{f.label}</dt><dd className="text-right font-medium">{answerText(v)}</dd></div>);
               })}
             </dl>
             <Button className="mt-4 w-full" variant="secondary" onClick={() => setSelected(null)}>Back to Participants List</Button>
