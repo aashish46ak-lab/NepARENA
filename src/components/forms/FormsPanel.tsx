@@ -394,18 +394,47 @@ function Registrations({
             {orgSlug ? ` · /${orgSlug}/forms/${form.id}` : ""}
           </p>
         </div>
-        <Button size="sm" variant="secondary" onClick={exportCsv} disabled={!filtered.length}>
-          <Download className="h-4 w-4" /> CSV
-        </Button>
-        <Button size="sm" variant="outline" disabled={!filtered.length} onClick={() => void downloadFullTableImage({ form, rows: filtered, format: "png" }).catch((e) => toast.error(e instanceof Error ? e.message : "PNG failed"))}>
-          PNG
-        </Button>
-        <Button size="sm" variant="outline" disabled={!filtered.length} onClick={() => void downloadFullTableImage({ form, rows: filtered, format: "jpeg" }).catch((e) => toast.error(e instanceof Error ? e.message : "JPG failed"))}>
-          JPG
-        </Button>
         <Button size="sm" onClick={() => setManualOpen(true)}>
           <Plus className="h-4 w-4" /> Add Player
         </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/30 p-2.5">
+        <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Export table
+        </span>
+        <Button
+          size="sm"
+          className="bg-emerald-600 text-white hover:bg-emerald-500"
+          disabled={!filtered.length}
+          onClick={() =>
+            void downloadFullTableImage({ form, rows: filtered, format: "png" }).catch((e) =>
+              toast.error(e instanceof Error ? e.message : "PNG download failed"),
+            )
+          }
+        >
+          <Download className="h-4 w-4" /> Download PNG
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!filtered.length}
+          onClick={() =>
+            void downloadFullTableImage({ form, rows: filtered, format: "jpeg" }).catch((e) =>
+              toast.error(e instanceof Error ? e.message : "JPG download failed"),
+            )
+          }
+        >
+          <Download className="h-4 w-4" /> Download JPG
+        </Button>
+        <Button size="sm" variant="outline" onClick={exportCsv} disabled={!filtered.length}>
+          <Download className="h-4 w-4" /> CSV
+        </Button>
+        {!filtered.length ? (
+          <span className="text-xs text-muted-foreground">No rows to export yet</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">{filtered.length} row(s)</span>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
