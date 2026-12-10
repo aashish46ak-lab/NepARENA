@@ -2,6 +2,8 @@ import { supabase } from "./supabase";
 import { formSchema, validateAnswers, type RegistrationForm, type Answers } from "./forms-schema";
 export type Registration = { id: string; form_id: string; user_id: string | null; user_email: string; submission_data: Answers; status: "pending" | "approved" | "rejected"; payment_status?: "unpaid" | "paid" | "pending"; submitted_at: string; profile?: { username: string | null; full_name: string | null; avatar_url: string | null } };
 export async function listForms(organizerId?: string, activeOnly = true): Promise<RegistrationForm[]> {
+  // Avoid embedding organizer joins (anon RLS can fail on policy helpers).
+  // Hydrate slug in a second lightweight query so public form links work on home.
   let query = supabase
     .from("forms")
     .select("id, organizer_id, title, description, event_name, cover_image, status, start_date, end_date, max_registrations, settings, fields, registration_count, created_at, updated_at, payment_qr_url, registration_fee")
@@ -11,7 +13,22 @@ export async function listForms(organizerId?: string, activeOnly = true): Promis
   if (activeOnly) query = query.eq("status", "active");
   const { data, error } = await query;
   if (error) throw new Error(error.message || "Forms are unavailable. Please try again later.");
-  return (data ?? []) as RegistrationForm[];
+  const rows = (data ?? []) as RegistrationForm[];
+  const orgIds = [...new Set(rows.map((r) => r.organizer_id).filter(Boolean))];
+  if (!orgIds.length) return rows;
+  const { data: orgs } = await supabase
+    .from("organizers")
+    .select("id, slug, name, logo_url")
+    .in("id", orgIds)
+    .limit(100);
+  if (!orgs?.length) return rows;
+  const map = new Map(
+    (orgs as { id: string; slug: string; name: string; logo_url: string | null }[]).map((o) => [o.id, o]),
+  );
+  return rows.map((r) => {
+    const o = map.get(r.organizer_id);
+    return o ? { ...r, organizer: { name: o.name, slug: o.slug, logo_url: o.logo_url } } : r;
+  });
 }
 export async function saveForm(form: RegistrationForm) {
   const parsed = formSchema.parse(form);
