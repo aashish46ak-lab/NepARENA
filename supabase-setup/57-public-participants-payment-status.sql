@@ -26,7 +26,6 @@ CREATE TABLE IF NOT EXISTS public.forms (
   CHECK (end_date IS NULL OR start_date IS NULL OR end_date > start_date)
 );
 
--- Optional columns added by later migrations (51+)
 ALTER TABLE public.forms
   ADD COLUMN IF NOT EXISTS payment_qr_url text NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS registration_fee numeric(10, 2) NOT NULL DEFAULT 0;
@@ -44,7 +43,6 @@ CREATE TABLE IF NOT EXISTS public.form_submissions (
 GRANT SELECT ON public.forms TO anon, authenticated;
 GRANT ALL ON public.forms TO service_role;
 ALTER TABLE public.forms ENABLE ROW LEVEL SECURITY;
-
 GRANT SELECT, DELETE ON public.form_submissions TO authenticated;
 GRANT UPDATE (status) ON public.form_submissions TO authenticated;
 GRANT ALL ON public.form_submissions TO service_role;
@@ -55,14 +53,9 @@ CREATE INDEX IF NOT EXISTS form_submissions_form_idx
 CREATE INDEX IF NOT EXISTS form_submissions_user_idx
   ON public.form_submissions (user_id);
 
--- Helpers used by this migration (no-op if already present from 50)
 CREATE OR REPLACE FUNCTION public.can_manage_registration_forms(p_org uuid)
 RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT auth.uid() IS NOT NULL AND (
     EXISTS (SELECT 1 FROM public.organizers WHERE id = p_org AND owner_user_id = auth.uid())
     OR EXISTS (
@@ -74,21 +67,19 @@ $$;
 REVOKE ALL ON FUNCTION public.can_manage_registration_forms(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_manage_registration_forms(uuid) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.can_manage_form(p_form uuid)
+-- Keep p_form_id stable. CREATE OR REPLACE cannot rename an existing input arg.
+CREATE OR REPLACE FUNCTION public.can_manage_form(p_form_id uuid)
 RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT public.can_manage_registration_forms(organizer_id) FROM public.forms WHERE id = p_form;
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.forms f
+    WHERE f.id = p_form_id
+      AND public.can_manage_registration_forms(f.organizer_id)
+  );
 $$;
 REVOKE ALL ON FUNCTION public.can_manage_form(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_manage_form(uuid) TO authenticated, service_role;
 
--- ---------------------------------------------------------------------------
--- payment_status column + constraint
--- ---------------------------------------------------------------------------
 ALTER TABLE public.form_submissions
   ADD COLUMN IF NOT EXISTS payment_status text NOT NULL DEFAULT 'unpaid';
 
@@ -109,13 +100,9 @@ GRANT UPDATE (status, payment_status, submission_data, user_email) ON public.for
 
 CREATE OR REPLACE FUNCTION public.list_public_form_participants(p_form_id uuid)
 RETURNS jsonb
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-  form_row public.forms;
+  form_row public.forms%ROWTYPE;
   result jsonb := '[]'::jsonb;
   rec record;
   field_elem jsonb;
@@ -138,7 +125,8 @@ BEGIN
     SELECT fs.id, fs.user_id, fs.submission_data, fs.payment_status, fs.submitted_at
     FROM public.form_submissions fs
     WHERE fs.form_id = p_form_id
-    ORDER BY fs.submitted_at ASC
+      AND coalesce(fs.status, 'pending') <> 'rejected'
+    ORDER BY fs.submitted_at ASC, fs.id ASC
   LOOP
     player_name := NULL;
     in_game := NULL;
@@ -149,15 +137,16 @@ BEGIN
 
     IF rec.user_id IS NOT NULL THEN
       SELECT pm.avatar_url, coalesce(nullif(pm.full_name, ''), nullif(pm.username, ''))
-        INTO avatar, profile_name
-      FROM public.public_members pm
+      INTO avatar, profile_name
+      FROM public.profiles pm
       WHERE pm.id = rec.user_id;
     END IF;
 
-    FOR field_elem IN SELECT value FROM jsonb_array_elements(form_row.fields)
+    FOR field_elem IN
+      SELECT value FROM jsonb_array_elements(coalesce(form_row.fields, '[]'::jsonb))
     LOOP
       IF NOT coalesce((field_elem->>'visible')::boolean, true) THEN CONTINUE; END IF;
-      IF field_elem->>'field_type' IN ('heading', 'info', 'file', 'image', 'email', 'phone') THEN CONTINUE; END IF;
+      IF field_elem->>'field_type' IN ('heading', 'info', 'file', 'image', 'email', 'phone', 'url', 'textarea', 'date') THEN CONTINUE; END IF;
 
       label_key := lower(coalesce(field_elem->>'label', ''));
       answer_text := rec.submission_data ->> (field_elem->>'id');
@@ -167,7 +156,7 @@ BEGIN
         player_name := left(answer_text, 80);
       ELSIF label_key ~ '(in[-[:space:]]?game|ign|game[[:space:]]*name|pes[[:space:]]*name|efootball)' AND in_game IS NULL THEN
         in_game := left(answer_text, 80);
-      ELSIF label_key ~ '(game[[:space:]]*id|\\buid\\b|player[[:space:]]*id|konami)' AND game_id IS NULL THEN
+      ELSIF label_key ~ '(game[[:space:]]*id|uid|player[[:space:]]*id|konami)' AND game_id IS NULL THEN
         game_id := left(answer_text, 80);
       ELSE
         IF char_length(answer_text) <= 80 THEN
@@ -177,7 +166,6 @@ BEGIN
     END LOOP;
 
     pay := CASE WHEN rec.payment_status = 'paid' THEN 'Paid' ELSE 'Unpaid' END;
-
     result := result || jsonb_build_array(jsonb_build_object(
       'id', rec.id,
       'player_name', coalesce(player_name, profile_name, 'Player'),
@@ -205,7 +193,6 @@ BEGIN
   );
 END;
 $$;
-
 REVOKE ALL ON FUNCTION public.list_public_form_participants(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.list_public_form_participants(uuid) TO anon, authenticated;
 
@@ -215,10 +202,7 @@ CREATE OR REPLACE FUNCTION public.admin_insert_form_submission(
   p_answers jsonb,
   p_payment_status text DEFAULT 'unpaid'
 ) RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   form_row public.forms;
   sid uuid;
@@ -229,10 +213,9 @@ BEGIN
   IF NOT public.can_manage_form(p_form_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
 
   email_norm := lower(trim(coalesce(p_email, '')));
-  IF email_norm = '' OR email_norm !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' THEN
+  IF email_norm = '' OR email_norm !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' THEN
     RAISE EXCEPTION 'Valid email required';
   END IF;
-
   IF p_payment_status IS NULL OR p_payment_status NOT IN ('unpaid', 'paid', 'pending') THEN
     p_payment_status := 'unpaid';
   END IF;
@@ -240,12 +223,10 @@ BEGIN
   INSERT INTO public.form_submissions (form_id, user_id, user_email, submission_data, status, payment_status)
   VALUES (p_form_id, NULL, email_norm, coalesce(p_answers, '{}'::jsonb), 'pending', p_payment_status)
   RETURNING id INTO sid;
-
   UPDATE public.forms SET registration_count = registration_count + 1 WHERE id = p_form_id;
   RETURN sid;
 END;
 $$;
-
 REVOKE ALL ON FUNCTION public.admin_insert_form_submission(uuid, text, jsonb, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_insert_form_submission(uuid, text, jsonb, text) TO authenticated;
 
@@ -253,24 +234,18 @@ CREATE OR REPLACE FUNCTION public.set_submission_payment_status(
   p_submission_id uuid,
   p_payment_status text
 ) RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  fid uuid;
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE fid uuid;
 BEGIN
-  IF p_payment_status NOT IN ('unpaid', 'paid', 'pending') THEN
-    RAISE EXCEPTION 'Invalid payment status';
-  END IF;
+  IF p_payment_status NOT IN ('unpaid', 'paid', 'pending') THEN RAISE EXCEPTION 'Invalid payment status'; END IF;
   SELECT form_id INTO fid FROM public.form_submissions WHERE id = p_submission_id;
   IF fid IS NULL THEN RAISE EXCEPTION 'Not found'; END IF;
   IF NOT public.can_manage_form(fid) THEN RAISE EXCEPTION 'Not authorized'; END IF;
   UPDATE public.form_submissions SET payment_status = p_payment_status WHERE id = p_submission_id;
 END;
 $$;
-
 REVOKE ALL ON FUNCTION public.set_submission_payment_status(uuid, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.set_submission_payment_status(uuid, text) TO authenticated;
 
+NOTIFY pgrst, 'reload schema';
 COMMIT;
