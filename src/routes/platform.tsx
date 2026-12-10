@@ -1,9 +1,10 @@
 /**
- * NepARENA Super Admin route
+ * NepARENA Super Admin route — platform administrators only
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { PLATFORM_NAME } from "@/lib/organizers";
 import { SuperAdminPanel } from "@/components/platform/SuperAdminPanel";
+import { RequireAccess } from "@/components/RequireAccess";
 
 export const Route = createFileRoute("/platform")({
   ssr: false,
@@ -13,5 +14,11 @@ export const Route = createFileRoute("/platform")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: SuperAdminPanel,
+  component: function PlatformRoute() {
+    return (
+      <RequireAccess mode="superadmin">
+        <SuperAdminPanel />
+      </RequireAccess>
+    );
+  },
 });
