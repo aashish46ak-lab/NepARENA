@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Loader2, BadgeCheck, MessageCircle, History, Radio, Home,
-  Newspaper, Images, FileText,
+  Newspaper, Images, FileText, MoreHorizontal, Share2, Copy,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -48,6 +48,7 @@ export function OrganizerPublicPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabId>("home");
   const [followBusy, setFollowBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
 
   const { data: organizer, isLoading, isError } = useQuery({
@@ -131,6 +132,8 @@ export function OrganizerPublicPage() {
     );
   }
 
+  const pageUrl = typeof window !== "undefined" ? window.location.href : `https://neparena.xyz/o/${slug}`;
+
   return (
     <PageShell force="platform" hideChrome>
       <div className={cn("bg-[#0a0a0a]", tab === "message" ? "flex h-[calc(100dvh-5.25rem)] flex-col overflow-hidden" : "min-h-[100dvh] pb-8")}>
@@ -169,10 +172,22 @@ export function OrganizerPublicPage() {
                 </div>
                 <p className="text-xs text-neutral-500">@{organizer.slug}</p>
                 <div className="mt-2 flex flex-wrap gap-3 text-xs text-neutral-400">
-                  <span><strong className="text-white">{followerCount}</strong> followers</span>
-                  <span><strong className="text-white">{postCount}</strong> posts</span>
+                  <Link
+                    to="/org-followers/$id"
+                    params={{ id: organizer.id }}
+                    className="rounded-md px-1 py-0.5 hover:bg-white/10 hover:text-white"
+                  >
+                    <strong className="text-white">{followerCount}</strong> followers
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setTab("posts")}
+                    className="rounded-md px-1 py-0.5 hover:bg-white/10 hover:text-white"
+                  >
+                    <strong className="text-white">{postCount}</strong> posts
+                  </button>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <Button size="sm" variant={following ? "secondary" : "default"} disabled={followBusy || !user}
                     onClick={() => void (async () => {
                       if (!user) return toast.error("Sign in to follow");
@@ -192,16 +207,111 @@ export function OrganizerPublicPage() {
                       <Link to="/dashboard">Dashboard</Link>
                     </Button>
                   )}
+                  <div className="relative ml-auto">
+                    <button
+                      type="button"
+                      className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/5 text-white hover:bg-white/10"
+                      onClick={() => setMenuOpen((v) => !v)}
+                      aria-label="More options"
+                    >
+                      <MoreHorizontal className="h-5 w-5" />
+                    </button>
+                    {menuOpen && (
+                      <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-white/12 bg-[#161618] py-1 shadow-xl">
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-white hover:bg-white/8"
+                          onClick={async () => {
+                            setMenuOpen(false);
+                            try {
+                              if (navigator.share) await navigator.share({ title: organizer.name, url: pageUrl });
+                              else { await navigator.clipboard.writeText(pageUrl); toast.success("Link copied"); }
+                            } catch { /* cancel */ }
+                          }}
+                        >
+                          <Share2 className="h-4 w-4 text-neutral-400" /> Share page
+                        </button>
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-white hover:bg-white/8"
+                          onClick={async () => {
+                            setMenuOpen(false);
+                            try { await navigator.clipboard.writeText(pageUrl); toast.success("Link copied"); }
+                            catch { toast.message(pageUrl); }
+                          }}
+                        >
+                          <Copy className="h-4 w-4 text-neutral-400" /> Copy link
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-            {(organizer as { tagline?: string }).tagline || organizer.description ? (
-              <p className="mt-4 text-sm text-neutral-300">{(organizer as { tagline?: string }).tagline || organizer.description}</p>
-            ) : null}
 
             <div className="mt-5">
-              <ActiveForms organizerId={organizer.id} orgSlug={slug} title="Active forms" showProfiles />
+              <ActiveForms organizerId={organizer.id} orgSlug={slug} title="Registration forms" />
             </div>
+
+            {(organizer.description || (organizer as { about?: string }).about) && (
+              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">About</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-300">
+                  {(organizer as { about?: string }).about || organizer.description}
+                </p>
+              </div>
+            )}
+
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
+                <p className="text-lg font-bold tabular-nums text-white">{tournaments.length}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Organized</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
+                <p className="text-lg font-bold tabular-nums text-rose-300">{liveAndUpcoming.length}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Live/Up</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
+                <p className="text-lg font-bold tabular-nums text-emerald-300">{completed.length}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Done</p>
+              </div>
+              <Link
+                to="/org-followers/$id"
+                params={{ id: organizer.id }}
+                className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center transition hover:border-violet-400/40"
+              >
+                <p className="text-lg font-bold tabular-nums text-violet-200">{followerCount}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Followers</p>
+              </Link>
+            </div>
+
+            {team.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Admins & mods</p>
+                <div className="flex flex-wrap gap-2">
+                  {team.map((m: { user_id: string; role?: string; full_name?: string | null; username?: string | null; avatar_url?: string | null }) => {
+                    const name = m.full_name || m.username || "Staff";
+                    return (
+                      <Link
+                        key={m.user_id}
+                        to="/members/$id"
+                        params={{ id: m.user_id }}
+                        className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3 transition hover:bg-white/[0.06]"
+                      >
+                        <Avatar className="h-7 w-7">
+                          <AvatarImage src={m.avatar_url || undefined} />
+                          <AvatarFallback className="text-[9px]">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-white">{name}</p>
+                          <p className="text-[10px] capitalize text-neutral-500">{m.role || "staff"}</p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {communityLinks.length > 0 && (
               <div className="mt-4 space-y-2">
@@ -221,57 +331,6 @@ export function OrganizerPublicPage() {
               </div>
             )}
 
-            {((organizer as { about?: string }).about || organizer.description || (organizer as { bio?: string }).bio) && (
-              <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">About</p>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-300">
-                  {(organizer as { about?: string }).about || organizer.description || (organizer as { bio?: string }).bio}
-                </p>
-              </div>
-            )}
-
-            {team.length > 0 && (
-              <div className="mt-4">
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Admins & mods</p>
-                <div className="flex flex-wrap gap-2">
-                  {team.map((m: { user_id: string; role?: string; full_name?: string | null; username?: string | null; avatar_url?: string | null }) => {
-                    const name = m.full_name || m.username || "Staff";
-                    return (
-                      <div key={m.user_id} className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3">
-                        <Avatar className="h-7 w-7">
-                          <AvatarImage src={m.avatar_url || undefined} />
-                          <AvatarFallback className="text-[9px]">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-white">{name}</p>
-                          <p className="text-[10px] capitalize text-neutral-500">{m.role || "staff"}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
-                <p className="text-lg font-bold tabular-nums text-white">{tournaments.length}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Organized</p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
-                <p className="text-lg font-bold tabular-nums text-rose-300">{liveAndUpcoming.length}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Live/Up</p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
-                <p className="text-lg font-bold tabular-nums text-emerald-300">{completed.length}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Done</p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
-                <p className="text-lg font-bold tabular-nums text-violet-200">{followerCount}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Followers</p>
-              </div>
-            </div>
-
             <footer className="mt-8 border-t border-white/8 py-6 text-center text-[11px] text-neutral-500">
               <p className="font-medium text-neutral-400">{organizer.name}</p>
               <p className="mt-2">Powered by NepARENA</p>
@@ -282,18 +341,10 @@ export function OrganizerPublicPage() {
         <div className={cn("mx-auto max-w-lg px-3 sm:max-w-2xl sm:px-4", tab === "home" ? "mt-4" : "mt-3")}>
           {tab === "forms" && (
             <section className="space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <FileText className="h-3.5 w-3.5 text-sky-400" /> Registration forms
-                </h2>
-                <Link to="/o/$slug/forms" params={{ slug }} className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-neutral-200">
-                  View full list
-                </Link>
-              </div>
-              <ActiveForms organizerId={organizer.id} orgSlug={slug} title="Open forms" showProfiles />
+              <ActiveForms organizerId={organizer.id} orgSlug={slug} title="Open forms" />
             </section>
           )}
-          {tab === "posts" && <SocialFeed organizerId={organizer.id} />}
+          {tab === "posts" && <SocialFeed organizerId={organizer.id} organizerMeta={{ name: organizer.name, logo_url: organizer.logo_url, slug: organizer.slug }} hideComposer={!isStaff} emptyLabel={`${organizer.name} is yet to post`} />}
           {tab === "live" && (
             <div className="grid gap-3 sm:grid-cols-2">
               {liveAndUpcoming.length === 0 ? <Empty text="No live or upcoming cups" /> : liveAndUpcoming.map((tourney) => (
