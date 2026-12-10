@@ -1,5 +1,25 @@
 -- Migration: payment QR + fee columns, safe empty-string casts, storage policies
+-- Safe when 50 was never applied: creates forms if missing.
 BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.forms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organizer_id uuid NOT NULL REFERENCES public.organizers(id) ON DELETE CASCADE,
+  title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 150),
+  description text NOT NULL DEFAULT '' CHECK (char_length(description) <= 3000),
+  event_name text NOT NULL DEFAULT '' CHECK (char_length(event_name) <= 150),
+  cover_image text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'closed')),
+  start_date timestamptz,
+  end_date timestamptz,
+  max_registrations integer CHECK (max_registrations BETWEEN 1 AND 100000),
+  settings jsonb NOT NULL DEFAULT '{}'::jsonb,
+  fields jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(fields) = 'array'),
+  registration_count integer NOT NULL DEFAULT 0 CHECK (registration_count >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (end_date IS NULL OR start_date IS NULL OR end_date > start_date)
+);
 
 ALTER TABLE public.forms
   ADD COLUMN IF NOT EXISTS payment_qr_url text NOT NULL DEFAULT '',
@@ -56,6 +76,23 @@ BEGIN
     IF min_num IS NOT NULL AND max_num IS NOT NULL AND min_num > max_num THEN RAISE EXCEPTION 'Invalid validation limits'; END IF;
   END LOOP;
 END; $$;
+
+CREATE OR REPLACE FUNCTION public.can_manage_registration_forms(p_org uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT auth.uid() IS NOT NULL AND (
+    EXISTS (SELECT 1 FROM public.organizers WHERE id = p_org AND owner_user_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.organizer_members WHERE organizer_id = p_org AND user_id = auth.uid() AND role IN ('owner','admin','moderator'))
+  );
+$$;
+REVOKE ALL ON FUNCTION public.can_manage_registration_forms(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_manage_registration_forms(uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.can_manage_form(p_form uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.can_manage_registration_forms(organizer_id) FROM public.forms WHERE id = p_form;
+$$;
+REVOKE ALL ON FUNCTION public.can_manage_form(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_manage_form(uuid) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.save_registration_form(p_form jsonb)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
