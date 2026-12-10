@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, List, Loader2 } from "lucide-react";
+import { ExternalLink, List } from "lucide-react";
 import { listForms } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -85,7 +84,12 @@ export function ActiveForms({
                       </a>
                     </Button>
                     <Button asChild size="sm" variant="secondary" className="flex-1">
-                      <a href={`/${slug}/forms/${f.id}/list`}>
+                      <a
+                        href={`/${slug}/forms/${f.id}?view=list`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                        }}
+                      >
                         <List className="h-3.5 w-3.5" />
                         View list
                       </a>
