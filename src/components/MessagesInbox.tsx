@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
-import { MessageCircle, Send, Loader2, ImagePlus, X, ArrowLeft, Check, CheckCheck } from "lucide-react";
+import { MessageCircle, Send, Loader2, ImagePlus, X, ArrowLeft, Check, CheckCheck, Mic } from "lucide-react";
 import { toast } from "sonner";
 import { uploadPublicImage } from "@/lib/upload";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,22 @@ export function MessagesInbox({
 }) {
   const mode: "platform" | "organizer" =
     modeProp ?? (organizerId ? "organizer" : "platform");
+  const [kbPad, setKbPad] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      setKbPad(inset > 40 ? inset : 0);
+    };
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    sync();
+    return () => {
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+    };
+  }, []);
 
   const { user, profile } = useAuth();
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -156,7 +172,6 @@ export function MessagesInbox({
             map.get(uid)!.unread += 1;
           }
         }
-        // Recover messages that fell back to platform_messages with [org:id] prefix
         try {
           const { data: plat } = await supabase
             .from("platform_messages")
@@ -295,7 +310,6 @@ export function MessagesInbox({
             : !!m.read_by_organizer,
         }));
 
-      // Merge recovered platform fallbacks for this user
       let recovered: Msg[] = [];
       try {
         const { data: plat } = await supabase
@@ -307,27 +321,26 @@ export function MessagesInbox({
           .ilike("body", `[org:${organizerId}]%`)
           .order("created_at", { ascending: true })
           .limit(120);
-        recovered = ((data as unknown as null) && []) ||
-          (
-            (plat as {
-              id: string;
-              body: string | null;
-              image_url: string | null;
-              is_from_admin: boolean;
-              created_at: string;
-              sender_name: string | null;
-              read_by_user: boolean | null;
-              read_by_admin: boolean | null;
-            }[]) ?? []
-          ).map((m) => ({
-            id: m.id,
-            body: String(m.body || "").replace(`[org:${organizerId}] `, ""),
-            image_url: m.image_url,
-            is_from_side: m.is_from_admin,
-            created_at: m.created_at,
-            sender_name: m.sender_name,
-            seen_by_other: m.is_from_admin ? !!m.read_by_user : !!m.read_by_admin,
-          }));
+        recovered = (
+          (plat as {
+            id: string;
+            body: string | null;
+            image_url: string | null;
+            is_from_admin: boolean;
+            created_at: string;
+            sender_name: string | null;
+            read_by_user: boolean | null;
+            read_by_admin: boolean | null;
+          }[]) ?? []
+        ).map((m) => ({
+          id: m.id,
+          body: String(m.body || "").replace(`[org:${organizerId}] `, ""),
+          image_url: m.image_url,
+          is_from_side: m.is_from_admin,
+          created_at: m.created_at,
+          sender_name: m.sender_name,
+          seen_by_other: m.is_from_admin ? !!m.read_by_user : !!m.read_by_admin,
+        }));
       } catch {
         /* */
       }
@@ -518,9 +531,9 @@ export function MessagesInbox({
                   )}
                 </div>
                 {threadNotes[th.user_id] && (
-                  <p className="truncate text-[10px] text-sky-400/90">{threadNotes[th.user_id]}</p>
+                  <p className="truncate text-[10px] text-sky-400/80">{threadNotes[th.user_id]}</p>
                 )}
-                <p className="truncate text-xs text-muted-foreground">{th.last_body || "Photo"}</p>
+                <p className="truncate text-xs text-muted-foreground">{th.last_body}</p>
               </div>
             </button>
           ))}
@@ -593,7 +606,10 @@ export function MessagesInbox({
               </div>
             ))}
           </div>
-          <div className="border-t border-white/10 p-2">
+          <div
+            className="sticky bottom-0 border-t border-white/10 bg-[#0b0b0c]/p-2"
+            style={{ paddingBottom: kbPad ? kbPad + 8 : undefined }}
+          >
             {photo && (
               <div className="mb-2 flex items-center gap-2 text-xs text-neutral-400">
                 <span className="truncate">{photo.name}</span>
@@ -624,6 +640,47 @@ export function MessagesInbox({
                 placeholder="Message…"
                 className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none focus:border-white/25"
               />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                title="Voice message"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      if (!navigator.mediaDevices?.getUserMedia) {
+                        toast.error("Voice not supported on this device");
+                        return;
+                      }
+                      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                      const rec = new MediaRecorder(stream);
+                      const chunks: BlobPart[] = [];
+                      rec.ondataavailable = (e) => {
+                        if (e.data.size) chunks.push(e.data);
+                      };
+                      rec.onstop = () => {
+                        stream.getTracks().forEach((tr) => tr.stop());
+                        const blob = new Blob(chunks, { type: "audio/webm" });
+                        const file = new File([blob], `voice-${Date.now()}.webm`, {
+                          type: "audio/webm",
+                        });
+                        setPhoto(file as unknown as File);
+                        setText((prev) => prev || "Voice message");
+                        toast.message("Voice attached — tap send");
+                      };
+                      rec.start();
+                      toast.message("Recording 8s…");
+                      window.setTimeout(() => {
+                        if (rec.state === "recording") rec.stop();
+                      }, 8000);
+                    } catch {
+                      toast.error("Microphone permission denied");
+                    }
+                  })();
+                }}
+              >
+                <Mic className="h-4 w-4" />
+              </Button>
               <Button size="sm" disabled={busy} onClick={() => void send()}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
@@ -642,9 +699,7 @@ export function MessagesInbox({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-sm font-semibold text-white">Chat note</h3>
-            <p className="mt-1 text-[11px] text-neutral-500">
-              Shown under chat head (private, this device)
-            </p>
+            <p className="mt-1 text-[11px] text-neutral-500">Shown under chat head (private, this device)</p>
             <input
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
