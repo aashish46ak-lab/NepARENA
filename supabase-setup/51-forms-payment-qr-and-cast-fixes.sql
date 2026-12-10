@@ -87,9 +87,15 @@ $$;
 REVOKE ALL ON FUNCTION public.can_manage_registration_forms(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_manage_registration_forms(uuid) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.can_manage_form(p_form uuid)
+-- Keep p_form_id consistent with migrations 50, 57, and 59. PostgreSQL rejects
+-- CREATE OR REPLACE if the existing function's input parameter is renamed.
+CREATE OR REPLACE FUNCTION public.can_manage_form(p_form_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT public.can_manage_registration_forms(organizer_id) FROM public.forms WHERE id = p_form;
+  SELECT EXISTS (
+    SELECT 1 FROM public.forms f
+    WHERE f.id = p_form_id
+      AND public.can_manage_registration_forms(f.organizer_id)
+  );
 $$;
 REVOKE ALL ON FUNCTION public.can_manage_form(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_manage_form(uuid) TO authenticated, service_role;
@@ -130,7 +136,7 @@ BEGIN
   DELETE FROM public.form_fields WHERE form_id = fid;
   FOR f IN SELECT value FROM jsonb_array_elements(p_form->'fields') LOOP
     INSERT INTO public.form_fields (id, form_id, field_type, label, placeholder, description, required, options, validation_rules, display_order)
-    VALUES ((f->>'id')::uuid, fid, f->>'field_type', f->>'label', f->>'placeholder', f->>'description', (f->>'required')::boolean, f->'options', f-'id'-'label'-'field_type'-'placeholder'-'description'-'required'-'options', n);
+    VALUES ((f->>'id')::uuid, fid, f->>'field_type', f->>'label', f->>'placeholder', f->>'description', (f->>'required')::boolean, f->'options', f-'id'-'label'-'field_type'-'placeholder'-'description'-'required'-'options'-'visible', n);
     n := n + 1;
   END LOOP;
   RETURN fid;
