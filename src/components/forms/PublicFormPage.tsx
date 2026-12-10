@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { PlatformIcon } from "@/lib/platforms";
+import { PublicParticipantsList } from "./PublicParticipantsList";
 
 function deviceKey(formId: string) {
   return `neparena_form_submitted_${formId}`;
@@ -72,6 +73,7 @@ function AlreadySubmittedView({ form }: { form: RegistrationForm }) {
 
 export function PublicFormPage({ form, unavailable }: { form: RegistrationForm | null; unavailable: boolean }) {
   const { user } = useAuth();
+  const [listMode, setListMode] = useState(false);
   const [answers, setAnswers] = useState<Answers>({});
   const [guestEmail, setGuestEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -89,6 +91,25 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
       /* private mode */
     }
   }, [form?.id]);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    setListMode(q.get("view") === "list" || window.location.pathname.endsWith("/list"));
+  }, []);
+
+  if (listMode && form) {
+    const orgName =
+      (form.organizer as { slug?: string } | undefined)?.slug ||
+      window.location.pathname.split("/")[1] ||
+      "";
+    return (
+      <PublicParticipantsList
+        formId={form.id}
+        orgName={orgName}
+        organizer={form.organizer as { name: string; logo_url?: string | null; slug: string } | undefined}
+      />
+    );
+  }
 
   if (!form) {
     return (
