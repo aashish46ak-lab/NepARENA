@@ -167,6 +167,22 @@ function MemberProfilePage() {
     enabled: !!id && !!user && user.id !== id,
   });
 
+  // They already follow me → show "Follow back" instead of plain "Follow"
+  const { data: theyFollowMe = false } = useQuery({
+    queryKey: ["member_they_follow_me", id, user?.id],
+    queryFn: async () => {
+      if (!user) return false;
+      const { data } = await supabase
+        .from("user_follows")
+        .select("follower_id")
+        .eq("follower_id", id)
+        .eq("following_id", user.id)
+        .maybeSingle();
+      return !!data;
+    },
+    enabled: !!id && !!user && user.id !== id,
+  });
+
   const { data: hasOrgMembership = false } = useQuery({
     queryKey: ["member_has_org", id],
     queryFn: async () => {
@@ -211,9 +227,10 @@ function MemberProfilePage() {
           { onConflict: "follower_id,following_id" },
         );
         if (error) throw error;
-        toast.success("Following");
+        toast.success(theyFollowMe ? "Followed back" : "Following");
       }
       await qc.invalidateQueries({ queryKey: ["member_i_follow", id, user.id] });
+      await qc.invalidateQueries({ queryKey: ["member_they_follow_me", id, user.id] });
       await qc.invalidateQueries({ queryKey: ["member_followers", id] });
       await qc.invalidateQueries({ queryKey: ["member_following", id] });
     } catch (e) {
@@ -357,7 +374,7 @@ function MemberProfilePage() {
                   <>
                     <Button size="sm" variant={iFollow ? "secondary" : "default"} className="rounded-full" disabled={followBusy} onClick={() => void toggleFollow()}>
                       {followBusy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : iFollow ? <UserMinus className="mr-1 h-3.5 w-3.5" /> : <UserPlus className="mr-1 h-3.5 w-3.5" />}
-                      {iFollow ? "Following" : "Follow"}
+                      {iFollow ? (theyFollowMe ? "Friends" : "Following") : theyFollowMe ? "Follow back" : "Follow"}
                     </Button>
                     <Button size="sm" className="rounded-full bg-sky-500 text-white hover:bg-sky-400" disabled={msgBusy} onClick={() => void messageUser()}>
                       {msgBusy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="mr-1 h-3.5 w-3.5" />}
@@ -426,7 +443,7 @@ function MemberProfilePage() {
       {isOwn && (
         <>
           <EditProfileModal open={editOpen} onOpenChange={setEditOpen} onSaved={() => void qc.invalidateQueries({ queryKey: ["member_profile", id] })} />
-          <CreatePostModal open={postOpen} onOpenChange={setPostOpen} onPosted={() => { setPostOpen(false); setFeedKey((k) => k + 1); }} />
+          <CreatePostModal open={postOpen} onOpenChange={setPostOpen} onCreated={() => setFeedKey((k) => k + 1)} />
         </>
       )}
     </PageShell>
