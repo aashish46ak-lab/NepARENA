@@ -1,67 +1,53 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { ExternalLink, List, Loader2 } from "lucide-react";
 import { listForms } from "@/lib/forms";
-import { isFormOpen } from "@/lib/forms-schema";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ClipboardList, ExternalLink, List } from "lucide-react";
 
 export function ActiveForms({
   organizerId,
   orgSlug,
-  title = "Active Forms",
+  title = "Open registrations",
 }: {
   organizerId?: string;
   orgSlug?: string;
   title?: string;
 }) {
-  const query = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["active_forms", organizerId],
     queryFn: () => listForms(organizerId),
-    refetchInterval: 30000,
   });
-  const forms = (query.data ?? []).filter((f) => isFormOpen(f));
+
+  const forms = data ?? [];
 
   return (
-    <section className="min-w-0 py-2">
-      <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-white">
-        <ClipboardList className="h-4 w-4 text-sky-400" />
-        {title}
-      </h2>
-      {query.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[1, 2].map((n) => (
-            <Skeleton key={n} className="h-36 w-full rounded-xl" />
-          ))}
-        </div>
-      ) : query.isError ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4">
-          <p className="text-sm text-neutral-400">Forms are temporarily unavailable.</p>
-          <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>
-            Retry
-          </Button>
-        </div>
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-400">{title}</h2>
+      </div>
+      {isPending ? (
+        <Skeleton className="h-28 w-full rounded-2xl" />
+      ) : isError ? (
+        <p className="rounded-2xl border border-white/10 px-4 py-6 text-center text-sm text-neutral-500">
+          Forms could not be loaded.
+        </p>
       ) : forms.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-5 text-sm text-neutral-400">
-          No open registrations right now.
+        <p className="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-neutral-500">
+          No open forms right now.
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-3">
           {forms.map((f) => {
-            const slug = (f.organizer?.slug || orgSlug || "").trim();
             const fee = Number(f.registration_fee || 0);
-            const formParams = slug ? { orgName: slug, formId: f.id } : null;
+            const slug = (f.organizer?.slug || orgSlug || "").trim();
             return (
               <article
                 key={f.id}
-                className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:border-sky-400/40 hover:bg-white/[0.05]"
+                className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]"
               >
-                {formParams ? (
-                  <Link
-                    to="/$orgName/forms/$formId"
-                    params={formParams}
-                    className="block p-3 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:p-4"
-                  >
+                {slug ? (
+                  <a href={`/${slug}/forms/${f.id}`} className="group block p-4">
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <h3 className="line-clamp-2 text-sm font-semibold text-white group-hover:text-sky-200">
                         {f.title}
@@ -83,7 +69,7 @@ export function ActiveForms({
                       {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
                     </p>
                     <p className="text-[11px] font-medium text-sky-400/90">Tap card to open form →</p>
-                  </Link>
+                  </a>
                 ) : (
                   <div className="p-4">
                     <h3 className="text-sm font-semibold text-white">{f.title}</h3>
@@ -91,18 +77,18 @@ export function ActiveForms({
                   </div>
                 )}
                 {slug ? (
-                  <div className="flex gap-2 border-t border-white/10 px-3 py-2.5 sm:px-4 sm:py-3">
+                  <div className="flex gap-2 border-t border-white/10 px-4 py-3">
                     <Button asChild size="sm" className="flex-1">
-                      <Link to="/$orgName/forms/$formId" params={{ orgName: slug, formId: f.id }}>
+                      <a href={`/${slug}/forms/${f.id}`}>
                         <ExternalLink className="h-3.5 w-3.5" />
                         Submit form
-                      </Link>
+                      </a>
                     </Button>
                     <Button asChild size="sm" variant="secondary" className="flex-1">
-                      <Link to="/$orgName/forms/$formId/list" params={{ orgName: slug, formId: f.id }}>
+                      <a href={`/${slug}/forms/${f.id}/list`}>
                         <List className="h-3.5 w-3.5" />
                         View list
-                      </Link>
+                      </a>
                     </Button>
                   </div>
                 ) : null}
