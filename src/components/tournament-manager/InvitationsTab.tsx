@@ -1,13 +1,26 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase, type Profile, type Tournament } from "@/lib/supabase";
 import { logActivity } from "@/lib/activity";
+import { listForms, listRegistrations, type Registration } from "@/lib/forms";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Search, UserPlus } from "lucide-react";
+import { Loader2, Search, UserPlus, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 import type { TournamentData } from "./shared";
+
+function nameFromReg(r: Registration): string {
+  const data = r.submission_data || {};
+  for (const [k, v] of Object.entries(data)) {
+    if (/name|player|ign/i.test(k) && typeof v === "string" && v.trim()) return v.trim();
+  }
+  for (const v of Object.values(data)) {
+    if (typeof v === "string" && v.trim().length > 1) return v.trim();
+  }
+  return r.profile?.full_name || r.profile?.username || r.user_email || "Player";
+}
 
 export function InvitationsTab({ tournament, data }: { tournament: Tournament; data: TournamentData }) {
   const [q, setQ] = useState("");
@@ -16,7 +29,39 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
 
+  const [formId, setFormId] = useState("");
+  const [formSelected, setFormSelected] = useState<Set<string>>(new Set());
+  const [importing, setImporting] = useState(false);
+
+  const organizerId = tournament.organizer_id || null;
   const participantIds = new Set(data.players.map((p) => p.user_id).filter(Boolean));
+  const participantEmails = new Set(
+    data.players.map((p) => (p as { email?: string | null }).email?.toLowerCase()).filter(Boolean) as string[],
+  );
+  const participantNames = new Set(data.players.map((p) => (p.player_name || "").toLowerCase()).filter(Boolean));
+
+  const formsQ = useQuery({
+    queryKey: ["tm_forms", organizerId],
+    enabled: !!organizerId,
+    queryFn: () => listForms(organizerId!, false),
+  });
+
+  const regsQ = useQuery({
+    queryKey: ["tm_form_regs", formId],
+    enabled: !!formId,
+    queryFn: () => listRegistrations([formId]),
+  });
+
+  const formRows = useMemo(() => {
+    const rows = regsQ.data ?? [];
+    return rows.filter((r) => {
+      if (r.user_id && participantIds.has(r.user_id)) return false;
+      if (r.user_email && participantEmails.has(r.user_email.toLowerCase())) return false;
+      const n = nameFromReg(r).toLowerCase();
+      if (n && participantNames.has(n)) return false;
+      return true;
+    });
+  }, [regsQ.data, participantIds, participantEmails, participantNames]);
 
   const search = async (needle: string) => {
     setQ(needle);
@@ -35,12 +80,12 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
   const toggle = (id: string) => {
     setSelected((s) => {
       const next = new Set(s);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
 
-  // Direct add — no invitation, no email, straight into the tournament as approved.
   const addSelected = async () => {
     if (selected.size === 0) return;
     setAdding(true);
@@ -55,11 +100,14 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
     }));
     const { error } = await supabase.from("tournament_participants").insert(payload);
     setAdding(false);
-    if (error) return toast.error(error.message.includes("duplicate") ? "One or more are already participants" : error.message);
+    if (error)
+      return toast.error(
+        error.message.includes("duplicate") ? "One or more are already participants" : error.message,
+      );
     toast.success(`${payload.length} player${payload.length > 1 ? "s" : ""} added`);
     void logActivity("players.add_direct", { tournament: tournament.name, count: payload.length });
     setSelected(new Set());
-    setResults((r) => r.filter((p) => !selected.has(p.id)));
+    setResults([]);
     setQ("");
     data.reload();
   };
@@ -85,18 +133,142 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
     data.reload();
   };
 
+  const toggleFormRow = (id: string) => {
+    setFormSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const importFromForm = async () => {
+    if (!formSelected.size) return;
+    setImporting(true);
+    const chosen = formRows.filter((r) => formSelected.has(r.id));
+    const payload = chosen.map((r) => ({
+      tournament_id: tournament.id,
+      user_id: r.user_id || null,
+      player_name: nameFromReg(r),
+      club: null as string | null,
+      photo_url: r.profile?.avatar_url || null,
+      status: "approved" as const,
+    }));
+    const { error } = await supabase.from("tournament_participants").insert(payload);
+    setImporting(false);
+    if (error)
+      return toast.error(
+        error.message.includes("duplicate") ? "Some players already in tournament" : error.message,
+      );
+    toast.success(`Imported ${payload.length} from form`);
+    void logActivity("players.import_form", { tournament: tournament.name, count: payload.length, formId });
+    setFormSelected(new Set());
+    data.reload();
+  };
+
   return (
     <div className="space-y-5 pt-4">
-      <div className="glass rounded-2xl p-5 space-y-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+      <div className="glass space-y-3 rounded-2xl p-5">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          <ClipboardList className="h-4 w-4" /> Import players from registration form
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Pick an existing form, select submissions, and add them to this tournament as approved players.
+        </p>
+        {!organizerId ? (
+          <p className="text-xs text-amber-400">Tournament has no organizer linked — cannot load forms.</p>
+        ) : formsQ.isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <>
+            <select
+              className="w-full max-w-md rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              value={formId}
+              onChange={(e) => {
+                setFormId(e.target.value);
+                setFormSelected(new Set());
+              }}
+            >
+              <option value="">Select a form…</option>
+              {(formsQ.data ?? []).map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.title} ({f.status}) · {f.registration_count ?? 0} entries
+                </option>
+              ))}
+            </select>
+            {formId && regsQ.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {formId && !regsQ.isPending && formRows.length === 0 && (
+              <p className="text-xs text-muted-foreground">No new submissions to import (or already added).</p>
+            )}
+            {formRows.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Checkbox
+                    checked={formSelected.size === formRows.length}
+                    onCheckedChange={(v) =>
+                      setFormSelected(v ? new Set(formRows.map((r) => r.id)) : new Set())
+                    }
+                  />
+                  Select all ({formRows.length})
+                </div>
+                <div className="max-h-64 space-y-2 overflow-y-auto">
+                  {formRows.map((r) => (
+                    <div key={r.id} className="flex items-center gap-3 rounded-xl border border-border/60 p-2.5">
+                      <Checkbox
+                        checked={formSelected.has(r.id)}
+                        onCheckedChange={() => toggleFormRow(r.id)}
+                      />
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={r.profile?.avatar_url ?? undefined} />
+                        <AvatarFallback className="text-[10px]">
+                          {nameFromReg(r).slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium">{nameFromReg(r)}</div>
+                        <div className="truncate text-xs text-muted-foreground">{r.user_email}</div>
+                      </div>
+                      <span className="text-[10px] uppercase text-muted-foreground">
+                        {r.payment_status || r.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  onClick={() => void importFromForm()}
+                  disabled={importing || formSelected.size === 0}
+                  className="bg-gradient-brand text-primary-foreground"
+                >
+                  {importing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <UserPlus className="mr-1.5 h-4 w-4" />
+                      Import {formSelected.size || ""} selected
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="glass space-y-3 rounded-2xl p-5">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           <UserPlus className="h-4 w-4" /> Add registered players directly
         </h3>
         <p className="text-xs text-muted-foreground">
           Search and add — players are added straight into the tournament as approved. No invitation link is sent.
         </p>
         <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => search(e.target.value)} placeholder="Search by username, name or club" className="pl-9" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => void search(e.target.value)}
+            placeholder="Search by username, name or club"
+            className="pl-9"
+          />
         </div>
         {searching && <Loader2 className="h-4 w-4 animate-spin" />}
         {results.length > 0 && (
@@ -113,28 +285,41 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
                 <Checkbox checked={selected.has(m.id)} onCheckedChange={() => toggle(m.id)} />
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={m.avatar_url ?? undefined} />
-                  <AvatarFallback className="bg-gradient-brand text-primary-foreground text-[10px]">
+                  <AvatarFallback className="bg-gradient-brand text-[10px] text-primary-foreground">
                     {(m.favourite_club || m.full_name || m.username || "P").slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium truncate">{m.full_name ?? m.username}</div>
-                  <div className="text-xs text-muted-foreground truncate">
+                  <div className="truncate text-sm font-medium">{m.full_name ?? m.username}</div>
+                  <div className="truncate text-xs text-muted-foreground">
                     {m.username ? `@${m.username}` : ""} {m.favourite_club ? `· ${m.favourite_club}` : ""}
                   </div>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => addOne(m)}>
-                  <UserPlus className="h-3.5 w-3.5 mr-1" /> Add
+                <Button size="sm" variant="secondary" onClick={() => void addOne(m)}>
+                  <UserPlus className="mr-1 h-3.5 w-3.5" /> Add
                 </Button>
               </div>
             ))}
-            <Button onClick={addSelected} disabled={adding || selected.size === 0} className="bg-gradient-brand text-primary-foreground">
-              {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <><UserPlus className="h-4 w-4 mr-1.5" /> Add {selected.size || ""} selected player{selected.size === 1 ? "" : "s"}</>}
+            <Button
+              onClick={() => void addSelected()}
+              disabled={adding || selected.size === 0}
+              className="bg-gradient-brand text-primary-foreground"
+            >
+              {adding ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  <UserPlus className="mr-1.5 h-4 w-4" /> Add {selected.size || ""} selected player
+                  {selected.size === 1 ? "" : "s"}
+                </>
+              )}
             </Button>
           </div>
         )}
         {q && !searching && results.length === 0 && (
-          <p className="text-xs text-muted-foreground">No matching members, or they're already in this tournament.</p>
+          <p className="text-xs text-muted-foreground">
+            No matching members, or they&apos;re already in this tournament.
+          </p>
         )}
       </div>
     </div>
