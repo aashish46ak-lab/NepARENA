@@ -12,6 +12,7 @@ import { FeedEmptySuggestions } from "@/components/FeedEmptySuggestions";
 import { HomeInfoGrid } from "@/components/HomeInfoGrid";
 import { isSuperAdminEmail } from "@/lib/organizers";
 import { PhotoLightbox } from "@/components/PhotoLightbox";
+import { handleError } from "@/lib/security";
 
 export type FeedPost = {
   id: string;
@@ -222,7 +223,7 @@ export function SocialFeed({
             return;
           }
         }
-        toast.error(error.message || "Could not delete — run posts RLS SQL in Supabase");
+        toast.error(handleError(error, "SocialFeed.deletePost"));
         return;
       }
       setPosts((prev) => prev.filter((x) => x.id !== p.id));

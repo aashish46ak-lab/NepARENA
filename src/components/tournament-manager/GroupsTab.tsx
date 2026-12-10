@@ -18,6 +18,7 @@ import {
 } from "@/lib/tournament-format";
 import { cn } from "@/lib/utils";
 import type { TournamentData } from "./shared";
+import { handleError } from "@/lib/security";
 
 type GroupBucket = { name: string; ids: string[] };
 
@@ -167,7 +168,7 @@ export function GroupsTab({
       if (row && onPatched) onPatched(row as Tournament);
       toast.success("Group draw saved");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(handleError(e, "GroupsTab.save"));
     } finally {
       setSaving(false);
     }

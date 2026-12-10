@@ -27,6 +27,7 @@ import {
   type FormatConfig,
 } from "@/lib/tournament-format";
 import { FormatBuilder } from "./FormatBuilder";
+import { handleError } from "@/lib/security";
 
 const STATUSES: { value: TournamentStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
@@ -93,6 +94,18 @@ export function SettingsTab({
           ? false
           : regOpen || status === "registration_open";
 
+      // Sanitize URL
+      let sanitizedRulesUrl: string | null = null;
+      if (rulesUrl.trim()) {
+        try {
+          sanitizedRulesUrl = validateUrl(rulesUrl.trim());
+        } catch {
+          toast.error("Invalid rules URL format. Must be a valid http/https URL.");
+          setSaving(false);
+          return;
+        }
+      }
+
       const patch = {
         status,
         registration_open: nextRegOpen,
@@ -106,7 +119,7 @@ export function SettingsTab({
           ? new Date(deadline).toISOString()
           : null,
         rules_text: rulesText.trim() || null,
-        rules_url: rulesUrl.trim() || null,
+        rules_url: sanitizedRulesUrl,
         ends_at:
           status === "completed" || status === "archived"
             ? new Date().toISOString()
@@ -121,7 +134,7 @@ export function SettingsTab({
         .single();
 
       if (error) {
-        toast.error(error.message);
+        toast.error(handleError(error, "SettingsTab.save"));
         return;
       }
 
@@ -199,9 +212,7 @@ export function SettingsTab({
       qc.invalidateQueries({ queryKey: ["hall_of_fame"] });
       if (row) onPatched(row as Tournament);
     } catch (e) {
-      toast.error(
-        e instanceof Error ? e.message : "Failed to end tournament",
-      );
+      toast.error(handleError(e, "SettingsTab.save"));
     } finally {
       setSaving(false);
     }
@@ -350,7 +361,7 @@ export function SettingsTab({
       <Button
         onClick={save}
         disabled={saving}
-        className="bg-gradient-brand text-primary-foreground"
+        className="btn-primary-high-contrast"
       >
         {saving ? (
           <Loader2 className="h-4 w-4 animate-spin" />

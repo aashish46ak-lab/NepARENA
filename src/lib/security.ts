@@ -6,6 +6,129 @@
 import { supabase } from "./supabase";
 import { isSuperAdminEmail } from "./organizers";
 
+/**
+ * Validates a URL for safe use in links, redirects, or iframe sources.
+ * Only allows http: and https: protocols. Blocks javascript:, data:, vbscript:, etc.
+ * Returns the normalized URL string if valid, throws if invalid.
+ */
+export function validateUrl(input: string | null | undefined, allowedProtocols = ["http:", "https:"]): string {
+  if (!input || typeof input !== "string") {
+    throw new Error("Invalid URL: empty or not a string");
+  }
+  const trimmed = input.trim();
+  if (!trimmed) throw new Error("Invalid URL: empty");
+  try {
+    const url = new URL(trimmed);
+    if (!allowedProtocols.includes(url.protocol)) {
+      throw new Error(`Invalid URL: protocol ${url.protocol} not allowed`);
+    }
+    // Block localhost/private IPs in production if needed
+    // (Commented out to allow local development)
+    // if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+    //   throw new Error("Invalid URL: localhost not allowed in production");
+    // }
+    return url.toString();
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("Invalid URL:")) throw e;
+    throw new Error("Invalid URL format");
+  }
+}
+
+/**
+ * Sanitizes a string for safe use in PostgREST filter expressions (.filter(), .ilike(), .or(), etc.)
+ * Removes characters that could break query syntax or be used for injection.
+ * Also limits length to prevent DoS via oversized filter values.
+ */
+export function sanitizeFilterValue(input: unknown, maxLength = 200): string {
+  if (input === null || input === undefined) return "";
+  const str = String(input).trim();
+  if (!str) return "";
+  // Remove PostgREST filter syntax characters: . , ( ) * % _ 
+  // Also remove control characters and limit length
+  return str
+    .replace(/[.,()*%_]/g, "")
+    .replace(/[\x00-\x1F\x7F]/g, "")
+    .slice(0, maxLength);
+}
+
+/**
+ * Sanitizes a string for safe use in RPC function parameters.
+ * Strips dangerous characters and limits length.
+ */
+export function sanitizeRpcParam(input: unknown, maxLength = 500): string {
+  if (input === null || input === undefined) return "";
+  const str = String(input).trim();
+  if (!str) return "";
+  // Allow alphanumeric, spaces, basic punctuation for user-facing text
+  // Remove control characters and limit length
+  return str
+    .replace(/[\x00-\x1F\x7F]/g, "")
+    .slice(0, maxLength);
+}
+
+/**
+ * Sanitizes an email address for safe use in queries.
+ * Basic validation and normalization.
+ */
+export function sanitizeEmail(input: unknown): string {
+  if (!input) return "";
+  const str = String(input).trim().toLowerCase();
+  // Basic email format check
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str)) return "";
+  return str.slice(0, 254); // RFC 5321 limit
+}
+
+/**
+ * Sanitizes a UUID for safe use in .eq(), .in(), etc.
+ * Returns empty string if not a valid UUID format.
+ */
+export function sanitizeUuid(input: unknown): string {
+  if (!input) return "";
+  const str = String(input).trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str)) {
+    return "";
+  }
+  return str;
+}
+
+/**
+ * Safe wrapper for Supabase .or() filter builder.
+ * Sanitizes each condition value before building the expression.
+ */
+export function safeOrFilter(conditions: Record<string, unknown>): string {
+  const parts: string[] = [];
+  for (const [field, value] of Object.entries(conditions)) {
+    const sanitized = sanitizeFilterValue(value);
+    if (sanitized) {
+      parts.push(`${field}.ilike.%${sanitized}%`);
+    }
+  }
+  return parts.join(",");
+}
+
+/**
+ * Safe wrapper for Supabase .ilike() filter.
+ */
+export function safeIlikeFilter(field: string, value: unknown): string | null {
+  const sanitized = sanitizeFilterValue(value);
+  if (!sanitized) return null;
+  return `${field}.ilike.%${sanitized}%`;
+}
+
+/**
+ * Logs full error details to console.error but returns a user-friendly message.
+ * Use this in catch blocks before showing toast notifications.
+ */
+export function handleError(err: unknown, context?: string): string {
+  // Log full error for debugging
+  if (context) {
+    console.error(`[${context}]`, err);
+  } else {
+    console.error(err);
+  }
+  return publicErrorMessage(err);
+}
+
 export function publicErrorMessage(err: unknown, fallback = "Something went wrong"): string {
   if (!err) return fallback;
   const raw =
@@ -30,7 +153,7 @@ export function publicErrorMessage(err: unknown, fallback = "Something went wron
     lower.includes("violates") ||
     lower.includes("sql")
   ) {
-    return "You don’t have permission to do that.";
+    return "You don't have permission to do that.";
   }
   if (raw.length > 160) return fallback;
   return raw || fallback;

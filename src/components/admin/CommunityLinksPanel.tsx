@@ -8,6 +8,7 @@ import type { CommunityLink } from "@/lib/supabase";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PLATFORMS, PlatformIcon, getPlatform } from "@/lib/platforms";
+import { handleError } from "@/lib/security";
 
 const empty: Partial<CommunityLink> = { platform: "facebook", label: "", url: "", icon: "facebook", sort_order: 0 };
 
@@ -24,7 +25,7 @@ function useOrgCommunityLinks(organizerId?: string | null) {
     if (organizerId) q = q.eq("organizer_id", organizerId);
     else q = q.is("organizer_id", null);
     const { data, error } = await q;
-    if (error) toast.error(error.message);
+    if (error) toast.error(handleError(error, "CommunityLinksPanel.reload"));
     setRows((data ?? []) as LinkRow[]);
     setLoading(false);
   }, [organizerId]);
@@ -41,7 +42,7 @@ function useOrgCommunityLinks(organizerId?: string | null) {
     const payload = { ...values, organizer_id: organizerId };
     const { data, error } = await supabase.from("community_links").insert(payload as never).select().single();
     if (error) {
-      toast.error(error.message);
+      toast.error(handleError(error, "CommunityLinksPanel.create"));
       return null;
     }
     toast.success("Created");
@@ -52,7 +53,7 @@ function useOrgCommunityLinks(organizerId?: string | null) {
   const update = async (id: string, values: Partial<CommunityLink>) => {
     const { error } = await supabase.from("community_links").update(values as never).eq("id", id);
     if (error) {
-      toast.error(error.message);
+      toast.error(handleError(error, "CommunityLinksPanel.update"));
       return false;
     }
     toast.success("Saved");
@@ -63,7 +64,7 @@ function useOrgCommunityLinks(organizerId?: string | null) {
   const remove = async (id: string) => {
     const { error } = await supabase.from("community_links").delete().eq("id", id);
     if (error) {
-      toast.error(error.message);
+      toast.error(handleError(error, "CommunityLinksPanel.remove"));
       return false;
     }
     toast.success("Deleted");

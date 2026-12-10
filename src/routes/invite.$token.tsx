@@ -68,7 +68,7 @@ function InviteAcceptPage() {
             ) : !user ? (
               <div className="mt-8 space-y-3">
                 <p className="text-sm">Sign in or create an account with the invited email.</p>
-                <Button asChild className="bg-gradient-brand text-primary-foreground">
+                <Button asChild className="btn-primary-high-contrast">
                   <Link to="/auth">Sign in</Link>
                 </Button>
               </div>
@@ -76,7 +76,7 @@ function InviteAcceptPage() {
               <p className="mt-8 text-emerald-400">Accepted — opening dashboard…</p>
             ) : (
               <Button
-                className="mt-8 bg-gradient-brand text-primary-foreground"
+                className="mt-8 btn-primary-high-contrast"
                 onClick={onAccept}
                 disabled={busy}
               >

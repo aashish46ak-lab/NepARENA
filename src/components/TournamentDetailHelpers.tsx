@@ -7,6 +7,7 @@ import { normalizeMatchdayLabel } from "@/components/tournament-manager/shared";
 import { SubmitResultCard } from "@/components/SubmitResultCard";
 import type { PendingMatch, MatchSubmission } from "@/lib/matches-pending";
 import { Lock } from "lucide-react";
+import { handleError } from "@/lib/security";
 
 function partOf(participants: Record<string, unknown>[], pid: unknown) {
   const id = pid == null ? "" : String(pid);
@@ -101,7 +102,7 @@ export function MyMatchesPanel({
         status: "pending",
       });
       if (error) {
-        toast.error(error.message);
+        toast.error(handleError(error, "TournamentDetailHelpers.requestJoin"));
         return;
       }
       setJoinPending(true);

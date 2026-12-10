@@ -9,6 +9,7 @@ import { ImageUpload } from "@/components/ImageUpload";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Field } from "./RowEditor";
+import { handleError } from "@/lib/security";
 
 export function ProfilePanel() {
   const { user, refreshProfile } = useAuth();
@@ -27,7 +28,7 @@ export function ProfilePanel() {
       favourite_club: row.favourite_club, bio: row.bio,
     }).eq("id", row.id);
     setSaving(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "ProfilePanel.save"));
     toast.success("Profile updated"); refreshProfile();
   };
 
@@ -44,7 +45,7 @@ export function ProfilePanel() {
           <Field label="Avatar"><ImageUpload value={row.avatar_url} onChange={(u) => setRow({ ...row, avatar_url: u })} folder={`avatars/${row.id}`} aspect="square" /></Field>
         </div>
         <div className="md:col-span-2 flex justify-end">
-          <Button className="bg-gradient-brand text-primary-foreground" onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}</Button>
+          <Button className="btn-primary-high-contrast" onClick={save} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}</Button>
         </div>
       </div>
     </AdminSection>

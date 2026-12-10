@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { handleError, sanitizeEmail } from "@/lib/security";
 
 export const Route = createFileRoute("/auth/")({
   ssr: false,
@@ -68,7 +69,8 @@ function AuthPage() {
     const { error } = await supabase.auth.signInWithPassword({ email: parsed.data, password });
     setBusy(false);
     if (error) {
-      toast.error(error.message === "Invalid login credentials" ? "Incorrect email or password." : error.message);
+      const msg = error.message === "Invalid login credentials" ? "Incorrect email or password." : handleError(error, "auth.login");
+      toast.error(msg);
       return;
     }
     toast.success("Welcome back!");
@@ -86,7 +88,7 @@ function AuthPage() {
       options: { data: { full_name: name.trim() }, emailRedirectTo: window.location.origin },
     });
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(handleError(error, "auth.signup")); return; }
     try {
       sessionStorage.setItem("neparena-email", parsed.data);
       sessionStorage.setItem("neparena-otp-type", "signup");

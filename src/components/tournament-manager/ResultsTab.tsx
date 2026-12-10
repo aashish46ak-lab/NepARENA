@@ -12,6 +12,7 @@ import { Check, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { recomputeStandings, type TournamentData } from "./shared";
 import { notifyMatchResult } from "@/lib/matches-pending";
+import { handleError } from "@/lib/security";
 
 function getPlayer(data: TournamentData, id: string | null): TournamentParticipant | undefined {
   if (!id) return undefined;
@@ -115,7 +116,7 @@ function SubmissionCard({
       .eq("id", sub.match_id);
     if (mErr) {
       setBusy(false);
-      return toast.error(mErr.message);
+      return toast.error(handleError(mErr, "ResultsTab.approve"));
     }
     await supabase.from("match_submissions").update({ status: "approved" }).eq("id", sub.id);
     try {
@@ -150,7 +151,7 @@ function SubmissionCard({
       .update({ status: "rejected" })
       .eq("id", sub.id);
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "ResultsTab.reject"));
     toast.success("Rejected — the player can submit again");
     onDone();
   };
@@ -177,7 +178,7 @@ function SubmissionCard({
           <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={busy} onClick={reject}>
             <X className="mr-1 h-3 w-3" /> Reject
           </Button>
-          <Button size="sm" className="h-7 bg-gradient-brand px-2.5 text-xs text-primary-foreground" disabled={busy} onClick={approve}>
+          <Button size="sm" className="h-7 btn-primary-high-contrast px-2.5 text-xs" disabled={busy} onClick={approve}>
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <><Check className="mr-1 h-3 w-3" /> Approve</>}
           </Button>
         </div>

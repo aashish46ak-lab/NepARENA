@@ -77,7 +77,7 @@ export function GuestPopup() {
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button
             asChild
-            className="w-full bg-gradient-brand text-primary-foreground"
+            className="w-full btn-primary-high-contrast"
             onClick={dismiss}
           >
             <Link to="/auth">Log in</Link>

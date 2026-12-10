@@ -18,6 +18,8 @@ import {
   type FormField,
   type RegistrationForm,
 } from "@/lib/forms-schema";
+import { handleError, sanitizeRpcParam, sanitizeEmail, validateUrl } from "@/lib/security";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 export interface FormBuilderProps {
   organizerId: string;
@@ -150,16 +152,26 @@ export function FormBuilder({ organizerId, initialForm, onSaved, onCancel }: For
       return setError("Add at least one option for every select, radio, or checkbox question.");
     }
 
+    // Sanitize URL fields
+    let sanitizedCoverImage = "";
+    let sanitizedPaymentQrUrl = "";
+    try {
+      if (coverImage.trim()) sanitizedCoverImage = validateUrl(coverImage.trim());
+      if (paymentQrUrl.trim()) sanitizedPaymentQrUrl = validateUrl(paymentQrUrl.trim());
+    } catch {
+      return setError("Invalid image URL format. Must be a valid http/https URL.");
+    }
+
     setSaving(true);
     try {
       const payload: RegistrationForm = {
         id: initialForm?.id ?? crypto.randomUUID(),
         organizer_id: organizerId,
-        title: title.trim(),
-        description: description.trim(),
-        event_name: eventName.trim(),
-        cover_image: coverImage.trim(),
-        payment_qr_url: paymentQrUrl.trim(),
+        title: sanitizeRpcParam(title.trim()),
+        description: sanitizeRpcParam(description.trim()),
+        event_name: sanitizeRpcParam(eventName.trim()),
+        cover_image: sanitizedCoverImage,
+        payment_qr_url: sanitizedPaymentQrUrl,
         registration_fee: fee,
         status,
         start_date: initialForm?.start_date ?? null,
@@ -171,32 +183,41 @@ export function FormBuilder({ organizerId, initialForm, onSaved, onCancel }: For
           submit_text: initialForm?.settings.submit_text ?? "Submit Registration",
           success_message: initialForm?.settings.success_message ?? "Registration submitted successfully! The organizer will verify your entry soon.",
         },
-        fields: fields.map((field) => ({ ...field, label: field.label.trim() })),
+        fields: fields.map((field) => ({ ...field, label: sanitizeRpcParam(field.label.trim()) })),
       };
       await saveForm(payload);
       onSaved();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save the form.");
+      setError(handleError(saveError, "FormBuilder.handleSave"));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-white/10 bg-[#0d111a] p-5 text-white md:p-7">
-      <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-        <div>
-          <h2 className="text-xl font-bold">{initialForm ? "Edit Registration Form" : "Create Registration Form"}</h2>
-          <p className="mt-1 text-xs text-slate-400">Configure the banner, details, payment QR, and registration questions.</p>
+    <ErrorBoundary
+      fallback={
+        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-6 text-center text-white">
+          <h2 className="text-lg font-semibold">Something went wrong</h2>
+          <p className="mt-2 text-sm text-slate-300">The form builder encountered an error. Please try again or contact support.</p>
+          <button type="button" onClick={onCancel} className="mt-4 text-sm text-blue-400 underline">Cancel & go back</button>
         </div>
-        <button type="button" onClick={onCancel} className="flex items-center gap-1 text-sm text-slate-400 transition hover:text-white">
-          <X className="h-4 w-4" /> Cancel
-        </button>
-      </div>
+      }
+    >
+      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-white/10 bg-[#0d111a] p-5 text-white md:p-7">
+        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+          <div>
+            <h2 className="text-xl font-bold">{initialForm ? "Edit Registration Form" : "Create Registration Form"}</h2>
+            <p className="mt-1 text-xs text-slate-400">Configure the banner, details, payment QR, and registration questions.</p>
+          </div>
+          <button type="button" onClick={onCancel} className="flex items-center gap-1 text-sm text-slate-400 transition hover:text-white">
+            <X className="h-4 w-4" /> Cancel
+          </button>
+        </div>
 
-      {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
+        {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-white/10 bg-[#121826] p-4">
           <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-slate-300">
             <ImageIcon className="h-4 w-4 text-blue-400" /> Tournament / Form Banner (Optional)
@@ -270,20 +291,36 @@ export function FormBuilder({ organizerId, initialForm, onSaved, onCancel }: For
           <button type="button" onClick={() => setFields((current) => [...current, makeField()])} className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15"><Plus className="h-3.5 w-3.5" /> Add Custom Question</button>
         </div>
         <div className="space-y-3">
-          {fields.map((field, index) => <div key={field.id} className="grid grid-cols-1 items-center gap-3 rounded-xl border border-white/10 bg-[#121826] p-3.5 md:grid-cols-12">
-            <div className="md:col-span-4"><input aria-label={`Question ${index + 1} label`} type="text" maxLength={150} value={field.label} onChange={(event) => updateField(field.id, { label: event.target.value })} placeholder={`Question ${index + 1} label`} className={smallInputClass} /></div>
-            <div className="md:col-span-3"><select aria-label={`Question ${index + 1} type`} value={field.field_type} onChange={(event) => updateField(field.id, { field_type: event.target.value as FieldType })} className={smallInputClass}>{CUSTOM_FIELD_TYPES.map((type) => <option key={type} value={type}>{FIELD_TYPE_LABELS[type]}</option>)}</select></div>
-            <div className="md:col-span-3"><input aria-label={`Question ${index + 1} placeholder`} type="text" maxLength={200} value={field.placeholder} onChange={(event) => updateField(field.id, { placeholder: event.target.value })} placeholder="Placeholder (optional)" className={smallInputClass} /></div>
-            <div className="flex items-center justify-between gap-3 md:col-span-2"><label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} /> Required</label><button type="button" onClick={() => setFields((current) => current.filter((item) => item.id !== field.id))} className="p-1 text-slate-400 transition hover:text-red-400" aria-label={`Delete question ${index + 1}`}><Trash2 className="h-4 w-4" /></button></div>
-            {["select", "radio", "checkboxes"].includes(field.field_type) && <div className="md:col-span-12"><input aria-label={`Question ${index + 1} options`} type="text" value={field.options.join(", ")} onChange={(event) => updateField(field.id, { options: event.target.value.split(",").map((option) => option.trim()).filter(Boolean) })} placeholder="Options separated by commas (e.g. Solo, Duo, Squad)" className={smallInputClass} /></div>}
-          </div>)}
+          {fields.map((field, index) => {
+            const isPaymentScreenshot = field.label === "Payment Screenshot (eSewa / Bank)" && field.field_type === "image";
+            return <div key={field.id} className="grid grid-cols-1 items-center gap-3 rounded-xl border border-white/10 bg-[#121826] p-3.5 md:grid-cols-12">
+              <div className="md:col-span-4"><input aria-label={`Question ${index + 1} label`} type="text" maxLength={150} value={field.label} onChange={(event) => updateField(field.id, { label: event.target.value })} placeholder={`Question ${index + 1} label`} className={smallInputClass} /></div>
+              <div className="md:col-span-3"><select aria-label={`Question ${index + 1} type`} value={field.field_type} onChange={(event) => updateField(field.id, { field_type: event.target.value as FieldType })} className={smallInputClass}>{CUSTOM_FIELD_TYPES.map((type) => <option key={type} value={type}>{FIELD_TYPE_LABELS[type]}</option>)}</select></div>
+              <div className="md:col-span-3"><input aria-label={`Question ${index + 1} placeholder`} type="text" maxLength={200} value={field.placeholder} onChange={(event) => updateField(field.id, { placeholder: event.target.value })} placeholder="Placeholder (optional)" className={smallInputClass} /></div>
+              <div className="flex items-center justify-between gap-3 md:col-span-2">
+                {!isPaymentScreenshot && (
+                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-300">
+                    <input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} /> Required
+                  </label>
+                )}
+                {isPaymentScreenshot && (
+                  <span className="flex items-center gap-1.5 text-xs text-emerald-400">
+                    <CheckSquare className="h-3.5 w-3.5" /> Required (conditional)
+                  </span>
+                )}
+                <button type="button" onClick={() => setFields((current) => current.filter((item) => item.id !== field.id))} className="p-1 text-slate-400 transition hover:text-red-400" aria-label={`Delete question ${index + 1}`}><Trash2 className="h-4 w-4" /></button>
+              </div>
+              {["select", "radio", "checkboxes"].includes(field.field_type) && <div className="md:col-span-12"><input aria-label={`Question ${index + 1} options`} type="text" value={field.options.join(", ")} onChange={(event) => updateField(field.id, { options: event.target.value.split(",").map((option) => option.trim()).filter(Boolean) })} placeholder="Options separated by commas (e.g. Solo, Duo, Squad)" className={smallInputClass} /></div>}
+            </div>;
+          })}
         </div>
       </div>
 
       <div className="flex justify-end gap-3 pt-2">
         <button type="button" onClick={onCancel} className="rounded-xl border border-white/10 px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/5">Cancel</button>
-        <button type="submit" disabled={saving || uploadingBanner || uploadingQr} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{status === "draft" ? "Save Draft" : "Save Form"}</button>
+        <button type="submit" disabled={saving || uploadingBanner || uploadingQr} className="inline-flex items-center gap-2 rounded-xl btn-primary-high-contrast px-6 py-2.5 text-sm font-semibold">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{status === "draft" ? "Save Draft" : "Save Form"}</button>
       </div>
     </form>
+    </ErrorBoundary>
   );
 }

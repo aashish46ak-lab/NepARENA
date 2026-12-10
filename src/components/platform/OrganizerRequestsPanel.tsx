@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { inviteOrganizer } from "@/lib/organizers";
+import { handleError } from "@/lib/security";
 
 type Req = {
   id: string;
@@ -62,7 +63,7 @@ export function OrganizerRequestsPanel() {
       .limit(100);
     if (filter !== "all") q = q.eq("status", filter);
     const { data, error } = await q;
-    if (error) toast.error(error.message);
+    if (error) toast.error(handleError(error, "OrganizerRequestsPanel.load"));
     setList((data as Req[]) ?? []);
     setLoading(false);
   };

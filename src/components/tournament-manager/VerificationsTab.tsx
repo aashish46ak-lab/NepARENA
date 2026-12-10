@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Check, X, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { handleError } from "@/lib/security";
 
 type Row = {
   id: string;
@@ -44,7 +45,7 @@ export function VerificationsTab({
       .in("match_id", matchIds)
       .eq("status", "pending")
       .order("created_at", { ascending: true });
-    if (error) toast.error(error.message);
+    if (error) toast.error(handleError(error, "VerificationsTab.load"));
     setRows((subs ?? []) as Row[]);
     setLoading(false);
   };
@@ -77,7 +78,7 @@ export function VerificationsTab({
 
     if (mErr) {
       setBusyId(null);
-      return toast.error(mErr.message);
+      return toast.error(handleError(mErr, "VerificationsTab.approve"));
     }
 
     await supabase

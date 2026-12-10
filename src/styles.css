@@ -159,6 +159,33 @@
   }
 }
 
+@layer utilities {
+  /* Brand gradient utilities - used extensively across the app */
+  .bg-gradient-brand {
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-glow) 100%);
+  }
+  .text-gradient-brand {
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-glow) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .glow-brand {
+    box-shadow: 0 0 24px color-mix(in srgb, var(--brand) 40%, transparent);
+  }
+  
+  /* High-contrast primary button override for critical actions */
+  .btn-primary-high-contrast {
+    @apply bg-blue-600 text-white border border-blue-500 hover:bg-blue-500 active:bg-blue-700 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150;
+  }
+  .btn-primary-high-contrast:active {
+    transform: scale(0.98);
+  }
+  .btn-destructive-high-contrast {
+    @apply bg-red-600 text-white border border-red-500 hover:bg-red-500 active:bg-red-700 focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150;
+  }
+}
+
 /* ========== Motion utilities (device-aware) ========== */
 @media (prefers-reduced-motion: reduce) {
   *,

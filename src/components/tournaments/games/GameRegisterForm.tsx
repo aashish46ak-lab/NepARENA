@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { handleError } from "@/lib/security";
 
 export function GameRegisterForm({
   tournament,
@@ -77,7 +78,7 @@ export function GameRegisterForm({
         if (error.message.includes("duplicate") || error.code === "23505") {
           toast.error("You are already registered for this tournament");
         } else {
-          toast.error(error.message);
+          toast.error(handleError(error, "GameRegisterForm.submit"));
         }
         return;
       }

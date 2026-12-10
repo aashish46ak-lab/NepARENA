@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Loader2, Plus } from "lucide-react";
 import { BrLeaderboard } from "@/components/tournaments/games/BrLeaderboard";
+import { handleError } from "@/lib/security";
 
 export function BrRoundsTab({ tournament }: { tournament: Tournament }) {
   const { user } = useAuth();
@@ -54,7 +55,7 @@ export function BrRoundsTab({ tournament }: { tournament: Tournament }) {
       toast.success("Round created");
       void qc.invalidateQueries({ queryKey: ["br_matches", tournament.id] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+      toast.error(handleError(e, "BrRoundsTab.createMatch"));
     } finally {
       setBusy(false);
     }
@@ -79,7 +80,7 @@ export function BrRoundsTab({ tournament }: { tournament: Tournament }) {
       toast.success("Result submitted");
       void qc.invalidateQueries({ queryKey: ["br_leaderboard", tournament.id] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+      toast.error(handleError(e, "BrRoundsTab.submit"));
     } finally {
       setBusy(false);
     }

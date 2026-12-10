@@ -44,7 +44,7 @@ function ResetPage() {
         <div className="glass rounded-2xl p-8 max-w-md text-center">
           <h1 className="text-xl font-bold">Sign in first</h1>
           <p className="mt-2 text-sm text-muted-foreground">You need an active session to reset your password. Sign in with your 6-digit code, then set a new password here.</p>
-          <Button asChild className="mt-4 bg-gradient-brand text-primary-foreground"><Link to="/auth">Sign in</Link></Button>
+          <Button asChild className="mt-4 btn-primary-high-contrast"><Link to="/auth">Sign in</Link></Button>
         </div>
       </div>
     );
@@ -67,7 +67,7 @@ function ResetPage() {
             <Label>Confirm password</Label>
             <Input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} required minLength={8} />
           </div>
-          <Button type="submit" className="w-full bg-gradient-brand text-primary-foreground hover:opacity-90" disabled={saving}>
+          <Button type="submit" className="w-full btn-primary-high-contrast" disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Update password"}
           </Button>
         </form>

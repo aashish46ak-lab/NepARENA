@@ -16,6 +16,7 @@ import {
   Ban, CircleCheck, User as UserIcon, ExternalLink,
 } from "lucide-react";
 import { getDefaultOrganizer } from "@/lib/organizers";
+import { handleError } from "@/lib/security";
 
 interface Row extends Profile { roles: Role[] }
 type Filter = "all" | "owners" | "moderators" | "members" | "suspended";
@@ -68,28 +69,28 @@ export function UsersPanel() {
 
   const grant = async (u: Row, role: Role) => {
     const { error } = await supabase.from("user_roles").insert({ user_id: u.id, role });
-    if (error && !error.message.includes("duplicate")) return toast.error(error.message);
+    if (error && !error.message.includes("duplicate")) return toast.error(handleError(error, "UsersPanel.grant"));
     toast.success(`${nameOf(u)} is now ${role === "owner" ? "an Owner" : role === "moderator" ? "a Moderator" : "a Member"} — applies at their next login`);
     void logActivity("role.grant", { user: nameOf(u), role });
     void load();
   };
   const revoke = async (u: Row, role: Role) => {
     const { error } = await supabase.from("user_roles").delete().eq("user_id", u.id).eq("role", role);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "UsersPanel.revoke"));
     toast.success(`Revoked ${role}`);
     void logActivity("role.revoke", { user: nameOf(u), role });
     void load();
   };
   const setMember = async (u: Row) => {
     const { error } = await supabase.from("user_roles").delete().eq("user_id", u.id).eq("role", "moderator");
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "UsersPanel.setMember"));
     toast.success(`${nameOf(u)} is now a regular member`);
     void logActivity("role.set_member", { user: nameOf(u) });
     void load();
   };
   const setSuspended = async (u: Row, suspended: boolean) => {
     const { error } = await supabase.from("profiles").update({ is_suspended: suspended }).eq("id", u.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "UsersPanel.setSuspended"));
     toast.success(suspended ? "Member suspended — they are signed out and hidden" : "Member reactivated");
     void logActivity(suspended ? "user.suspend" : "user.reactivate", { user: nameOf(u) });
     void load();
@@ -97,7 +98,7 @@ export function UsersPanel() {
   const deleteUser = async (u: Row) => {
     if (!confirm(`Permanently delete ${nameOf(u)}? This removes their account and all their data.`)) return;
     const { error } = await supabase.rpc("admin_delete_user", { _user_id: u.id });
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "UsersPanel.deleteUser"));
     toast.success("Account deleted");
     void logActivity("user.delete", { user: nameOf(u) });
     void load();

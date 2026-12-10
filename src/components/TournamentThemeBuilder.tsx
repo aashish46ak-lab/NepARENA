@@ -314,7 +314,7 @@ export function TournamentThemeBuilder({
         </Button>
         <Button
           size="sm"
-          className="bg-gradient-brand text-primary-foreground"
+          className="btn-primary-high-contrast"
           disabled={saving}
           onClick={onSave}
         >
