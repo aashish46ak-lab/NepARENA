@@ -479,21 +479,25 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
 -- 6. HELPER FUNCTIONS (can_manage_registration_forms, can_manage_form, etc.)
 -- ============================================================================
 
+DROP FUNCTION IF EXISTS public.has_role(uuid, public.app_role);
 CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role = _role)
 $$;
 
+DROP FUNCTION IF EXISTS public.is_admin(uuid);
 CREATE OR REPLACE FUNCTION public.is_admin(_user_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role IN ('owner','admin','moderator'))
 $$;
 
+DROP FUNCTION IF EXISTS public.is_platform_super_admin(uuid);
 CREATE OR REPLACE FUNCTION public.is_platform_super_admin(_user_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role = 'owner')
 $$;
 
+DROP FUNCTION IF EXISTS public.can_manage_registration_forms(uuid);
 CREATE OR REPLACE FUNCTION public.can_manage_registration_forms(p_org uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT auth.uid() IS NOT NULL AND (
@@ -502,6 +506,8 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
   )
 $$;
 
+-- Drop first to allow parameter name changes
+DROP FUNCTION IF EXISTS public.can_manage_form(uuid);
 CREATE OR REPLACE FUNCTION public.can_manage_form(p_form_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (
@@ -528,6 +534,7 @@ GRANT EXECUTE ON FUNCTION public.can_manage_form(uuid) TO authenticated, service
 -- ============================================================================
 
 -- validate_registration_fields
+DROP FUNCTION IF EXISTS public.validate_registration_fields(jsonb);
 CREATE OR REPLACE FUNCTION public.validate_registration_fields(p_fields jsonb)
 RETURNS void LANGUAGE plpgsql SET search_path = public AS $$
 DECLARE f jsonb; ids text[] := '{}'; t text;
@@ -577,6 +584,7 @@ REVOKE ALL ON FUNCTION public.validate_registration_fields(jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.validate_registration_fields(jsonb) TO authenticated, service_role;
 
 -- save_registration_form
+DROP FUNCTION IF EXISTS public.save_registration_form(jsonb);
 CREATE OR REPLACE FUNCTION public.save_registration_form(p_form jsonb)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -631,6 +639,7 @@ REVOKE ALL ON FUNCTION public.save_registration_form(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_registration_form(jsonb) TO authenticated;
 
 -- submit_registration_form (handles Pay Now / Pay Later logic)
+DROP FUNCTION IF EXISTS public.submit_registration_form(uuid, jsonb, text);
 CREATE OR REPLACE FUNCTION public.submit_registration_form(p_form_id uuid, p_answers jsonb, p_email text DEFAULT '')
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -750,6 +759,7 @@ FOR EACH ROW EXECUTE FUNCTION public.decrement_form_registrations();
 -- 8. PUBLIC PARTICIPANTS LIST RPC (with profile avatar)
 -- ============================================================================
 
+DROP FUNCTION IF EXISTS public.list_public_form_participants(uuid);
 CREATE OR REPLACE FUNCTION public.list_public_form_participants(p_form_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -846,6 +856,7 @@ GRANT EXECUTE ON FUNCTION public.list_public_form_participants(uuid) TO anon, au
 -- 9. PAYMENT STATUS RPC
 -- ============================================================================
 
+DROP FUNCTION IF EXISTS public.set_submission_payment_status(uuid, text);
 CREATE OR REPLACE FUNCTION public.set_submission_payment_status(
   p_submission_id uuid,
   p_payment_status text
@@ -873,6 +884,7 @@ GRANT EXECUTE ON FUNCTION public.set_submission_payment_status(uuid, text) TO au
 -- 10. ADMIN MANUAL INSERT (for importing form players to tournaments)
 -- ============================================================================
 
+DROP FUNCTION IF EXISTS public.admin_insert_form_submission(uuid, text, jsonb, text);
 CREATE OR REPLACE FUNCTION public.admin_insert_form_submission(
   p_form_id uuid,
   p_email text,
@@ -912,6 +924,7 @@ GRANT EXECUTE ON FUNCTION public.admin_insert_form_submission(uuid, text, jsonb,
 -- ============================================================================
 
 -- sync_participants_count
+DROP FUNCTION IF EXISTS public.sync_participants_count();
 CREATE OR REPLACE FUNCTION public.sync_participants_count()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE tid uuid;
@@ -932,6 +945,7 @@ AFTER INSERT OR UPDATE OR DELETE ON public.tournament_participants
 FOR EACH ROW EXECUTE FUNCTION public.sync_participants_count();
 
 -- archive_completed_tournament
+DROP FUNCTION IF EXISTS public.archive_completed_tournament();
 CREATE OR REPLACE FUNCTION public.archive_completed_tournament()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -989,6 +1003,7 @@ FOR EACH ROW EXECUTE FUNCTION public.archive_completed_tournament();
 -- 12. ADMIN USER DELETION
 -- ============================================================================
 
+DROP FUNCTION IF EXISTS public.admin_delete_user(uuid);
 CREATE OR REPLACE FUNCTION public.admin_delete_user(_user_id uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth AS $$
 BEGIN
@@ -1008,6 +1023,7 @@ GRANT EXECUTE ON FUNCTION public.admin_delete_user(uuid) TO authenticated;
 -- 13. NOTIFY ADMINS RPC
 -- ============================================================================
 
+DROP FUNCTION IF EXISTS public.notify_admins(text, text, text);
 CREATE OR REPLACE FUNCTION public.notify_admins(_title text, _body text, _link text DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
