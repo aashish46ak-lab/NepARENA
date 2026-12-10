@@ -70,7 +70,7 @@ export function ManagerBracketTab({
           <Button
             type="button"
             size="sm"
-            className="gap-1.5 bg-gradient-brand text-primary-foreground"
+            className="gap-1.5 btn-primary-high-contrast"
             onClick={() => setSetupOpen(true)}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -90,7 +90,7 @@ export function ManagerBracketTab({
           {canSetup && (
             <Button
               type="button"
-              className="mt-4 gap-1.5 bg-gradient-brand text-primary-foreground"
+              className="mt-4 gap-1.5 btn-primary-high-contrast"
               onClick={() => setSetupOpen(true)}
             >
               <Sparkles className="h-4 w-4" />

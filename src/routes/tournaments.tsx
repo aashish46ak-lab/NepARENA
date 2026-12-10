@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { TournamentGridSkeleton } from "@/components/PageSkeletons";
+import { handleError } from "@/lib/security";
 
 export const Route = createFileRoute("/tournaments")({
   head: () => ({
@@ -196,7 +197,7 @@ function TournamentCard({ tournament: t }: { tournament: Tournament }) {
         .select("id, status")
         .single();
       if (error) {
-        toast.error(error.message);
+        toast.error(handleError(error, "tournaments.joinRequest"));
         return;
       }
       if (inserted && inserted.status !== "pending") {

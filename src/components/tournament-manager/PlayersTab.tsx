@@ -13,6 +13,7 @@ import { Check, Loader2, Search, Trash2, UserPlus, Users, X, ImagePlus } from "l
 import { toast } from "sonner";
 import type { TournamentData } from "./shared";
 import { InvitationsTab } from "./InvitationsTab";
+import { handleError, sanitizeFilterValue } from "@/lib/security";
 
 interface Props {
   tournament: Tournament;
@@ -31,7 +32,7 @@ export function PlayersTab({ tournament, data }: Props) {
       .from("tournament_participants")
       .update({ status })
       .eq("id", p.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "PlayersTab.setStatus"));
     toast.success(
       status === "approved"
         ? p.player_name + " approved"
@@ -50,7 +51,7 @@ export function PlayersTab({ tournament, data }: Props) {
       .from("tournament_participants")
       .delete()
       .eq("id", p.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "PlayersTab.remove"));
     toast.success("Player removed");
     data.reload();
   };
@@ -64,7 +65,7 @@ export function PlayersTab({ tournament, data }: Props) {
       .from("tournament_participants")
       .update({ photo_url: url })
       .eq("id", p.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "PlayersTab.updateLogo"));
     toast.success("Logo updated");
     setLogoEdit(null);
     data.reload();
@@ -91,7 +92,7 @@ export function PlayersTab({ tournament, data }: Props) {
           />
         </div>
         <Button
-          className="bg-gradient-brand text-primary-foreground"
+          className="btn-primary-high-contrast"
           onClick={() => setAddOpen(true)}
         >
           <UserPlus className="h-4 w-4 mr-1.5" /> Add player
@@ -331,13 +332,13 @@ function AddPlayerDialog({
     setBusy(true);
     const { error } = await supabase.from("tournament_participants").insert({
       tournament_id: tournament.id,
-      player_name: name.trim(),
-      club: club.trim() || null,
+      player_name: sanitizeFilterValue(name.trim()),
+      club: sanitizeFilterValue(club.trim()) || null,
       photo_url: photoUrl,
       status: "approved",
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "PlayersTab.addManual"));
     toast.success(name + " added");
     setName("");
     setClub("");
@@ -352,16 +353,17 @@ function AddPlayerDialog({
       return;
     }
     setSearching(true);
+    const sanitized = sanitizeFilterValue(needle);
     const { data: rows } = await supabase
       .from("profiles")
       .select("*")
       .or(
         "username.ilike.%" +
-          needle +
+          sanitized +
           "%,full_name.ilike.%" +
-          needle +
+          sanitized +
           "%,favourite_club.ilike.%" +
-          needle +
+          sanitized +
           "%",
       )
       .eq("is_suspended", false)
@@ -385,7 +387,7 @@ function AddPlayerDialog({
       return toast.error(
         error.message.includes("duplicate")
           ? "Already a participant"
-          : error.message,
+          : handleError(error, "PlayersTab.addMember"),
       );
     }
     toast.success((p.full_name || p.username || "Player") + " added");
@@ -433,7 +435,7 @@ function AddPlayerDialog({
             size="sm"
             onClick={addManual}
             disabled={busy || !name.trim()}
-            className="bg-gradient-brand text-primary-foreground"
+            className="btn-primary-high-contrast"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />

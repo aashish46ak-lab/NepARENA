@@ -7,9 +7,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Search, UserPlus, ClipboardList } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Search, UserPlus, ClipboardList, Filter, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import type { TournamentData } from "./shared";
+import { handleError, sanitizeFilterValue } from "@/lib/security";
+
+type PaymentFilter = "all" | "paid" | "unpaid";
 
 function nameFromReg(r: Registration): string {
   const data = r.submission_data || {};
@@ -22,6 +27,39 @@ function nameFromReg(r: Registration): string {
   return r.profile?.full_name || r.profile?.username || r.user_email || "Player";
 }
 
+function paymentStatusLabel(row: Registration): "Paid" | "Unpaid" | "Pending" {
+  const ps = row.payment_status?.toLowerCase();
+  if (ps === "paid") return "Paid";
+  if (ps === "pending") return "Pending";
+  return "Unpaid";
+}
+
+function paymentStatusBadge(status: ReturnType<typeof paymentStatusLabel>) {
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "text-[10px] px-2 py-0.5",
+        status === "Paid" && "border-emerald-500/40 text-emerald-300 bg-emerald-500/10",
+        status === "Pending" && "border-amber-500/40 text-amber-300 bg-amber-500/10",
+        status === "Unpaid" && "border-slate-500/40 text-slate-300 bg-slate-500/10"
+      )}
+    >
+      {status === "Paid" ? (
+        <>
+          <CheckCircle2 className="mr-1 h-2.5 w-2.5" /> Paid
+        </>
+      ) : status === "Pending" ? (
+        <>
+          <Clock className="mr-1 h-2.5 w-2.5" /> Pending
+        </>
+      ) : (
+        "Unpaid"
+      )}
+    </Badge>
+  );
+}
+
 export function InvitationsTab({ tournament, data }: { tournament: Tournament; data: TournamentData }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Profile[]>([]);
@@ -32,6 +70,8 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
   const [formId, setFormId] = useState("");
   const [formSelected, setFormSelected] = useState<Set<string>>(new Set());
   const [importing, setImporting] = useState(false);
+  const [payFilter, setPayFilter] = useState<PaymentFilter>("all");
+  const [bulkImporting, setBulkImporting] = useState<"paid" | "unpaid" | null>(null);
 
   const organizerId = tournament.organizer_id || null;
   const participantIds = new Set(data.players.map((p) => p.user_id).filter(Boolean));
@@ -52,7 +92,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
     queryFn: () => listRegistrations([formId]),
   });
 
-  const formRows = useMemo(() => {
+  const allFormRows = useMemo(() => {
     const rows = regsQ.data ?? [];
     return rows.filter((r) => {
       if (r.user_id && participantIds.has(r.user_id)) return false;
@@ -63,14 +103,23 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
     });
   }, [regsQ.data, participantIds, participantEmails, participantNames]);
 
+  const formRows = useMemo(() => {
+    if (payFilter === "all") return allFormRows;
+    return allFormRows.filter((r) => paymentStatusLabel(r).toLowerCase() === payFilter);
+  }, [allFormRows, payFilter]);
+
+  const paidCount = allFormRows.filter((r) => paymentStatusLabel(r) === "Paid").length;
+  const unpaidCount = allFormRows.filter((r) => paymentStatusLabel(r) !== "Paid").length;
+
   const search = async (needle: string) => {
     setQ(needle);
     if (!needle.trim()) return setResults([]);
     setSearching(true);
+    const sanitized = sanitizeFilterValue(needle);
     const { data: rows } = await supabase
       .from("profiles")
       .select("*")
-      .or(`username.ilike.%${needle}%,full_name.ilike.%${needle}%,favourite_club.ilike.%${needle}%`)
+      .or(`username.ilike.%${sanitized}%,full_name.ilike.%${sanitized}%,favourite_club.ilike.%${sanitized}%`)
       .eq("is_suspended", false)
       .limit(10);
     setResults(((rows ?? []) as Profile[]).filter((p) => !participantIds.has(p.id)));
@@ -102,7 +151,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
     setAdding(false);
     if (error)
       return toast.error(
-        error.message.includes("duplicate") ? "One or more are already participants" : error.message,
+        error.message.includes("duplicate") ? "One or more are already participants" : handleError(error, "InvitationsTab.addSelected"),
       );
     toast.success(`${payload.length} player${payload.length > 1 ? "s" : ""} added`);
     void logActivity("players.add_direct", { tournament: tournament.name, count: payload.length });
@@ -121,7 +170,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
       photo_url: p.avatar_url,
       status: "approved",
     });
-    if (error) return toast.error(error.message.includes("duplicate") ? "Already a participant" : error.message);
+    if (error) return toast.error(error.message.includes("duplicate") ? "Already a participant" : handleError(error, "InvitationsTab.addOne"));
     toast.success(`${p.full_name || p.username} added`);
     void logActivity("players.add_direct", { tournament: tournament.name, count: 1 });
     setResults((r) => r.filter((x) => x.id !== p.id));
@@ -158,10 +207,37 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
     setImporting(false);
     if (error)
       return toast.error(
-        error.message.includes("duplicate") ? "Some players already in tournament" : error.message,
+        error.message.includes("duplicate") ? "Some players already in tournament" : handleError(error, "InvitationsTab.importFromForm"),
       );
     toast.success(`Imported ${payload.length} from form`);
     void logActivity("players.import_form", { tournament: tournament.name, count: payload.length, formId });
+    setFormSelected(new Set());
+    data.reload();
+  };
+
+  const bulkImportByPayment = async (type: "paid" | "unpaid") => {
+    const targetRows = allFormRows.filter((r) => paymentStatusLabel(r).toLowerCase() === type);
+    if (targetRows.length === 0) {
+      toast.message(`No ${type} players to import`);
+      return;
+    }
+    setBulkImporting(type);
+    const payload = targetRows.map((r) => ({
+      tournament_id: tournament.id,
+      user_id: r.user_id || null,
+      player_name: nameFromReg(r),
+      club: null as string | null,
+      photo_url: r.profile?.avatar_url || null,
+      status: "approved" as const,
+    }));
+    const { error } = await supabase.from("tournament_participants").insert(payload);
+    setBulkImporting(null);
+    if (error)
+      return toast.error(
+        error.message.includes("duplicate") ? `Some ${type} players already in tournament` : handleError(error, "InvitationsTab.bulkImportByPayment"),
+      );
+    toast.success(`Imported ${payload.length} ${type} player${payload.length > 1 ? "s" : ""} from form`);
+    void logActivity("players.bulk_import_form", { tournament: tournament.name, count: payload.length, formId, type });
     setFormSelected(new Set());
     data.reload();
   };
@@ -173,7 +249,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
           <ClipboardList className="h-4 w-4" /> Import players from registration form
         </h3>
         <p className="text-xs text-muted-foreground">
-          Pick an existing form, select submissions, and add them to this tournament as approved players.
+          Pick an existing form, filter by payment status, and add players to this tournament as approved.
         </p>
         {!organizerId ? (
           <p className="text-xs text-amber-400">Tournament has no organizer linked — cannot load forms.</p>
@@ -197,58 +273,112 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
               ))}
             </select>
             {formId && regsQ.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            {formId && !regsQ.isPending && formRows.length === 0 && (
+            {formId && !regsQ.isPending && allFormRows.length === 0 && (
               <p className="text-xs text-muted-foreground">No new submissions to import (or already added).</p>
             )}
             {formRows.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Checkbox
-                    checked={formSelected.size === formRows.length}
-                    onCheckedChange={(v) =>
-                      setFormSelected(v ? new Set(formRows.map((r) => r.id)) : new Set())
-                    }
-                  />
-                  Select all ({formRows.length})
+              <>
+                {/* Payment Filter Tabs */}
+                <div className="flex gap-1 rounded-lg bg-background p-1">
+                  {(["all", "paid", "unpaid"] as PaymentFilter[]).map((filter) => {
+                    const count = filter === "all" ? allFormRows.length : filter === "paid" ? paidCount : unpaidCount;
+                    return (
+                      <Button
+                        key={filter}
+                        variant={payFilter === filter ? "default" : "ghost"}
+                        size="sm"
+                        className="h-7 px-2 text-xs gap-1"
+                        onClick={() => {
+                          setPayFilter(filter);
+                          setFormSelected(new Set());
+                        }}
+                      >
+                        <Filter className="h-3 w-3" />
+                        {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                        <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">{count}</span>
+                      </Button>
+                    );
+                  })}
                 </div>
-                <div className="max-h-64 space-y-2 overflow-y-auto">
-                  {formRows.map((r) => (
-                    <div key={r.id} className="flex items-center gap-3 rounded-xl border border-border/60 p-2.5">
-                      <Checkbox
-                        checked={formSelected.has(r.id)}
-                        onCheckedChange={() => toggleFormRow(r.id)}
-                      />
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={r.profile?.avatar_url ?? undefined} />
-                        <AvatarFallback className="text-[10px]">
-                          {nameFromReg(r).slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{nameFromReg(r)}</div>
-                        <div className="truncate text-xs text-muted-foreground">{r.user_email}</div>
-                      </div>
-                      <span className="text-[10px] uppercase text-muted-foreground">
-                        {r.payment_status || r.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <Button
-                  onClick={() => void importFromForm()}
-                  disabled={importing || formSelected.size === 0}
-                  className="bg-gradient-brand text-primary-foreground"
-                >
-                  {importing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <>
-                      <UserPlus className="mr-1.5 h-4 w-4" />
-                      Import {formSelected.size || ""} selected
-                    </>
+
+                {/* Bulk Import Actions */}
+                <div className="flex flex-wrap gap-2">
+                  {paidCount > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                      disabled={bulkImporting !== null}
+                      onClick={() => void bulkImportByPayment("paid")}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Import All Paid ({paidCount})
+                    </Button>
                   )}
-                </Button>
-              </div>
+                  {unpaidCount > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                      disabled={bulkImporting !== null}
+                      onClick={() => void bulkImportByPayment("unpaid")}
+                    >
+                      <Clock className="h-3.5 w-3.5" />
+                      Import All Unpaid ({unpaidCount})
+                    </Button>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox
+                      checked={formSelected.size === formRows.length}
+                      onCheckedChange={(v) =>
+                        setFormSelected(v ? new Set(formRows.map((r) => r.id)) : new Set())
+                      }
+                    />
+                    Select all ({formRows.length})
+                  </div>
+                  <div className="max-h-64 space-y-2 overflow-y-auto">
+                    {formRows.map((r) => {
+                      const payStatus = paymentStatusLabel(r);
+                      return (
+                        <div key={r.id} className="flex items-center gap-3 rounded-xl border border-border/60 p-2.5">
+                          <Checkbox
+                            checked={formSelected.has(r.id)}
+                            onCheckedChange={() => toggleFormRow(r.id)}
+                          />
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={r.profile?.avatar_url ?? undefined} />
+                            <AvatarFallback className="text-[10px]">
+                              {nameFromReg(r).slice(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-medium">{nameFromReg(r)}</div>
+                            <div className="truncate text-xs text-muted-foreground">{r.user_email}</div>
+                          </div>
+                          {paymentStatusBadge(payStatus)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <Button
+                    onClick={() => void importFromForm()}
+                    disabled={importing || formSelected.size === 0}
+                    className="btn-primary-high-contrast"
+                  >
+                    {importing ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        <UserPlus className="mr-1.5 h-4 w-4" />
+                        Import {formSelected.size || ""} selected
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </>
             )}
           </>
         )}
@@ -303,7 +433,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
             <Button
               onClick={() => void addSelected()}
               disabled={adding || selected.size === 0}
-              className="bg-gradient-brand text-primary-foreground"
+              className="btn-primary-high-contrast"
             >
               {adding ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

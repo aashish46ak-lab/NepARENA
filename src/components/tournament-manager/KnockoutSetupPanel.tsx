@@ -391,7 +391,7 @@ export function KnockoutSetupPanel({
           </Button>
           <Button
             type="button"
-            className="flex-1 gap-1.5 bg-gradient-brand text-primary-foreground"
+            className="flex-1 gap-1.5 btn-primary-high-contrast"
             disabled={busy || selected.size < 2}
             onClick={() => void confirmAndSeed()}
           >

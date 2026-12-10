@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { PlatformIcon } from "@/lib/platforms";
 import { PublicParticipantsList } from "./PublicParticipantsList";
+import { handleError, sanitizeEmail, validateUrl } from "@/lib/security";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 function deviceKey(formId: string) {
   return `neparena_form_submitted_${formId}`;
@@ -156,7 +158,13 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
           if (isPaymentSsField(field)) delete payload[field.id];
         });
       }
-      await submitForm({ ...form, fields }, payload, user?.email ?? guestEmail);
+      const email = user?.email ? sanitizeEmail(user.email) : sanitizeEmail(guestEmail);
+      if (!email) {
+        setError("Please enter a valid email address.");
+        setSubmitting(false);
+        return;
+      }
+      await submitForm({ ...form, fields }, payload, email);
       try {
         localStorage.setItem(deviceKey(form.id), "1");
       } catch {
@@ -164,7 +172,7 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
       }
       setSubmitted(true);
     } catch (submitError) {
-      const msg = submitError instanceof Error ? submitError.message : "Submission failed. Please try again.";
+      const msg = handleError(submitError, "PublicFormPage.handleSubmit");
       if (/already registered|already submitted/i.test(msg)) {
         try {
           localStorage.setItem(deviceKey(form.id), "1");
@@ -270,109 +278,119 @@ export function PublicFormPage({ form, unavailable }: { form: RegistrationForm |
 
   return (
     <div className="mx-auto my-8 max-w-2xl px-4">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d111a] text-white">
-        {form.cover_image && (
-          <img src={form.cover_image} alt={form.title} className="h-48 w-full border-b border-white/10 object-cover sm:h-60" />
-        )}
-        <div className="space-y-6 p-5 sm:p-6">
-          {form.organizer && (
-            <div className="flex items-center gap-2.5 text-sm text-slate-400">
-              {form.organizer.logo_url ? (
-                <img src={form.organizer.logo_url} alt="" className="h-8 w-8 rounded-md object-cover" />
-              ) : null}
-              <span className="font-medium text-slate-300">{form.organizer.name}</span>
-              {form.event_name ? <span className="text-slate-500">· {form.event_name}</span> : null}
-            </div>
-          )}
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="break-words text-2xl font-bold">{form.title}</h1>
-              {form.description && (
-                <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-300">{form.description}</p>
-              )}
-            </div>
-            <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
-              {fee > 0 ? `Entry Fee: NPR ${fee}` : "Free Entry"}
-            </span>
+      <ErrorBoundary
+        fallback={
+          <div className="mx-auto my-12 max-w-xl rounded-2xl border border-red-500/30 bg-red-500/10 p-8 text-center text-white">
+            <h2 className="text-xl font-bold">Something went wrong</h2>
+            <p className="mt-2 text-sm text-slate-300">The registration form encountered an error. Please refresh the page and try again.</p>
+            <Button className="mt-4" onClick={() => window.location.reload()}>Reload page</Button>
           </div>
-
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
-            <span>
-              {form.registration_count ?? 0}
-              {form.max_registrations !== null ? ` / ${form.max_registrations}` : ""} registered
-            </span>
-            {form.end_date && <span>Closes {new Date(form.end_date).toLocaleString()}</span>}
-          </div>
-
-          {error && (
-            <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
+        }
+      >
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d111a] text-white">
+          {form.cover_image && (
+            <img src={form.cover_image} alt={form.title} className="h-48 w-full border-b border-white/10 object-cover sm:h-60" />
           )}
-
-          {!open ? (
-            <div className="rounded-xl border border-white/10 bg-[#121826] p-5 text-center">
-              <h2 className="font-semibold">Registration Closed</h2>
-              <p className="mt-1 text-sm text-slate-400">This form is not accepting new entries right now.</p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {mustSignIn ? (
-                <div className="rounded-xl border border-blue-500/25 bg-blue-500/5 p-4 text-center">
-                  <p className="text-sm text-slate-300">Sign in to upload attachments and submit your verified entry.</p>
-                  <Button asChild className="mt-3">
-                    <Link to="/auth">Sign in to register</Link>
-                  </Button>
-                </div>
-              ) : !user ? (
-                <div>
-                  <label htmlFor="guest-email" className="mb-1.5 block text-xs font-semibold text-slate-300">
-                    Your Email *
-                  </label>
-                  <input
-                    id="guest-email"
-                    type="email"
-                    required
-                    value={guestEmail}
-                    onChange={(event) => setGuestEmail(event.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full rounded-xl border border-white/10 bg-[#121826] px-4 py-2.5 text-sm text-white"
-                  />
-                </div>
-              ) : null}
-
-              <FormFields
-                fields={form.fields.map((field) => {
-                  if (!isPaymentSsField(field)) return field;
-                  if (payMode === "pay_later") return { ...field, visible: false, required: false };
-                  return { ...field, visible: true };
-                })}
-                answers={answers}
-                onChange={setAnswers}
-                formId={form.id}
-                preview={mustSignIn}
-              />
-
-              {paymentSection}
-
-              <Button
-                type="submit"
-                disabled={submitting || mustSignIn}
-                className="mt-2 w-full bg-blue-600 py-3 text-sm font-bold text-white hover:bg-blue-500 disabled:opacity-50"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Submitting…
-                  </>
-                ) : (
-                  form.settings.submit_text
+          <div className="space-y-6 p-5 sm:p-6">
+            {form.organizer && (
+              <div className="flex items-center gap-2.5 text-sm text-slate-400">
+                {form.organizer.logo_url ? (
+                  <img src={form.organizer.logo_url} alt="" className="h-8 w-8 rounded-md object-cover" />
+                ) : null}
+                <span className="font-medium text-slate-300">{form.organizer.name}</span>
+                {form.event_name ? <span className="text-slate-500">· {form.event_name}</span> : null}
+              </div>
+            )}
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="break-words text-2xl font-bold">{form.title}</h1>
+                {form.description && (
+                  <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-300">{form.description}</p>
                 )}
-              </Button>
-            </form>
-          )}
+              </div>
+              <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+                {fee > 0 ? `Entry Fee: NPR ${fee}` : "Free Entry"}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
+              <span>
+                {form.registration_count ?? 0}
+                {form.max_registrations !== null ? ` / ${form.max_registrations}` : ""} registered
+              </span>
+              {form.end_date && <span>Closes {new Date(form.end_date).toLocaleString()}</span>}
+            </div>
+
+            {error && (
+              <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {!open ? (
+              <div className="rounded-xl border border-white/10 bg-[#121826] p-5 text-center">
+                <h2 className="font-semibold">Registration Closed</h2>
+                <p className="mt-1 text-sm text-slate-400">This form is not accepting new entries right now.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {mustSignIn ? (
+                  <div className="rounded-xl border border-blue-500/25 bg-blue-500/5 p-4 text-center">
+                    <p className="text-sm text-slate-300">Sign in to upload attachments and submit your verified entry.</p>
+                    <Button asChild className="mt-3">
+                      <Link to="/auth">Sign in to register</Link>
+                    </Button>
+                  </div>
+                ) : !user ? (
+                  <div>
+                    <label htmlFor="guest-email" className="mb-1.5 block text-xs font-semibold text-slate-300">
+                      Your Email *
+                    </label>
+                    <input
+                      id="guest-email"
+                      type="email"
+                      required
+                      value={guestEmail}
+                      onChange={(event) => setGuestEmail(event.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-xl border border-white/10 bg-[#121826] px-4 py-2.5 text-sm text-white"
+                    />
+                  </div>
+                ) : null}
+
+                <FormFields
+                  fields={form.fields.map((field) => {
+                    if (!isPaymentSsField(field)) return field;
+                    if (payMode === "pay_later") return { ...field, visible: false, required: false };
+                    return { ...field, visible: true };
+                  })}
+                  answers={answers}
+                  onChange={setAnswers}
+                  formId={form.id}
+                  preview={mustSignIn}
+                />
+
+                {paymentSection}
+
+                <Button
+                  type="submit"
+                  disabled={submitting || mustSignIn}
+                  className="mt-2 w-full btn-primary-high-contrast py-3 text-sm font-bold"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Submitting…
+                    </>
+                  ) : (
+                    form.settings.submit_text
+                  )}
+                </Button>
+              </form>
+            )}
+          </div>
         </div>
-      </div>
+      </ErrorBoundary>
 
       {qrFullscreen && form.payment_qr_url && (
         <div

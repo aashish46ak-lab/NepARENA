@@ -119,7 +119,7 @@ export function OverviewTab({ tournament, data, goTab }: Props) {
           Quick actions
         </h3>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" className="bg-gradient-brand text-primary-foreground" onClick={() => goTab("fixtures")}>
+          <Button size="sm" className="btn-primary-high-contrast" onClick={() => goTab("fixtures")}>
             <Shuffle className="h-4 w-4 mr-1.5" /> Fixtures
           </Button>
           <Button size="sm" variant="secondary" onClick={() => goTab("invitations")}>

@@ -18,6 +18,7 @@ import { ImageUpload } from "@/components/ImageUpload";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { handleError } from "@/lib/security";
 
 type Props = {
   open: boolean;
@@ -159,7 +160,7 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
       if (error.message.toLowerCase().includes("unique")) {
         return toast.error("Username is already taken");
       }
-      return toast.error(error.message);
+      return toast.error(handleError(error, "EditProfileModal.save"));
     }
     toast.success("Profile updated");
     await refreshProfile();

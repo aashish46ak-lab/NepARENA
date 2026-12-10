@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { handleError } from "@/lib/security";
 
 export interface SubmitResultCardProps {
   matchId: string;
@@ -73,7 +74,7 @@ export function SubmitResultCard({
       setProofUrl(url);
       toast.success("Screenshot uploaded");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload failed");
+      toast.error(handleError(e, "SubmitResultCard.onFile"));
     } finally {
       setUploading(false);
     }
@@ -119,7 +120,7 @@ export function SubmitResultCard({
       setOpen(false);
       onDone();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Submit failed");
+      toast.error(handleError(e, "SubmitResultCard.submit"));
     } finally {
       setBusy(false);
     }
@@ -238,7 +239,7 @@ export function SubmitResultCard({
             onChange={(e) => setNote(e.target.value)}
           />
           <Button
-            className="w-full bg-gradient-brand text-primary-foreground"
+            className="w-full btn-primary-high-contrast"
             disabled={busy || status === "pending"}
             onClick={() => void submit()}
           >

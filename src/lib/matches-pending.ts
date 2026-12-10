@@ -126,8 +126,25 @@ export async function loadPendingMatches(
   ];
   const { data: allParts } = await supabase
     .from("tournament_participants")
-    .select("id, player_name, club, photo_url")
+    .select("id, player_name, club, photo_url, user_id")
     .in("id", allPartIds);
+
+  // Fetch profile avatars for participants that have user_id
+  const userIds = [
+    ...new Set(
+      (allParts ?? []).map((p) => p.user_id).filter(Boolean) as string[],
+    ),
+  ];
+  let profileAvatarMap = new Map<string, string>();
+  if (userIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, avatar_url")
+      .in("id", userIds);
+    for (const prof of (profiles ?? []) as { id: string; avatar_url: string | null }[]) {
+      if (prof.avatar_url) profileAvatarMap.set(prof.id, prof.avatar_url);
+    }
+  }
 
   const labelMap = new Map<string, string>();
   const photoMap = new Map<string, string | null>();
@@ -136,9 +153,11 @@ export async function loadPendingMatches(
     player_name: string;
     club: string | null;
     photo_url: string | null;
+    user_id: string | null;
   }[]) {
     labelMap.set(p.id, p.club?.trim() || p.player_name);
-    photoMap.set(p.id, p.photo_url);
+    // Priority: manual photo_url > profile avatar_url
+    photoMap.set(p.id, p.photo_url ?? (p.user_id ? profileAvatarMap.get(p.user_id) ?? null : null));
   }
 
   return list.map((m) => ({

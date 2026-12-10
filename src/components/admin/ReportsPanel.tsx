@@ -279,7 +279,7 @@ export function ReportsPanel() {
                 <Button variant="outline" onClick={() => { update(viewing.id, { status: "dismissed" }); setViewing(null); }}>
                   Dismiss
                 </Button>
-                <Button className="bg-gradient-brand" onClick={() => { update(viewing.id, { status: "resolved" }); setViewing(null); }}>
+                <Button className="btn-primary-high-contrast" onClick={() => { update(viewing.id, { status: "resolved" }); setViewing(null); }}>
                   Mark resolved
                 </Button>
               </div>

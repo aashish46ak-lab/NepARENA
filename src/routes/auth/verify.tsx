@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Loader2, MailCheck } from "lucide-react";
+import { handleError } from "@/lib/security";
 
 export const Route = createFileRoute("/auth/verify")({
   ssr: false,
@@ -260,7 +261,7 @@ function VerifyPage() {
       }));
     }
     setResending(false);
-    if (error) toast.error(error.message);
+    if (error) toast.error(handleError(error, "auth.verify.resend"));
     else toast.success("A new code is on its way.");
   };
 

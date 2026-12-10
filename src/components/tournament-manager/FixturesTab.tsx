@@ -38,6 +38,7 @@ import {
   type TournamentData,
 } from "./shared";
 import { cn } from "@/lib/utils";
+import { handleError } from "@/lib/security";
 
 interface Props {
   tournament: Tournament;
@@ -136,7 +137,7 @@ export function FixturesTab({ tournament, data }: Props) {
       toast.success(on ? "Knockout started — bracket is now public" : "Knockout hidden from public");
       data.reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed");
+      toast.error(handleError(e, "FixturesTab.setKnockoutStarted"));
     } finally {
       setBusy(false);
     }
@@ -298,7 +299,7 @@ export function FixturesTab({ tournament, data }: Props) {
       setSelected(null);
       data.reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Generate failed");
+      toast.error(handleError(e, "FixturesTab.generate"));
     } finally {
       setBusy(false);
     }
@@ -306,7 +307,7 @@ export function FixturesTab({ tournament, data }: Props) {
 
   const removeMatch = async (m: Match) => {
     const { error } = await supabase.from("matches").delete().eq("id", m.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "FixturesTab.removeMatch"));
     data.reload();
   };
 
@@ -323,7 +324,7 @@ export function FixturesTab({ tournament, data }: Props) {
       played: false,
       status: "scheduled",
     });
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(handleError(error, "FixturesTab.addMatch"));
     data.reload();
   };
 
@@ -348,7 +349,7 @@ export function FixturesTab({ tournament, data }: Props) {
       );
       data.reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Publish failed");
+      toast.error(handleError(e, "FixturesTab.onPublishToggle"));
     } finally {
       setToggling(false);
     }
@@ -430,7 +431,7 @@ export function FixturesTab({ tournament, data }: Props) {
       });
       data.reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(handleError(e, "FixturesTab.saveMatchday"));
     } finally {
       setSavingMd(false);
     }
@@ -467,7 +468,7 @@ export function FixturesTab({ tournament, data }: Props) {
       });
       data.reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(handleError(e, "FixturesTab.saveOneMatch"));
     } finally {
       setSavingOne(null);
     }
@@ -500,7 +501,7 @@ export function FixturesTab({ tournament, data }: Props) {
       a.click();
       toast.success("Fixture PNG downloaded");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Download failed");
+      toast.error(handleError(e, "FixturesTab.downloadMatchdayPng"));
     } finally {
       setDlBusy(false);
     }
@@ -586,7 +587,7 @@ export function FixturesTab({ tournament, data }: Props) {
           </div>
           <Button
             size="sm"
-            className="h-7 gap-1 bg-gradient-brand px-3 text-xs font-medium text-primary-foreground"
+            className="h-7 gap-1 btn-primary-high-contrast px-3 text-xs font-medium"
             disabled={disabled || savingOne === m.id || savingMd}
             onClick={() => void saveOneMatch(m)}
           >
@@ -608,7 +609,7 @@ export function FixturesTab({ tournament, data }: Props) {
         <Button
           onClick={generate}
           disabled={busy}
-          className="bg-gradient-brand text-primary-foreground"
+          className="btn-primary-high-contrast"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -621,7 +622,7 @@ export function FixturesTab({ tournament, data }: Props) {
           <Button
             type="button"
             variant={knockoutStarted ? "outline" : "default"}
-            className={!knockoutStarted ? "bg-gradient-brand text-primary-foreground" : ""}
+            className={!knockoutStarted ? "btn-primary-high-contrast" : ""}
             disabled={busy || data.matches.length === 0}
             onClick={() => setSetupKoOpen(true)}
           >
@@ -649,7 +650,7 @@ export function FixturesTab({ tournament, data }: Props) {
             setBusy(true);
             void advanceKnockoutWinners(tournament, data)
               .catch((e) =>
-                toast.error(e instanceof Error ? e.message : "Advance failed"),
+                toast.error(handleError(e, "FixturesTab.advanceKnockoutWinners")),
               )
               .finally(() => setBusy(false));
           }}
@@ -739,7 +740,7 @@ export function FixturesTab({ tournament, data }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     size="sm"
-                    className="h-8 gap-1 bg-gradient-brand px-3 text-xs font-semibold text-primary-foreground"
+                    className="h-8 gap-1 btn-primary-high-contrast px-3 text-xs font-semibold"
                     disabled={savingMd || activeMatches.length === 0}
                     onClick={() => void saveMatchday()}
                   >

@@ -324,7 +324,7 @@ function EditDialog({
           </Button>
           <Button
             disabled={saving}
-            className="bg-gradient-brand"
+            className="btn-primary-high-contrast"
             onClick={async () => {
               setSaving(true);
               await onSave(values);

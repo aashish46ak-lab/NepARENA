@@ -22,7 +22,7 @@ export function RowEditor<T extends object>({ title, initial, onSave, onDelete, 
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (v) setValues(initial); }}>
       <DialogTrigger asChild>
         {triggerVariant === "create" ? (
-          <Button size="sm" className="bg-gradient-brand text-primary-foreground"><Plus className="h-4 w-4 mr-1" /> {triggerLabel ?? "New"}</Button>
+          <Button size="sm" className="btn-primary-high-contrast"><Plus className="h-4 w-4 mr-1" /> {triggerLabel ?? "New"}</Button>
         ) : (
           <Button size="sm" variant="outline" className="border-brand/30"><Pencil className="h-4 w-4" /></Button>
         )}
@@ -40,7 +40,7 @@ export function RowEditor<T extends object>({ title, initial, onSave, onDelete, 
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button className="bg-gradient-brand text-primary-foreground" disabled={saving}
+            <Button className="btn-primary-high-contrast" disabled={saving}
               onClick={async () => { setSaving(true); try { await onSave(values); setOpen(false); } finally { setSaving(false); } }}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}
             </Button>
