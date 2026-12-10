@@ -36,7 +36,6 @@ CREATE TABLE IF NOT EXISTS public.form_submissions (
 GRANT SELECT ON public.forms TO anon, authenticated;
 GRANT ALL ON public.forms TO service_role;
 ALTER TABLE public.forms ENABLE ROW LEVEL SECURITY;
-
 GRANT SELECT, DELETE ON public.form_submissions TO authenticated;
 GRANT UPDATE (status) ON public.form_submissions TO authenticated;
 GRANT ALL ON public.form_submissions TO service_role;
@@ -52,9 +51,15 @@ $$;
 REVOKE ALL ON FUNCTION public.can_manage_registration_forms(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_manage_registration_forms(uuid) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.can_manage_form(p_form uuid)
+-- Keep the existing RPC parameter name stable. PostgreSQL rejects CREATE OR
+-- REPLACE when an input argument is renamed, even when the SQL type is unchanged.
+CREATE OR REPLACE FUNCTION public.can_manage_form(p_form_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT public.can_manage_registration_forms(organizer_id) FROM public.forms WHERE id = p_form;
+  SELECT EXISTS (
+    SELECT 1 FROM public.forms f
+    WHERE f.id = p_form_id
+      AND public.can_manage_registration_forms(f.organizer_id)
+  );
 $$;
 REVOKE ALL ON FUNCTION public.can_manage_form(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_manage_form(uuid) TO authenticated, service_role;
@@ -65,13 +70,9 @@ ALTER TABLE public.form_submissions
   ADD COLUMN IF NOT EXISTS is_manual boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS manual_avatar_url text,
   ADD COLUMN IF NOT EXISTS updated_at timestamptz;
-
 GRANT UPDATE (status, payment_status) ON public.form_submissions TO authenticated;
 
--- One submission per signed-in account per form (DB level).
--- Created only when existing data has no duplicates; otherwise a notice lists the fix.
-DO $$
-BEGIN
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'form_submissions_one_per_user') THEN
     IF EXISTS (
       SELECT 1 FROM public.form_submissions WHERE user_id IS NOT NULL
@@ -84,10 +85,8 @@ BEGIN
   END IF;
 END $$;
 
--- Platform admin check callable by the server with the caller's own JWT.
 GRANT EXECUTE ON FUNCTION public.is_platform_super_admin() TO anon, authenticated;
 
--- Field classification used for the public list (private data never leaves the DB).
 CREATE OR REPLACE FUNCTION public.form_field_role(p_field jsonb) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = public AS $$
   SELECT CASE
@@ -101,62 +100,106 @@ LANGUAGE sql IMMUTABLE SET search_path = public AS $$
   END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.get_public_form_participants(p_form_id uuid)
-RETURNS TABLE (
-  sn bigint, avatar_url text, player_name text, ingame_name text, game_id text,
-  details jsonb, payment_status text
-)
+CREATE OR REPLACE FUNCTION public.list_public_form_participants(p_form_id uuid)
+RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE frm public.forms;
+DECLARE
+  frm public.forms%ROWTYPE;
+  result jsonb := '[]'::jsonb;
+  rec record;
+  field_elem jsonb;
+  field_role text;
+  label text;
+  answer text;
+  avatar text;
+  profile_name text;
+  player_name text;
+  in_game text;
+  game_id text;
+  details jsonb;
+  pay text;
 BEGIN
   SELECT * INTO frm FROM public.forms WHERE id = p_form_id AND status IN ('active','closed');
-  IF NOT FOUND THEN RETURN; END IF;
-  RETURN QUERY
-  WITH fields AS (
-    SELECT f.value AS field, public.form_field_role(f.value) AS role
-    FROM jsonb_array_elements(frm.fields) f
-    WHERE coalesce((f.value->>'visible')::boolean, true)
-  ), subs AS (
-    SELECT s.*, row_number() OVER (ORDER BY s.submitted_at, s.id) AS rn
+  IF NOT FOUND THEN RAISE EXCEPTION 'Form not found or not public'; END IF;
+
+  FOR rec IN
+    SELECT s.id, s.user_id, s.submission_data, s.payment_status, s.submitted_at
     FROM public.form_submissions s
-    WHERE s.form_id = p_form_id AND s.status <> 'rejected'
-  )
-  SELECT
-    subs.rn,
-    coalesce(subs.manual_avatar_url, pm.avatar_url),
-    coalesce(
-      (SELECT subs.submission_data->>(fl.field->>'id') FROM fields fl WHERE fl.role = 'name' AND coalesce(subs.submission_data->>(fl.field->>'id'),'') <> '' LIMIT 1),
-      pm.full_name, pm.username, 'Player'),
-    (SELECT subs.submission_data->>(fl.field->>'id') FROM fields fl WHERE fl.role = 'ingame' AND coalesce(subs.submission_data->>(fl.field->>'id'),'') <> '' LIMIT 1),
-    (SELECT subs.submission_data->>(fl.field->>'id') FROM fields fl WHERE fl.role = 'game_id' AND coalesce(subs.submission_data->>(fl.field->>'id'),'') <> '' LIMIT 1),
-    coalesce((
-      SELECT jsonb_object_agg(fl.field->>'label', subs.submission_data->(fl.field->>'id'))
-      FROM fields fl WHERE fl.role = 'public' AND subs.submission_data ? (fl.field->>'id')
-    ), '{}'::jsonb),
-    CASE WHEN subs.payment_status = 'paid' THEN 'paid' ELSE 'pending' END
-  FROM subs
-  LEFT JOIN public.profiles pm ON pm.id = subs.user_id
-  ORDER BY subs.rn;
+    WHERE s.form_id = p_form_id AND coalesce(s.status, 'pending') <> 'rejected'
+    ORDER BY s.submitted_at, s.id
+  LOOP
+    avatar := NULL;
+    profile_name := NULL;
+    player_name := NULL;
+    in_game := NULL;
+    game_id := NULL;
+    details := '{}'::jsonb;
+
+    IF rec.user_id IS NOT NULL THEN
+      SELECT p.avatar_url, coalesce(nullif(p.full_name, ''), nullif(p.username, ''))
+      INTO avatar, profile_name
+      FROM public.profiles p WHERE p.id = rec.user_id;
+    END IF;
+
+    FOR field_elem IN SELECT value FROM jsonb_array_elements(coalesce(frm.fields, '[]'::jsonb))
+    LOOP
+      IF NOT coalesce((field_elem->>'visible')::boolean, true) THEN CONTINUE; END IF;
+      field_role := public.form_field_role(field_elem);
+      IF field_role = 'private' THEN CONTINUE; END IF;
+      label := coalesce(field_elem->>'label', 'Detail');
+      answer := rec.submission_data ->> (field_elem->>'id');
+      IF answer IS NULL OR btrim(answer) = '' OR answer = 'null' THEN CONTINUE; END IF;
+
+      IF field_role = 'name' AND player_name IS NULL THEN
+        player_name := left(answer, 80);
+      ELSIF field_role = 'ingame' AND in_game IS NULL THEN
+        in_game := left(answer, 80);
+      ELSIF field_role = 'game_id' AND game_id IS NULL THEN
+        game_id := left(answer, 80);
+      ELSIF char_length(answer) <= 80 THEN
+        details := details || jsonb_build_object(label, left(answer, 80));
+      END IF;
+    END LOOP;
+
+    pay := CASE WHEN rec.payment_status = 'paid' THEN 'Paid' ELSE 'Unpaid' END;
+    result := result || jsonb_build_array(jsonb_build_object(
+      'id', rec.id,
+      'player_name', coalesce(player_name, profile_name, 'Player'),
+      'in_game_name', coalesce(in_game, '—'),
+      'game_id', coalesce(game_id, '—'),
+      'avatar_url', avatar,
+      'other', details,
+      'payment_status', pay,
+      'submitted_at', rec.submitted_at
+    ));
+  END LOOP;
+
+  RETURN jsonb_build_object('form', jsonb_build_object(
+    'id', frm.id, 'title', frm.title, 'event_name', frm.event_name,
+    'description', frm.description, 'cover_image', frm.cover_image,
+    'registration_fee', coalesce(frm.registration_fee, 0),
+    'registration_count', frm.registration_count, 'organizer_id', frm.organizer_id
+  ), 'participants', result);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.get_public_form_participants(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_public_form_participants(uuid) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.list_public_form_participants(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.list_public_form_participants(uuid) TO anon, authenticated, service_role;
 
--- Has the signed-in account already submitted this form?
 CREATE OR REPLACE FUNCTION public.my_form_submission_exists(p_form_id uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
-    SELECT 1 FROM public.form_submissions WHERE form_id = p_form_id AND user_id = auth.uid());
+    SELECT 1 FROM public.form_submissions WHERE form_id = p_form_id AND user_id = auth.uid()
+  );
 $$;
-REVOKE ALL ON FUNCTION public.my_form_submission_exists(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.my_form_submission_exists(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.my_form_submission_exists(uuid) TO authenticated;
 
--- Organizer: add a player manually (no user account attached).
 CREATE OR REPLACE FUNCTION public.add_manual_form_submission(
-  p_form_id uuid, p_email text, p_answers jsonb, p_payment_status text DEFAULT 'pending', p_avatar_url text DEFAULT NULL
+  p_form_id uuid, p_email text, p_answers jsonb,
+  p_payment_status text DEFAULT 'pending', p_avatar_url text DEFAULT NULL
 ) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE new_id uuid; em text := lower(trim(coalesce(p_email,'')));
+DECLARE new_id uuid; em text := lower(trim(coalesce(p_email, '')));
 BEGIN
   IF NOT public.can_manage_form(p_form_id) THEN RAISE EXCEPTION 'Not allowed'; END IF;
   PERFORM 1 FROM public.forms WHERE id = p_form_id FOR UPDATE;
@@ -165,17 +208,16 @@ BEGIN
   IF jsonb_typeof(p_answers) IS DISTINCT FROM 'object' OR octet_length(p_answers::text) > 600000 THEN RAISE EXCEPTION 'Invalid answers'; END IF;
   IF p_payment_status NOT IN ('pending','paid') THEN RAISE EXCEPTION 'Invalid payment status'; END IF;
   IF p_avatar_url IS NOT NULL AND p_avatar_url !~ '^https://' THEN RAISE EXCEPTION 'Invalid picture'; END IF;
-  INSERT INTO public.form_submissions (form_id, user_id, user_email, submission_data, status, payment_status, is_manual, manual_avatar_url)
-  VALUES (p_form_id, NULL, em, p_answers, 'approved', p_payment_status, true, p_avatar_url)
+  INSERT INTO public.form_submissions (form_id,user_id,user_email,submission_data,status,payment_status,is_manual,manual_avatar_url)
+  VALUES (p_form_id,NULL,em,p_answers,'approved',p_payment_status,true,p_avatar_url)
   RETURNING id INTO new_id;
   UPDATE public.forms SET registration_count = registration_count + 1 WHERE id = p_form_id;
   RETURN new_id;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.add_manual_form_submission(uuid, text, jsonb, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.add_manual_form_submission(uuid, text, jsonb, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.add_manual_form_submission(uuid,text,jsonb,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.add_manual_form_submission(uuid,text,jsonb,text,text) TO authenticated;
 
--- Organizer: edit submitted answers.
 CREATE OR REPLACE FUNCTION public.update_form_submission_answers(p_id uuid, p_answers jsonb) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE fid uuid;
@@ -186,7 +228,7 @@ BEGIN
   UPDATE public.form_submissions SET submission_data = p_answers, updated_at = now() WHERE id = p_id;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.update_form_submission_answers(uuid, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.update_form_submission_answers(uuid, jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.update_form_submission_answers(uuid,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.update_form_submission_answers(uuid,jsonb) TO authenticated;
 
 COMMIT;
