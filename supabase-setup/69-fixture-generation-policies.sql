@@ -89,45 +89,9 @@ CREATE POLICY "matches_staff_delete"
     OR public.is_platform_super_admin()
   );
 
--- ── tournament_standings (recomputeStandings writes on result save) ───────
-ALTER TABLE public.tournament_standings ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "standings_select_public" ON public.tournament_standings;
-CREATE POLICY "standings_select_public"
-  ON public.tournament_standings FOR SELECT
-  TO anon, authenticated
-  USING (true);
-
-DROP POLICY IF EXISTS "standings_staff_insert" ON public.tournament_standings;
-CREATE POLICY "standings_staff_insert"
-  ON public.tournament_standings FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    public.is_organizer_staff(public.tournament_organizer_id(tournament_id))
-    OR public.is_platform_super_admin()
-  );
-
-DROP POLICY IF EXISTS "standings_staff_update" ON public.tournament_standings;
-CREATE POLICY "standings_staff_update"
-  ON public.tournament_standings FOR UPDATE
-  TO authenticated
-  USING (
-    public.is_organizer_staff(public.tournament_organizer_id(tournament_id))
-    OR public.is_platform_super_admin()
-  )
-  WITH CHECK (
-    public.is_organizer_staff(public.tournament_organizer_id(tournament_id))
-    OR public.is_platform_super_admin()
-  );
-
-DROP POLICY IF EXISTS "standings_staff_delete" ON public.tournament_standings;
-CREATE POLICY "standings_staff_delete"
-  ON public.tournament_standings FOR DELETE
-  TO authenticated
-  USING (
-    public.is_organizer_staff(public.tournament_organizer_id(tournament_id))
-    OR public.is_platform_super_admin()
-  );
+-- NOTE: public.tournament_standings is a VIEW (migrations 06/48/49), not a
+-- table — RLS cannot be enabled on views (42809) and standings are computed
+-- by the app from participants+matches, never written. No policies needed.
 
 COMMIT;
 
