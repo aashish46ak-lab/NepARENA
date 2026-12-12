@@ -92,25 +92,25 @@ export function GameRegisterForm({
 
   if (!user) {
     return (
-      <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-neutral-400">
+      <p className="rounded-xl border border-border bg-muted p-4 text-sm text-muted-foreground">
         Sign in to register for this {game.shortName} tournament.
       </p>
     );
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="space-y-3 rounded-xl border border-border bg-muted p-4">
       <div>
-        <h3 className="text-sm font-semibold text-white">
+        <h3 className="text-sm font-semibold text-foreground">
           Register · {game.shortName}
         </h3>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted-foreground">
           Mode: {mode} · {game.terminology.participant} entry
         </p>
       </div>
       {fields.map((f: RegistrationField) => (
         <div key={f.key} className="space-y-1">
-          <label className="text-[11px] font-medium text-neutral-400">
+          <label className="text-[11px] font-medium text-muted-foreground">
             {f.label}
             {f.required ? " *" : ""}
           </label>
@@ -123,7 +123,7 @@ export function GameRegisterForm({
             />
           ) : f.type === "select" && f.options ? (
             <select
-              className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-sm"
               value={values[f.key] ?? ""}
               onChange={(e) => set(f.key, e.target.value)}
             >
@@ -143,7 +143,7 @@ export function GameRegisterForm({
             />
           )}
           {f.help && (
-            <p className="text-[10px] text-neutral-600">{f.help}</p>
+            <p className="text-[10px] text-muted-foreground">{f.help}</p>
           )}
         </div>
       ))}

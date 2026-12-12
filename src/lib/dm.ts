@@ -7,6 +7,7 @@ export type DmThread = {
   peer_avatar: string | null;
   last_body: string | null;
   last_at: string | null;
+  last_sender_id?: string | null;
   unread: number;
   status: "active" | "request" | "declined" | "blocked";
   initiated_by: string | null;
@@ -152,11 +153,11 @@ export async function listDmThreads(userId: string): Promise<DmThread[]> {
     .in("conversation_id", convIds)
     .order("created_at", { ascending: false })
     .limit(400);
-  const lastByConv = new Map<string, { body: string | null; at: string }>();
+  const lastByConv = new Map<string, { body: string | null; at: string; senderId: string | null }>();
   const unreadByConv = new Map<string, number>();
   for (const m of msgs ?? []) {
     const cid = m.conversation_id as string;
-    if (!lastByConv.has(cid)) lastByConv.set(cid, { body: (m.body as string) ?? null, at: m.created_at as string });
+    if (!lastByConv.has(cid)) lastByConv.set(cid, { body: (m.body as string) ?? null, at: m.created_at as string, senderId: (m.sender_id as string) ?? null });
     const lastRead = readMap.get(cid);
     if (m.sender_id !== userId && (!lastRead || new Date(m.created_at as string) > new Date(lastRead))) {
       unreadByConv.set(cid, (unreadByConv.get(cid) ?? 0) + 1);
@@ -182,6 +183,7 @@ export async function listDmThreads(userId: string): Promise<DmThread[]> {
       peer_avatar: isGroup ? null : (prof?.avatar_url ?? null),
       last_body: last?.body ?? null,
       last_at: last?.at ?? null,
+      last_sender_id: last?.senderId ?? null,
       unread: unreadByConv.get(cid) ?? 0,
       status: st?.status ?? "active",
       initiated_by: st?.initiated_by ?? null,
@@ -294,7 +296,7 @@ export async function getMyNote(userId: string): Promise<UserNote | null> {
 }
 
 export async function setMyNote(userId: string, body: string): Promise<{ error?: string }> {
-  const trimmed = body.trim().slice(0, 20);
+  const trimmed = body.trim().slice(0, 60);
   if (!trimmed) return { error: "Note is empty" };
   const { error } = await supabase.from("user_notes").upsert({
     user_id: userId,
@@ -355,11 +357,36 @@ export async function editDmMessage(messageId: string, body: string): Promise<{ 
 
 export async function createGroupChat(title: string, memberIds: string[]): Promise<{ id?: string; error?: string }> {
   const { data, error } = await supabase.rpc("create_dm_group", { p_title: title, p_member_ids: memberIds });
-  if (error) return { error: error.message };
-  return { id: data as string };
+  if (!error && data) return { id: data as string };
+
+  // Fallback for pre-migration databases (RPC missing): create the
+  // conversation + members directly, same shape getOrCreateDm uses.
+  const { data: auth } = await supabase.auth.getUser();
+  const me = auth.user?.id;
+  if (!me) return { error: error?.message ?? "Sign in required" };
+  const cleanMembers = [...new Set(memberIds.filter((id) => id && id !== me))];
+  if (!cleanMembers.length) return { error: "Select at least one other person" };
+  const { data: conv, error: cErr } = await supabase
+    .from("dm_conversations")
+    .insert({ status: "active", initiated_by: me, is_group: true, title: title.trim() || "Group" })
+    .select("id")
+    .single();
+  if (cErr || !conv) {
+    return { error: cErr?.message ?? error?.message ?? "Could not create group chat" };
+  }
+  const cid = (conv as { id: string }).id;
+  const { error: mErr } = await supabase.from("dm_members").insert([
+    { conversation_id: cid, user_id: me, last_read_at: new Date().toISOString() },
+    ...cleanMembers.map((id) => ({ conversation_id: cid, user_id: id, last_read_at: null })),
+  ]);
+  if (mErr) {
+    await supabase.from("dm_conversations").delete().eq("id", cid);
+    return { error: mErr.message };
+  }
+  return { id: cid };
 }
 
-export type GroupMember = { user_id: string; name: string; avatar: string | null; is_creator?: boolean };
+export type GroupMember = { user_id: string; name: string; avatar: string | null; is_creator?: boolean; last_read_at?: string | null };
 
 export async function listGroupMembers(conversationId: string): Promise<GroupMember[]> {
   const { data: rows } = await supabase.from("dm_members").select("user_id, last_read_at").eq("conversation_id", conversationId);
@@ -369,9 +396,10 @@ export async function listGroupMembers(conversationId: string): Promise<GroupMem
   const ids = rows.map((r) => r.user_id as string);
   const { data: profs } = await supabase.from("profiles").select("id, full_name, username, avatar_url").in("id", ids);
   const map = new Map(((profs ?? []) as any[]).map((p) => [p.id as string, p]));
+  const readMap = new Map(((rows ?? []) as { user_id: string; last_read_at?: string | null }[]).map((r) => [r.user_id, r.last_read_at ?? null]));
   return ids.map((uid) => {
     const p = map.get(uid);
-    return { user_id: uid, name: p?.full_name?.trim() || p?.username?.trim() || "Player", avatar: p?.avatar_url ?? null, is_creator: creatorId === uid };
+    return { user_id: uid, name: p?.full_name?.trim() || p?.username?.trim() || "Player", avatar: p?.avatar_url ?? null, is_creator: creatorId === uid, last_read_at: readMap.get(uid) ?? null };
   });
 }
 

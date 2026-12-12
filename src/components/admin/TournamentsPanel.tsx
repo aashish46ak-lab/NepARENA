@@ -4,7 +4,15 @@ import { AdminSection, EmptyState } from "./AdminUI";
 import { useCrud } from "./crud";
 import { RowEditor, Field } from "./RowEditor";
 import { archiveTournamentToHistory } from "@/components/tournament-manager/shared";
-import { BRACKET_TYPES } from "@/lib/brackets";
+import {
+  FORMAT_KIND_LABELS,
+  formatConfigForGame,
+  getGame,
+  kindForBracketType,
+  listGames,
+  type TournamentFormatKind,
+} from "@/lib/games";
+import { cn } from "@/lib/utils";
 import type { Tournament } from "@/lib/supabase";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +44,8 @@ const empty: Partial<Tournament> = {
   status: "upcoming",
   registration_open: false,
   prize_pool: "",
+  game: "efootball",
+  format_config: formatConfigForGame("efootball", "round_robin").config as unknown as Record<string, unknown>,
   bracket_type: "round_robin",
   max_players: null,
   registration_fee: 0,
@@ -44,12 +54,38 @@ const empty: Partial<Tournament> = {
   ends_at: null,
 };
 
-export function TournamentsPanel() {
+export function TournamentsPanel({
+  organizerId,
+  gameId,
+}: {
+  organizerId?: string | null;
+  gameId?: string | null;
+}) {
   const navigate = useNavigate();
   const { rows, loading, create, update, remove } = useCrud<Tournament>(
     "tournaments",
-    { invalidate: ["tournaments", "tournament_history", "hall_of_fame"] },
+    {
+      invalidate: ["tournaments", "tournament_history", "hall_of_fame"],
+      eq: organizerId ? { organizer_id: organizerId } : undefined,
+    },
   );
+
+  // Game switcher (dashboard top): list filters to the active game and
+  // new tournaments default to that game's format preset.
+  const visibleRows = gameId
+    ? rows.filter((t) => getGame(t.game).id === gameId)
+    : rows;
+  const createInitial: Tournament = gameId
+    ? {
+        ...(empty as Tournament),
+        game: gameId,
+        bracket_type: formatConfigForGame(gameId, getGame(gameId).defaultFormat).bracket_type,
+        format_config: formatConfigForGame(
+          gameId,
+          getGame(gameId).defaultFormat,
+        ).config as unknown as Record<string, unknown>,
+      }
+    : (empty as Tournament);
 
   const [editing, setEditing] = useState<Tournament | null>(null);
   const [banner, setBanner] = useState<Tournament | null>(null);
@@ -120,7 +156,7 @@ export function TournamentsPanel() {
           triggerVariant="create"
           triggerLabel="Create Tournament"
           title="Create Tournament"
-          initial={empty as Tournament}
+          initial={createInitial}
           onSave={(v) =>
             create({ ...v, slug: v.slug || slugify(v.name) })
           }
@@ -135,11 +171,17 @@ export function TournamentsPanel() {
         <div className="flex items-center gap-2 text-muted-foreground p-4">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading tournaments...
         </div>
-      ) : rows.length === 0 ? (
-        <EmptyState message="No tournaments created yet." />
+      ) : visibleRows.length === 0 ? (
+        <EmptyState
+          message={
+            gameId
+              ? `No ${getGame(gameId).name} tournaments yet — create one and it will be set up with the ${getGame(gameId).name} format.`
+              : "No tournaments created yet."
+          }
+        />
       ) : (
         <div className="space-y-3">
-          {rows.map((t) => (
+          {visibleRows.map((t) => (
             <div
               key={t.id}
               className="rounded-xl border border-border/60 p-3 sm:p-4 bg-card/50 hover:bg-card/80 transition-colors"
@@ -182,7 +224,7 @@ export function TournamentsPanel() {
                             : t.status.replace(/_/g, " ")}
                         </Badge>
                         {t.registration_open && (
-                          <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 shrink-0">
+                          <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/30 shrink-0">
                             Reg open
                           </Badge>
                         )}
@@ -341,6 +383,14 @@ function EditDialog({
   );
 }
 
+const MODE_LABELS: Record<string, string> = {
+  solo: "Solo",
+  duo: "Duo",
+  squad: "Squad (4)",
+  team_5v5: "Team 5v5",
+  "1v1": "1v1 (Individual)",
+};
+
 function TournamentFields({
   values,
   set,
@@ -348,8 +398,107 @@ function TournamentFields({
   values: Tournament;
   set: (v: Partial<Tournament>) => void;
 }) {
+  const game = getGame(values.game);
+  const kind = kindForBracketType(values.bracket_type);
+  const currentMode =
+    (values.format_config as { gameMode?: string } | null)?.gameMode ?? game.defaultMode;
+
+  const applyGame = (gameId: string) => {
+    const g = getGame(gameId);
+    const fc = formatConfigForGame(g.id, g.defaultFormat);
+    set({
+      game: g.id,
+      bracket_type: fc.bracket_type,
+      format_config: fc.config as unknown as Record<string, unknown>,
+    });
+  };
+
+  const applyFormat = (k: TournamentFormatKind) => {
+    const fc = formatConfigForGame(game.id, k);
+    fc.config.gameMode = currentMode;
+    set({
+      bracket_type: fc.bracket_type,
+      format_config: fc.config as unknown as Record<string, unknown>,
+    });
+  };
+
   return (
     <div className="space-y-4">
+      <div>
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          1 · Select Game
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" role="radiogroup" aria-label="Game">
+          {listGames().map((g) => {
+            const selected = g.id === game.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => applyGame(g.id)}
+                className={cn(
+                  "flex min-h-[92px] flex-col items-start gap-1 rounded-2xl border p-3 text-left transition",
+                  selected
+                    ? "border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/50"
+                    : "border-border bg-muted/40 hover:border-sky-400/40 hover:bg-muted",
+                )}
+              >
+                <span className="text-2xl leading-none" aria-hidden>{g.theme.iconHint}</span>
+                <span className="text-sm font-semibold text-foreground">{g.name}</span>
+                <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{g.description}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="2 · Format">
+          <Select value={kind} onValueChange={(v) => applyFormat(v as TournamentFormatKind)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {game.formats.map((k) => (
+                <SelectItem key={k} value={k}>
+                  {FORMAT_KIND_LABELS[k]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Participant Mode">
+          <Select
+            value={currentMode}
+            onValueChange={(v) =>
+              set({
+                format_config: {
+                  ...((values.format_config as Record<string, unknown> | null) ?? {}),
+                  gameMode: v,
+                },
+              })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {game.participantModes.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {MODE_LABELS[m] ?? m}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </div>
+      <p className="-mt-2 text-[11px] leading-relaxed text-muted-foreground">
+        Public registration for {game.name} will ask for: {game.registrationFields.map((f) => f.label).join(", ")}.
+      </p>
+
+      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">3 · Tournament Details</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Tournament Name">
           <Input
@@ -420,24 +569,7 @@ function TournamentFields({
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Format">
-          <Select
-            value={values.bracket_type ?? "round_robin"}
-            onValueChange={(v) => set({ bracket_type: v })}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {BRACKET_TYPES.map((b) => (
-                <SelectItem key={b.value} value={b.value}>
-                  {b.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Max Players">
           <Input
             type="number"
@@ -461,6 +593,7 @@ function TournamentFields({
         </Field>
       </div>
 
+      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">4 · Schedule &amp; Entry</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Start Date">
           <Input

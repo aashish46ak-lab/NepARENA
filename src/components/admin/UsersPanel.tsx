@@ -15,13 +15,13 @@ import {
   Loader2, Search, MoreVertical, ShieldPlus, ShieldMinus, Trash2, Crown,
   Ban, CircleCheck, User as UserIcon, ExternalLink,
 } from "lucide-react";
-import { getDefaultOrganizer } from "@/lib/organizers";
+import { getOrganizerById } from "@/lib/organizers";
 import { handleError } from "@/lib/security";
 
 interface Row extends Profile { roles: Role[] }
 type Filter = "all" | "owners" | "moderators" | "members" | "suspended";
 
-export function UsersPanel() {
+export function UsersPanel({ organizerId }: { organizerId?: string | null }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -31,17 +31,17 @@ export function UsersPanel() {
   const load = async () => {
     setLoading(true);
     try {
-      const org = await getDefaultOrganizer();
+      const org = organizerId ? await getOrganizerById(organizerId) : null;
       if (org) setOrgLabel(org.name);
 
       // Players = people who FOLLOWED this organizer (not all platform users)
       let profileIds: string[] = [];
-      if (org?.id) {
+      if (organizerId) {
         const { data: follows } = await supabase
           .from("organizer_followers")
           .select("user_id")
-          .eq("organizer_id", org.id)
-          .limit(500);
+          .eq("organizer_id", organizerId)
+          .limit(1000);
         profileIds = (follows ?? []).map((f: { user_id: string }) => f.user_id);
       }
 
@@ -55,9 +55,17 @@ export function UsersPanel() {
         profiles = (data ?? []) as Profile[];
       }
 
-      const { data: roles } = await supabase.from("user_roles").select("user_id, role");
+      const ids = profiles.map((p) => p.id);
+      let roles: { user_id: string; role: Role }[] = [];
+      if (ids.length) {
+        const res = await supabase
+          .from("user_roles")
+          .select("user_id, role")
+          .in("user_id", ids);
+        roles = (res.data ?? []) as { user_id: string; role: Role }[];
+      }
       const map = new Map<string, Role[]>();
-      (roles ?? []).forEach((r: { user_id: string; role: Role }) => {
+      roles.forEach((r) => {
         map.set(r.user_id, [...(map.get(r.user_id) ?? []), r.role]);
       });
       setRows(profiles.map((p) => ({ ...p, roles: map.get(p.id) ?? [] })));
@@ -65,7 +73,7 @@ export function UsersPanel() {
       setLoading(false);
     }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [organizerId]);
 
   const grant = async (u: Row, role: Role) => {
     const { error } = await supabase.from("user_roles").insert({ user_id: u.id, role });
@@ -185,7 +193,7 @@ export function UsersPanel() {
                     <TableCell>
                       {u.is_suspended
                         ? <Badge className="bg-destructive/20 text-destructive">Suspended</Badge>
-                        : <Badge variant="outline" className="border-emerald-500/40 text-emerald-300">Active</Badge>}
+                        : <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-300">Active</Badge>}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -205,8 +213,8 @@ export function UsersPanel() {
                             )}
                             <DropdownMenuSeparator />
                             {u.is_suspended
-                              ? <DropdownMenuItem onClick={() => void setSuspended(u, false)}><CircleCheck className="h-4 w-4 mr-2 text-emerald-400" /> Reactivate</DropdownMenuItem>
-                              : <DropdownMenuItem onClick={() => void setSuspended(u, true)}><Ban className="h-4 w-4 mr-2 text-amber-400" /> Suspend</DropdownMenuItem>}
+                              ? <DropdownMenuItem onClick={() => void setSuspended(u, false)}><CircleCheck className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-400" /> Reactivate</DropdownMenuItem>
+                              : <DropdownMenuItem onClick={() => void setSuspended(u, true)}><Ban className="h-4 w-4 mr-2 text-amber-600 dark:text-amber-400" /> Suspend</DropdownMenuItem>}
                             <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void deleteUser(u)}>
                               <Trash2 className="h-4 w-4 mr-2" /> Delete account
                             </DropdownMenuItem>

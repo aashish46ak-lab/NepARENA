@@ -73,24 +73,24 @@ export function DashboardOnboarding({
     <div className="mb-4 overflow-hidden rounded-2xl border border-sky-500/30 bg-gradient-to-br from-sky-500/15 via-[#121214] to-violet-500/10 p-4 shadow-lg">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-300">
             Dashboard guide {organizerName ? `· ${organizerName}` : ""}
           </p>
-          <p className="mt-1 text-sm text-neutral-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Step {step + 1} of {STEPS.length} — this workspace is only yours
           </p>
         </div>
-        <button type="button" onClick={dismiss} className="rounded-full p-1 text-neutral-400 hover:bg-white/10 hover:text-white" aria-label="Close">
+        <button type="button" onClick={dismiss} className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close">
           <X className="h-4 w-4" />
         </button>
       </div>
       <div className="mt-3 flex gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-sky-300">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-sky-600 dark:text-sky-300">
           <Icon className="h-5 w-5" />
         </div>
         <div>
-          <p className="font-semibold text-white">{s.title}</p>
-          <p className="mt-0.5 text-sm leading-relaxed text-neutral-300">{s.body}</p>
+          <p className="font-semibold text-foreground">{s.title}</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between gap-2">
@@ -98,7 +98,7 @@ export function DashboardOnboarding({
           {STEPS.map((_, i) => (
             <span
               key={i}
-              className={`h-1.5 w-4 rounded-full ${i === step ? "bg-sky-400" : "bg-white/15"}`}
+              className={`h-1.5 w-4 rounded-full ${i === step ? "bg-sky-400" : "bg-muted"}`}
             />
           ))}
         </div>

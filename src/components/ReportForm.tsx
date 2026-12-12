@@ -168,12 +168,12 @@ export function ReportForm({
 
   const statusColor = (status: string) =>
     status === "resolved"
-      ? "bg-emerald-500/20 text-emerald-300"
+      ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300"
       : status === "dismissed"
         ? "bg-secondary text-muted-foreground"
         : status === "in_review"
           ? "bg-brand/25 text-brand-glow"
-          : "bg-amber-500/20 text-amber-300";
+          : "bg-amber-500/20 text-amber-600 dark:text-amber-300";
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -253,7 +253,7 @@ export function ReportForm({
                   <button
                     type="button"
                     onClick={() => removeScreenshot(i)}
-                    className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-white"
+                    className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-foreground"
                   >
                     <X className="h-3 w-3" />
                   </button>

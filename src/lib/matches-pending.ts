@@ -3,6 +3,7 @@ import {
   type Match,
   type TournamentParticipant,
 } from "@/lib/supabase";
+import { sanitizeUuid } from "@/lib/security";
 
 const ACTIVE_STATUSES = new Set([
   "live",
@@ -53,7 +54,7 @@ export async function loadPendingMatches(
   const parts = await loadMyParticipants(userId);
   if (parts.length === 0) return [];
 
-  const partIds = parts.map((p) => p.id);
+  const partIds = parts.map((p) => sanitizeUuid(p.id)).filter(Boolean);
   const byId = new Map(parts.map((p) => [p.id, p]));
   const myTourIds = [...new Set(parts.map((p) => p.tournament_id))];
 
@@ -71,22 +72,31 @@ export async function loadPendingMatches(
   const activeIds = new Set(activeTours.map((t) => t.id));
   const tourMap = new Map(activeTours.map((t) => [t.id, t.name]));
 
-  const { data: matches, error } = await supabase
-    .from("matches")
-    .select("*")
-    .eq("played", false)
-    .in("tournament_id", [...activeIds])
-    .or(
-      `home_id.in.(${partIds.join(",")}),away_id.in.(${partIds.join(",")})`,
-    )
-    .order("round")
-    .order("position");
+  if (!partIds.length) return [];
 
-  if (error) throw error;
+  // Two parameterized .in() queries merged client-side — no filter-string building.
+  const baseQuery = () =>
+    supabase
+      .from("matches")
+      .select("*")
+      .eq("played", false)
+      .in("tournament_id", [...activeIds])
+      .order("round")
+      .order("position");
+  const [homeRes, awayRes] = await Promise.all([
+    baseQuery().in("home_id", partIds),
+    baseQuery().in("away_id", partIds),
+  ]);
+  if (homeRes.error) throw homeRes.error;
+  if (awayRes.error) throw awayRes.error;
 
-  let list = ((matches ?? []) as Match[]).filter((m) =>
-    activeIds.has(m.tournament_id),
-  );
+  const byMatchId = new Map<string, Match>();
+  for (const m of [...(homeRes.data ?? []), ...(awayRes.data ?? [])] as Match[]) {
+    byMatchId.set(m.id, m);
+  }
+  const matches = [...byMatchId.values()];
+
+  let list = matches.filter((m) => activeIds.has(m.tournament_id));
   if (list.length === 0) return [];
 
   const matchdayIds = [

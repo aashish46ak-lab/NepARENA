@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GameResultActions } from "@/components/GameResultActions";
@@ -51,8 +51,28 @@ export function GuessClubGame({ compact = false }: { compact?: boolean }) {
   const [idx, setIdx] = useState(0);
   const [guess, setGuess] = useState("");
   const [score, setScore] = useState(0);
+  const [best, setBest] = useState(() => {
+    try {
+      return Number(localStorage.getItem("guessclub_best") ?? 0) || 0;
+    } catch {
+      return 0;
+    }
+  });
   const [feedback, setFeedback] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!done) return;
+    setBest((prev) => {
+      const next = Math.max(prev, score);
+      try {
+        localStorage.setItem("guessclub_best", String(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, [done, score]);
 
   const club = deck[idx];
 
@@ -88,8 +108,8 @@ export function GuessClubGame({ compact = false }: { compact?: boolean }) {
     return (
       <div className="rounded-3xl border border-cyan-500/20 bg-gradient-to-br from-slate-950 to-[#061820] p-5 text-center">
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-cyan-300">Clubs</p>
-        <h3 className="mt-1 text-lg font-bold text-white">Guess the Club</h3>
-        <p className="mt-1 text-xs text-slate-400">Hints only · name the club</p>
+        <h3 className="mt-1 text-lg font-bold text-foreground">Guess the Club</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Hints only · name the club</p>
         <Button asChild className="mt-4 bg-cyan-500 font-semibold text-black hover:bg-cyan-400">
           <a href="/games/guess-club">
             <Building2 className="mr-2 h-4 w-4" /> Play now
@@ -101,17 +121,18 @@ export function GuessClubGame({ compact = false }: { compact?: boolean }) {
 
   if (done) {
     return (
-      <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-cyan-500/25 bg-[#060e12] p-6 text-center">
-        <p className="text-xl font-black text-white">
+      <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-cyan-500/25 bg-card p-6 text-center">
+        <p className="text-xl font-black text-foreground">
           {score}/{deck.length}
         </p>
-        <p className="text-sm text-slate-400">Guess the Club complete</p>
+        <p className="text-sm text-muted-foreground">Guess the Club complete</p>
+        <p className="text-xs text-cyan-600 dark:text-cyan-300">Best: {Math.max(best, score)}/{deck.length}</p>
         <GameResultActions
           game="Guess the Club"
           headline={`Scored ${score}/${deck.length}`}
           lines={["NepARENA Arcade"]}
         />
-        <Button variant="outline" className="border-white/15" onClick={restart}>
+        <Button variant="outline" className="border-border" onClick={restart}>
           <RotateCcw className="mr-2 h-4 w-4" /> Play again
         </Button>
       </div>
@@ -122,25 +143,25 @@ export function GuessClubGame({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-cyan-500/25 bg-gradient-to-b from-slate-950 to-[#061018]">
-      <div className="flex items-center justify-between border-b border-white/5 px-3 py-2">
+      <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <div>
-          <p className="text-sm font-bold text-white">Guess the Club</p>
-          <p className="text-[10px] text-slate-500">
+          <p className="text-sm font-bold text-foreground">Guess the Club</p>
+          <p className="text-[10px] text-muted-foreground">
             {idx + 1}/{deck.length} · Score {score}
           </p>
         </div>
       </div>
       <div className="space-y-4 p-5">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center">
+        <div className="rounded-2xl border border-border bg-muted p-4 text-center">
           <p className="text-[11px] uppercase tracking-wider text-cyan-300/80">Hint</p>
-          <p className="mt-2 text-lg font-semibold text-white">{club.hint}</p>
-          <p className="mt-2 text-xs text-slate-500">Country: {club.country}</p>
+          <p className="mt-2 text-lg font-semibold text-foreground">{club.hint}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Country: {club.country}</p>
         </div>
         <Input
           value={guess}
           onChange={(e) => setGuess(e.target.value)}
           placeholder="Type club name…"
-          className="border-white/15 bg-black/40"
+          className="border-border bg-muted"
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
           }}

@@ -23,6 +23,7 @@ import { Route as HistoryRouteImport } from './routes/history'
 import { Route as MembersRouteImport } from './routes/members'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as MusicRouteImport } from './routes/music'
+import { Route as MyRegistrationsRouteImport } from './routes/my-registrations'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as OrganizersRouteImport } from './routes/organizers'
 import { Route as OwnershipRouteImport } from './routes/ownership'
@@ -62,6 +63,9 @@ import { Route as OSlugAboutRouteImport } from './routes/o.$slug.about'
 import { Route as OSlugFormsRouteImport } from './routes/o.$slug.forms'
 import { Route as OSlugHistoryRouteImport } from './routes/o.$slug.history'
 import { Route as OSlugPostsRouteImport } from './routes/o.$slug.posts'
+import { Route as OrgNameFormsFormIdListRouteImport } from './routes/$orgName.forms.$formId.list'
+import { Route as OrgnameDashboardDashboardidIndexRouteImport } from './routes/$orgname.dashboard.$dashboardid.index'
+import { Route as OrgnameDashboardDashboardidSectionRouteImport } from './routes/$orgname.dashboard.$dashboardid.$section'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -131,6 +135,11 @@ const MessagesRoute = MessagesRouteImport.update({
 const MusicRoute = MusicRouteImport.update({
   id: '/music',
   path: '/music',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyRegistrationsRoute = MyRegistrationsRouteImport.update({
+  id: '/my-registrations',
+  path: '/my-registrations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsRoute = NewsRouteImport.update({
@@ -328,6 +337,23 @@ const OSlugPostsRoute = OSlugPostsRouteImport.update({
   path: '/posts',
   getParentRoute: () => OSlugRoute,
 } as any)
+const OrgNameFormsFormIdListRoute = OrgNameFormsFormIdListRouteImport.update({
+  id: '/list',
+  path: '/list',
+  getParentRoute: () => OrgNameFormsFormIdRoute,
+} as any)
+const OrgnameDashboardDashboardidIndexRoute =
+  OrgnameDashboardDashboardidIndexRouteImport.update({
+    id: '/$orgname/dashboard/$dashboardid/',
+    path: '/$orgname/dashboard/$dashboardid/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OrgnameDashboardDashboardidSectionRoute =
+  OrgnameDashboardDashboardidSectionRouteImport.update({
+    id: '/$orgname/dashboard/$dashboardid/$section',
+    path: '/$orgname/dashboard/$dashboardid/$section',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -344,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/members': typeof MembersRouteWithChildren
   '/messages': typeof MessagesRoute
   '/music': typeof MusicRoute
+  '/my-registrations': typeof MyRegistrationsRoute
   '/news': typeof NewsRouteWithChildren
   '/organizers': typeof OrganizersRoute
   '/ownership': typeof OwnershipRoute
@@ -377,12 +404,15 @@ export interface FileRoutesByFullPath {
   '/auth/': typeof AuthIndexRoute
   '/games/': typeof GamesIndexRoute
   '/members/': typeof MembersIndexRoute
-  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
+  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRouteWithChildren
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
   '/o/$slug/forms': typeof OSlugFormsRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
   '/o/$slug/posts': typeof OSlugPostsRoute
+  '/$orgName/forms/$formId/list': typeof OrgNameFormsFormIdListRoute
+  '/$orgname/dashboard/$dashboardid/$section': typeof OrgnameDashboardDashboardidSectionRoute
+  '/$orgname/dashboard/$dashboardid/': typeof OrgnameDashboardDashboardidIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -397,6 +427,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/messages': typeof MessagesRoute
   '/music': typeof MusicRoute
+  '/my-registrations': typeof MyRegistrationsRoute
   '/news': typeof NewsRouteWithChildren
   '/organizers': typeof OrganizersRoute
   '/ownership': typeof OwnershipRoute
@@ -430,12 +461,15 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthIndexRoute
   '/games': typeof GamesIndexRoute
   '/members': typeof MembersIndexRoute
-  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
+  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRouteWithChildren
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
   '/o/$slug/forms': typeof OSlugFormsRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
   '/o/$slug/posts': typeof OSlugPostsRoute
+  '/$orgName/forms/$formId/list': typeof OrgNameFormsFormIdListRoute
+  '/$orgname/dashboard/$dashboardid/$section': typeof OrgnameDashboardDashboardidSectionRoute
+  '/$orgname/dashboard/$dashboardid': typeof OrgnameDashboardDashboardidIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -453,6 +487,7 @@ export interface FileRoutesById {
   '/members': typeof MembersRouteWithChildren
   '/messages': typeof MessagesRoute
   '/music': typeof MusicRoute
+  '/my-registrations': typeof MyRegistrationsRoute
   '/news': typeof NewsRouteWithChildren
   '/organizers': typeof OrganizersRoute
   '/ownership': typeof OwnershipRoute
@@ -486,12 +521,15 @@ export interface FileRoutesById {
   '/auth/': typeof AuthIndexRoute
   '/games/': typeof GamesIndexRoute
   '/members/': typeof MembersIndexRoute
-  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRoute
+  '/$orgName/forms/$formId': typeof OrgNameFormsFormIdRouteWithChildren
   '/admin/tournaments/$id': typeof AdminTournamentsIdRoute
   '/o/$slug/about': typeof OSlugAboutRoute
   '/o/$slug/forms': typeof OSlugFormsRoute
   '/o/$slug/history': typeof OSlugHistoryRoute
   '/o/$slug/posts': typeof OSlugPostsRoute
+  '/$orgName/forms/$formId/list': typeof OrgNameFormsFormIdListRoute
+  '/$orgname/dashboard/$dashboardid/$section': typeof OrgnameDashboardDashboardidSectionRoute
+  '/$orgname/dashboard/$dashboardid/': typeof OrgnameDashboardDashboardidIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -510,6 +548,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/messages'
     | '/music'
+    | '/my-registrations'
     | '/news'
     | '/organizers'
     | '/ownership'
@@ -549,6 +588,9 @@ export interface FileRouteTypes {
     | '/o/$slug/forms'
     | '/o/$slug/history'
     | '/o/$slug/posts'
+    | '/$orgName/forms/$formId/list'
+    | '/$orgname/dashboard/$dashboardid/$section'
+    | '/$orgname/dashboard/$dashboardid/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -563,6 +605,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/messages'
     | '/music'
+    | '/my-registrations'
     | '/news'
     | '/organizers'
     | '/ownership'
@@ -602,6 +645,9 @@ export interface FileRouteTypes {
     | '/o/$slug/forms'
     | '/o/$slug/history'
     | '/o/$slug/posts'
+    | '/$orgName/forms/$formId/list'
+    | '/$orgname/dashboard/$dashboardid/$section'
+    | '/$orgname/dashboard/$dashboardid'
   id:
     | '__root__'
     | '/'
@@ -618,6 +664,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/messages'
     | '/music'
+    | '/my-registrations'
     | '/news'
     | '/organizers'
     | '/ownership'
@@ -657,6 +704,9 @@ export interface FileRouteTypes {
     | '/o/$slug/forms'
     | '/o/$slug/history'
     | '/o/$slug/posts'
+    | '/$orgName/forms/$formId/list'
+    | '/$orgname/dashboard/$dashboardid/$section'
+    | '/$orgname/dashboard/$dashboardid/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -674,6 +724,7 @@ export interface RootRouteChildren {
   MembersRoute: typeof MembersRouteWithChildren
   MessagesRoute: typeof MessagesRoute
   MusicRoute: typeof MusicRoute
+  MyRegistrationsRoute: typeof MyRegistrationsRoute
   NewsRoute: typeof NewsRouteWithChildren
   OrganizersRoute: typeof OrganizersRoute
   OwnershipRoute: typeof OwnershipRoute
@@ -696,8 +747,10 @@ export interface RootRouteChildren {
   PostsIdRoute: typeof PostsIdRoute
   VoteGoatRoute: typeof VoteGoatRoute
   AuthIndexRoute: typeof AuthIndexRoute
-  OrgNameFormsFormIdRoute: typeof OrgNameFormsFormIdRoute
+  OrgNameFormsFormIdRoute: typeof OrgNameFormsFormIdRouteWithChildren
   AdminTournamentsIdRoute: typeof AdminTournamentsIdRoute
+  OrgnameDashboardDashboardidSectionRoute: typeof OrgnameDashboardDashboardidSectionRoute
+  OrgnameDashboardDashboardidIndexRoute: typeof OrgnameDashboardDashboardidIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -798,6 +851,13 @@ declare module '@tanstack/react-router' {
       path: '/music'
       fullPath: '/music'
       preLoaderRoute: typeof MusicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-registrations': {
+      id: '/my-registrations'
+      path: '/my-registrations'
+      fullPath: '/my-registrations'
+      preLoaderRoute: typeof MyRegistrationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news': {
@@ -1073,6 +1133,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OSlugPostsRouteImport
       parentRoute: typeof OSlugRoute
     }
+    '/$orgName/forms/$formId/list': {
+      id: '/$orgName/forms/$formId/list'
+      path: '/list'
+      fullPath: '/$orgName/forms/$formId/list'
+      preLoaderRoute: typeof OrgNameFormsFormIdListRouteImport
+      parentRoute: typeof OrgNameFormsFormIdRoute
+    }
+    '/$orgname/dashboard/$dashboardid/': {
+      id: '/$orgname/dashboard/$dashboardid/'
+      path: '/$orgname/dashboard/$dashboardid'
+      fullPath: '/$orgname/dashboard/$dashboardid/'
+      preLoaderRoute: typeof OrgnameDashboardDashboardidIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$orgname/dashboard/$dashboardid/$section': {
+      id: '/$orgname/dashboard/$dashboardid/$section'
+      path: '/$orgname/dashboard/$dashboardid/$section'
+      fullPath: '/$orgname/dashboard/$dashboardid/$section'
+      preLoaderRoute: typeof OrgnameDashboardDashboardidSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1158,6 +1239,17 @@ const OSlugRouteChildren: OSlugRouteChildren = {
 
 const OSlugRouteWithChildren = OSlugRoute._addFileChildren(OSlugRouteChildren)
 
+interface OrgNameFormsFormIdRouteChildren {
+  OrgNameFormsFormIdListRoute: typeof OrgNameFormsFormIdListRoute
+}
+
+const OrgNameFormsFormIdRouteChildren: OrgNameFormsFormIdRouteChildren = {
+  OrgNameFormsFormIdListRoute: OrgNameFormsFormIdListRoute,
+}
+
+const OrgNameFormsFormIdRouteWithChildren =
+  OrgNameFormsFormIdRoute._addFileChildren(OrgNameFormsFormIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -1173,6 +1265,7 @@ const rootRouteChildren: RootRouteChildren = {
   MembersRoute: MembersRouteWithChildren,
   MessagesRoute: MessagesRoute,
   MusicRoute: MusicRoute,
+  MyRegistrationsRoute: MyRegistrationsRoute,
   NewsRoute: NewsRouteWithChildren,
   OrganizersRoute: OrganizersRoute,
   OwnershipRoute: OwnershipRoute,
@@ -1195,8 +1288,11 @@ const rootRouteChildren: RootRouteChildren = {
   PostsIdRoute: PostsIdRoute,
   VoteGoatRoute: VoteGoatRoute,
   AuthIndexRoute: AuthIndexRoute,
-  OrgNameFormsFormIdRoute: OrgNameFormsFormIdRoute,
+  OrgNameFormsFormIdRoute: OrgNameFormsFormIdRouteWithChildren,
   AdminTournamentsIdRoute: AdminTournamentsIdRoute,
+  OrgnameDashboardDashboardidSectionRoute:
+    OrgnameDashboardDashboardidSectionRoute,
+  OrgnameDashboardDashboardidIndexRoute: OrgnameDashboardDashboardidIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

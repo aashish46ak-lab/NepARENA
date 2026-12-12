@@ -31,10 +31,10 @@ const FILTERS: { value: ReportStatus | "all"; label: string }[] = [
 
 function statusBadge(s: ReportStatus) {
   const map: Record<ReportStatus, string> = {
-    pending: "bg-amber-500/20 text-amber-300",
+    pending: "bg-amber-500/20 text-amber-600 dark:text-amber-300",
     in_review: "bg-blue-500/20 text-blue-300",
-    resolved: "bg-emerald-500/20 text-emerald-300",
-    dismissed: "bg-slate-500/20 text-slate-300",
+    resolved: "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300",
+    dismissed: "bg-slate-500/20 text-muted-foreground",
   };
   return <Badge className={cn("capitalize", map[s])}>{s.replace("_", " ")}</Badge>;
 }
@@ -50,8 +50,8 @@ function screenshotList(raw: string | string[] | null | undefined): string[] {
   }
 }
 
-export function ReportsPanel() {
-  const { rows, loading, update, remove } = useCrud<Report>("reports");
+export function ReportsPanel({ organizerId }: { organizerId?: string | null }) {
+  const { rows: allRows, loading, update, remove } = useCrud<Report>("reports");
   const [filter, setFilter] = useState<ReportStatus | "all">("all");
   const [tournamentFilter, setTournamentFilter] = useState<string>("all");
   const [viewing, setViewing] = useState<Report | null>(null);
@@ -62,10 +62,20 @@ export function ReportsPanel() {
 
   useEffect(() => {
     void (async () => {
-      const { data } = await supabase.from("tournaments").select("id, name").order("name");
+      let q = supabase.from("tournaments").select("id, name").order("name");
+      if (organizerId) q = q.eq("organizer_id", organizerId);
+      const { data } = await q;
       setTournaments(data ?? []);
     })();
-  }, []);
+  }, [organizerId]);
+
+  // Tenant scope: only reports belonging to this organizer's tournaments.
+  const rows = useMemo(() => {
+    if (!organizerId) return allRows;
+    if (tournaments.length === 0) return [];
+    const ids = new Set(tournaments.map((t) => t.id));
+    return allRows.filter((r) => r.tournament_id && ids.has(r.tournament_id));
+  }, [allRows, organizerId, tournaments]);
 
   useEffect(() => {
     const ids = [...new Set(rows.map((r) => r.reporter_id).filter(Boolean))] as string[];
@@ -164,7 +174,7 @@ export function ReportsPanel() {
                 className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 p-4"
               >
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-rose-500/15">
-                  <Flag className="h-4 w-4 text-rose-400" />
+                  <Flag className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -266,8 +276,8 @@ export function ReportsPanel() {
                         className="group relative h-20 w-20 overflow-hidden rounded-lg border border-border/60 hover:border-primary focus:outline-none"
                       >
                         <img src={url} alt={`Screenshot ${i + 1}`} className="h-full w-full object-cover group-hover:scale-105 transition-transform" />
-                        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                          <Eye className="h-5 w-5 text-white" />
+                        <div className="absolute inset-0 bg-muted opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                          <Eye className="h-5 w-5 text-foreground" />
                         </div>
                       </button>
                     ))}
@@ -303,7 +313,7 @@ export function ReportsPanel() {
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
-              className="absolute right-4 top-4 z-50 grid h-10 w-10 place-items-center rounded-full bg-white/20 text-white hover:bg-white/30 transition"
+              className="absolute right-4 top-4 z-50 grid h-10 w-10 place-items-center rounded-full bg-white/20 text-foreground hover:bg-white/30 transition"
             >
               <X className="h-6 w-6" />
             </button>
@@ -313,7 +323,7 @@ export function ReportsPanel() {
               <button
                 type="button"
                 onClick={prevPhoto}
-                className="absolute left-4 z-50 grid h-12 w-12 place-items-center rounded-full bg-white/20 text-white hover:bg-white/30 transition"
+                className="absolute left-4 z-50 grid h-12 w-12 place-items-center rounded-full bg-white/20 text-foreground hover:bg-white/30 transition"
               >
                 <ChevronLeft className="h-6 w-6" />
               </button>
@@ -333,7 +343,7 @@ export function ReportsPanel() {
               <button
                 type="button"
                 onClick={nextPhoto}
-                className="absolute right-4 z-50 grid h-12 w-12 place-items-center rounded-full bg-white/20 text-white hover:bg-white/30 transition"
+                className="absolute right-4 z-50 grid h-12 w-12 place-items-center rounded-full bg-white/20 text-foreground hover:bg-white/30 transition"
               >
                 <ChevronRight className="h-6 w-6" />
               </button>
@@ -341,7 +351,7 @@ export function ReportsPanel() {
 
             {/* Page Count */}
             {viewingScreenshots.length > 1 && (
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1 text-xs text-white border border-white/10">
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1 text-xs text-foreground border border-border">
                 {(lightboxIndex ?? 0) + 1} / {viewingScreenshots.length}
               </div>
             )}

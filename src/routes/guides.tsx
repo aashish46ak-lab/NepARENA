@@ -22,7 +22,7 @@ function GuidesPage() {
         if (!items.length) return null;
         return (
           <section key={cat} className="mb-8">
-            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-sky-300/90">
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300/90">
               {cat}
             </h2>
             <ul className="space-y-2">
@@ -31,10 +31,10 @@ function GuidesPage() {
                   <Link
                     to="/guides/$slug"
                     params={{ slug: g.slug }}
-                    className="block rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 transition hover:border-emerald-500/30 hover:bg-white/[0.05]"
+                    className="block rounded-xl border border-border bg-muted px-3.5 py-3 transition hover:border-emerald-500/30 hover:bg-muted"
                   >
-                    <p className="text-sm font-semibold text-white">{g.title}</p>
-                    <p className="mt-0.5 text-xs text-neutral-500">{g.excerpt}</p>
+                    <p className="text-sm font-semibold text-foreground">{g.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{g.excerpt}</p>
                   </Link>
                 </li>
               ))}

@@ -176,7 +176,7 @@ export function GroupsTab({
 
   if (!groupStage) {
     return (
-      <div className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center">
+      <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center">
         <Users className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
         <p className="text-sm text-muted-foreground">
           This tournament has no group stage.
@@ -230,7 +230,7 @@ export function GroupsTab({
         <ul className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
           {issues.map((m, i) => (
             <li key={i} className="flex gap-2">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               {m}
             </li>
           ))}
@@ -239,8 +239,8 @@ export function GroupsTab({
 
       {selected && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs">
-          <ArrowRightLeft className="h-3.5 w-3.5 text-sky-300" />
-          <span className="font-medium text-white">Move {nameOf(selected)} to:</span>
+          <ArrowRightLeft className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+          <span className="font-medium text-foreground">Move {nameOf(selected)} to:</span>
           {groups.map((g, i) => (
             <Button
               key={g.name}
@@ -278,7 +278,7 @@ export function GroupsTab({
         {groups.map((g, gi) => (
           <div
             key={gi}
-            className="rounded-2xl border border-white/10 bg-white/[0.02] p-3"
+            className="rounded-2xl border border-border bg-muted p-3"
           >
             <div className="mb-2 flex items-center gap-2">
               <Input
@@ -292,7 +292,7 @@ export function GroupsTab({
                   )
                 }
               />
-              <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
                 {g.ids.length}
               </span>
             </div>
@@ -311,7 +311,7 @@ export function GroupsTab({
                       "flex w-full items-center gap-2 rounded-xl border px-2 py-1.5 text-left text-sm transition",
                       selected === id
                         ? "border-sky-500/50 bg-sky-500/15"
-                        : "border-white/8 bg-white/[0.03] hover:bg-white/[0.06]",
+                        : "border-border bg-muted hover:bg-muted",
                     )}
                   >
                     <span className="w-4 text-[10px] font-bold text-muted-foreground">
@@ -335,7 +335,7 @@ export function GroupsTab({
       </div>
 
       {unassigned.length > 0 && (
-        <div className="rounded-2xl border border-dashed border-white/15 p-3">
+        <div className="rounded-2xl border border-dashed border-border p-3">
           <p className="mb-2 text-xs font-semibold text-muted-foreground">
             Unassigned ({unassigned.length})
           </p>
@@ -352,7 +352,7 @@ export function GroupsTab({
                     "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
                     selected === id
                       ? "border-sky-500/50 bg-sky-500/15"
-                      : "border-white/10 bg-white/[0.03]",
+                      : "border-border bg-muted",
                   )}
                 >
                   <Avatar className="h-5 w-5">

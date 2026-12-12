@@ -41,7 +41,9 @@ export function useCrud<T extends { id: string }>(table: string, opts?: CrudOpts
   }, [reload]);
 
   const create = async (values: Partial<T>) => {
-    const { data, error } = await supabase.from(table).insert(values as never).select().single();
+    // Tenant scope is always applied on insert too — never trust a form field.
+    const payload = { ...(opts?.eq ?? {}), ...values } as Partial<T>;
+    const { data, error } = await supabase.from(table).insert(payload as never).select().single();
     if (error) {
       toast.error(error.message);
       return null;

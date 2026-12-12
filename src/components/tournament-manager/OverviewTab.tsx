@@ -24,10 +24,10 @@ export function OverviewTab({ tournament, data, goTab }: Props) {
   const fee = Number(tournament.registration_fee ?? 0);
 
   const stats = [
-    { icon: UserCheck, label: "Approved Players", value: approved, tint: "bg-emerald-500/15 text-emerald-300" },
-    { icon: Users, label: "Pending Requests", value: pending, tint: "bg-amber-500/15 text-amber-300" },
+    { icon: UserCheck, label: "Approved Players", value: approved, tint: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" },
+    { icon: Users, label: "Pending Requests", value: pending, tint: "bg-amber-500/15 text-amber-600 dark:text-amber-300" },
     { icon: Swords, label: "Matches Played", value: `${played} / ${data.matches.length}`, tint: "bg-brand/15 text-brand-glow" },
-    { icon: Trophy, label: "Prize Pool", value: tournament.prize_pool ?? "—", tint: "bg-violet-500/15 text-violet-300" },
+    { icon: Trophy, label: "Prize Pool", value: tournament.prize_pool ?? "—", tint: "bg-violet-500/15 text-violet-600 dark:text-violet-300" },
   ];
 
   return (
@@ -65,7 +65,7 @@ export function OverviewTab({ tournament, data, goTab }: Props) {
           </Badge>
           <Badge variant="outline">{bracketLabel(tournament.bracket_type)}</Badge>
           {tournament.registration_open ? (
-            <Badge className="bg-emerald-500/20 text-emerald-300">Registration open</Badge>
+            <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-300">Registration open</Badge>
           ) : (
             <Badge variant="outline">Registration closed</Badge>
           )}

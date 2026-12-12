@@ -58,7 +58,7 @@ export function GuestPopup() {
     >
       <DialogContent className="glass sm:max-w-md border-border/60">
         <DialogHeader>
-          <div className="mx-auto mb-2 h-16 w-16 overflow-hidden rounded-2xl ring-1 ring-white/15">
+          <div className="mx-auto mb-2 h-16 w-16 overflow-hidden rounded-2xl ring-1 ring-border">
             <img
               src="/neparena-logo.png"
               alt="NepARENA"

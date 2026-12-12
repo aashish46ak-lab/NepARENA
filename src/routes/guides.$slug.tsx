@@ -31,13 +31,13 @@ function GuideDetailPage() {
       backTo="/guides"
       backLabel="Guides"
     >
-      <p className="mb-6 text-sm text-neutral-400">{guide.excerpt}</p>
+      <p className="mb-6 text-sm text-muted-foreground">{guide.excerpt}</p>
       {guide.sections.map((s) => (
         <ContentSection key={s.heading} title={s.heading}>
           {s.body}
         </ContentSection>
       ))}
-      <Link to="/guides" className="text-xs font-semibold text-sky-400 hover:underline">
+      <Link to="/guides" className="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
         ← All guides
       </Link>
     </ContentPageShell>

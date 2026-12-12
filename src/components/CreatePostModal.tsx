@@ -1,16 +1,18 @@
 /**
  * Create post — resilient insert (works even if optional columns missing).
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { uploadPublicImage } from "@/lib/upload";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { MentionInput, notifyMentionsInText } from "@/components/MentionInput";
 import { ImagePlus, Loader2, Send, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { assertCleanText } from "@/lib/profanity";
+import { listOrganizerMemberships } from "@/lib/organizers";
 
 type Props = {
   open: boolean;
@@ -19,17 +21,52 @@ type Props = {
 };
 
 export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [body, setBody] = useState("");
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [video, setVideo] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
+  const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
+  const [tagOrgId, setTagOrgId] = useState("");
+  const [tours, setTours] = useState<{ id: string; name: string }[]>([]);
+  const [tagTournamentId, setTagTournamentId] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!open || !user) return;
+    let cancelled = false;
+    void listOrganizerMemberships(user.id).then((rows) => {
+      if (cancelled) return;
+      const seen = new Set<string>();
+      const list: { id: string; name: string }[] = [];
+      for (const r of rows) {
+        if (r.organizer && !seen.has(r.organizer.id)) {
+          seen.add(r.organizer.id);
+          list.push({ id: r.organizer.id, name: r.organizer.name });
+        }
+      }
+      setOrgs(list);
+    });
+    void supabase
+      .from("tournaments")
+      .select("id, name")
+      .eq("is_published", true)
+      .order("starts_at", { ascending: false })
+      .limit(50)
+      .then(({ data }) => {
+        if (!cancelled) setTours((data ?? []) as { id: string; name: string }[]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, user]);
+
   const reset = () => {
+    setTagOrgId("");
+    setTagTournamentId("");
     setBody("");
     setImages([]);
     previews.forEach((u) => URL.revokeObjectURL(u));
@@ -87,6 +124,8 @@ export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
           body: body.trim() || null,
           image_url: urls[0] ?? null,
           image_urls: urls.length ? urls : [],
+          ...(tagOrgId ? { organizer_id: tagOrgId } : {}),
+          ...(tagTournamentId ? { tournament_id: tagTournamentId } : {}),
           ...(videoUrl ? { video_url: videoUrl } : {}),
         },
         {
@@ -104,9 +143,18 @@ export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
 
       let lastError: Error | null = null;
       for (const row of attempts) {
-        const { error } = await supabase.from("posts").insert(row);
+        const { data: inserted, error } = await supabase.from("posts").insert(row).select("id").single();
         if (!error) {
           toast.success("Posted");
+          const postId = (inserted as { id?: string } | null)?.id;
+          if (postId) {
+            void notifyMentionsInText(body, {
+              actorId: user.id,
+              actorName: profile?.full_name || profile?.username || null,
+              link: `/posts/${postId}`,
+              contextLabel: "in their post",
+            });
+          }
           onPosted?.();
           close();
           return;
@@ -138,38 +186,101 @@ export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
       <DialogContent
         className={
           "fixed left-1/2 top-0 z-50 w-full max-w-md -translate-x-1/2 translate-y-0 " +
-          "max-h-[min(88vh,640px)] overflow-y-auto rounded-b-3xl border border-white/12 " +
-          "border-t-0 bg-[#121214]/98 p-0 shadow-2xl backdrop-blur-xl " +
+          "max-h-[min(88dvh,640px)] overflow-y-auto rounded-b-3xl border border-border " +
+          "border-t-0 bg-card/98 p-0 shadow-2xl backdrop-blur-xl " +
           "data-[state=open]:animate-in data-[state=closed]:animate-out " +
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 " +
           "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top " +
           "duration-300 sm:top-3 sm:rounded-3xl sm:border-t [&>button]:hidden"
         }
       >
-        <div className="flex items-center justify-between border-b border-white/8 px-4 py-3">
-          <DialogTitle className="text-base font-semibold text-white">Create post</DialogTitle>
+        <div className="relative flex items-center justify-between border-b border-border px-4 py-3">
           <button
             type="button"
             onClick={close}
-            className="grid h-8 w-8 place-items-center rounded-full text-neutral-400 transition hover:bg-white/10 hover:text-white active:scale-90"
+            className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-90"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
+          <DialogTitle className="absolute left-1/2 -translate-x-1/2 text-base font-semibold text-foreground">
+            New post
+          </DialogTitle>
+          <button
+            type="button"
+            disabled={posting || (!body.trim() && !images.length && !video)}
+            onClick={() => void createPost()}
+            className="inline-flex min-h-[44px] items-center gap-1 px-2 text-sm font-semibold text-sky-600 transition hover:text-sky-500 disabled:opacity-40 dark:text-sky-400"
+          >
+            {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Share"}
+          </button>
         </div>
         <div className="space-y-3 p-4">
-          <Textarea
+          <div className="flex items-center gap-2.5">
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarImage src={profile?.avatar_url ?? undefined} />
+              <AvatarFallback>{(profile?.full_name || profile?.username || "?").slice(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {profile?.full_name || profile?.username || "You"}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">@{profile?.username || user?.email?.split("@")[0] || "player"}</p>
+            </div>
+          </div>
+          <MentionInput
+            multiline
+            rows={4}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="What's on your mind?"
-            className="min-h-[100px] resize-none border-white/10 bg-black/30 text-[15px] transition focus:border-sky-500/40"
+            onChange={setBody}
+            currentUserId={user?.id ?? null}
+            placeholder="Write a caption… type @ to mention someone"
             maxLength={2000}
             autoFocus
+            inputClassName="min-h-[100px] w-full resize-none rounded-2xl border border-border bg-muted px-3.5 py-3 text-[15px] text-foreground outline-none transition placeholder:text-muted-foreground focus:border-sky-500/40"
           />
+          {orgs.length > 0 && (
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Tag organizer (optional)
+              </span>
+              <select
+                value={tagOrgId}
+                onChange={(e) => setTagOrgId(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-border bg-muted px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+              >
+                <option value="">No organizer tag</option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {tours.length > 0 && (
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Tag tournament (optional)
+              </span>
+              <select
+                value={tagTournamentId}
+                onChange={(e) => setTagTournamentId(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-border bg-muted px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+              >
+                <option value="">No tournament tag</option>
+                {tours.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {previews.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {previews.map((src, i) => (
-                <div key={i} className="relative h-24 w-24 overflow-hidden rounded-xl ring-1 ring-white/10">
+                <div key={i} className="relative h-24 w-24 overflow-hidden rounded-xl ring-1 ring-border">
                   <img src={src} alt="" className="h-full w-full object-cover" />
                   <button
                     type="button"
@@ -181,7 +292,7 @@ export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
                         return p.filter((_, j) => j !== i);
                       });
                     }}
-                    className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-white"
+                    className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -190,8 +301,8 @@ export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
             </div>
           )}
           {videoPreview && (
-            <div className="relative overflow-hidden rounded-xl ring-1 ring-white/10">
-              <video src={videoPreview} controls className="max-h-48 w-full bg-black" playsInline />
+            <div className="relative overflow-hidden rounded-xl ring-1 ring-border">
+              <video src={videoPreview} controls className="max-h-48 w-full bg-muted" playsInline />
               <button
                 type="button"
                 onClick={() => {
@@ -199,7 +310,7 @@ export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
                   setVideo(null);
                   setVideoPreview(null);
                 }}
-                className="absolute right-2 top-2 rounded-full bg-black/70 p-1 text-white"
+                className="absolute right-2 top-2 rounded-full bg-black/70 p-1 text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -240,27 +351,21 @@ export function CreatePostModal({ open, onOpenChange, onPosted }: Props) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/8"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-white/8"
               >
-                <ImagePlus className="h-4 w-4 text-sky-400" /> Photo
+                <ImagePlus className="h-4 w-4 text-sky-600 dark:text-sky-400" /> Photo
               </button>
               <button
                 type="button"
                 onClick={() => videoRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-neutral-300 transition hover:bg-white/8"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-white/8"
               >
-                <Video className="h-4 w-4 text-violet-400" /> Video
+                <Video className="h-4 w-4 text-violet-600 dark:text-violet-400" /> Video
               </button>
             </div>
-            <Button
-              size="sm"
-              disabled={posting || (!body.trim() && !images.length && !video)}
-              onClick={() => void createPost()}
-              className="rounded-full bg-sky-500 px-5 text-white hover:bg-sky-400"
-            >
-              {posting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
-              Post
-            </Button>
+            <span className="text-[11px] text-muted-foreground">
+              {images.length ? `${images.length} photo${images.length === 1 ? "" : "s"} attached` : video ? "Video attached" : "Add a photo or video below"}
+            </span>
           </div>
         </div>
       </DialogContent>

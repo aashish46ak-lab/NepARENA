@@ -1,27 +1,6 @@
 /**
- * Dark-only platform — helpers kept for any leftover imports.
+ * Backwards-compatible theme entry points.
+ * The full light/dark implementation lives in `@/lib/theme` and <ThemeToggle />.
  */
-export type ThemeMode = "dark" | "light";
-
-const STORAGE_KEY = "neparena-theme";
-
-export function applyTheme(_mode?: ThemeMode) {
-  const root = document.documentElement;
-  root.classList.add("dark");
-  root.classList.remove("light");
-  root.style.colorScheme = "dark";
-  try {
-    localStorage.setItem(STORAGE_KEY, "dark");
-  } catch {
-    /* private mode */
-  }
-}
-
-export function readTheme(): ThemeMode {
-  return "dark";
-}
-
-/** Theme picker disabled — dark only */
-export function ThemeChooser() {
-  return null;
-}
+export { applyTheme, currentTheme as readTheme, type ThemeMode } from "@/lib/theme";
+export { ThemeToggle as ThemeChooser } from "@/components/ThemeToggle";

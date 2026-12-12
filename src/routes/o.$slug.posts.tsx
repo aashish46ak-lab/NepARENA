@@ -59,7 +59,7 @@ function OrgPostsPage() {
     return (
       <PageShell force="platform" hideChrome>
         <div className="grid min-h-[40vh] place-items-center">
-          <Loader2 className="h-7 w-7 animate-spin text-neutral-500" />
+          <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
         </div>
       </PageShell>
     );
@@ -68,7 +68,7 @@ function OrgPostsPage() {
   if (!organizer) {
     return (
       <PageShell force="platform" hideChrome>
-        <div className="px-4 py-16 text-center text-neutral-400">Organizer not found</div>
+        <div className="px-4 py-16 text-center text-muted-foreground">Organizer not found</div>
       </PageShell>
     );
   }
@@ -88,10 +88,10 @@ function OrgPostsPage() {
             <AvatarFallback className="rounded-xl">{organizer.name.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-400/90">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400/90">
               Recent posts
             </p>
-            <h1 className="text-xl font-bold text-white">{organizer.name}</h1>
+            <h1 className="text-xl font-bold text-foreground">{organizer.name}</h1>
           </div>
         </div>
 

@@ -129,7 +129,7 @@ function OtpBoxes({
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onFocus={(e) => e.target.select()}
-          className="h-12 w-11 rounded-xl border border-white/20 bg-white/[0.08] text-center text-lg font-semibold text-white outline-none ring-offset-0 transition focus:border-sky-400 focus:ring-2 focus:ring-sky-500/40 disabled:opacity-50"
+          className="h-12 w-11 rounded-xl border border-border bg-muted text-center text-lg font-semibold text-foreground outline-none ring-offset-0 transition focus:border-sky-400 focus:ring-2 focus:ring-sky-500/40 disabled:opacity-50"
         />
       ))}
     </div>
@@ -266,7 +266,7 @@ function VerifyPage() {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#0a0a0a] px-4 py-10">
+    <div className="grid min-h-screen place-items-center bg-card px-4 py-10">
       <div className="w-full max-w-md">
         <Link to="/" className="mb-6 flex flex-col items-center gap-3">
           <img
@@ -277,25 +277,25 @@ function VerifyPage() {
               e.currentTarget.src = "/pwa-192x192.png";
             }}
           />
-          <span className="text-2xl font-bold tracking-tight text-neutral-100">
+          <span className="text-2xl font-bold tracking-tight text-muted-foreground">
             NepARENA
           </span>
         </Link>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+        <div className="rounded-2xl border border-border bg-muted p-6 md:p-8">
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-sky-500/20 ring-1 ring-sky-400/30">
-            <MailCheck className="h-7 w-7 text-sky-300" />
+            <MailCheck className="h-7 w-7 text-sky-600 dark:text-sky-300" />
           </div>
 
-          <h1 className="text-center text-2xl font-bold text-white">
+          <h1 className="text-center text-2xl font-bold text-foreground">
             {otpType === "recovery" ? "Reset your password" : "Enter verification code"}
           </h1>
-          <p className="mt-2 text-center text-sm text-neutral-400">
+          <p className="mt-2 text-center text-sm text-muted-foreground">
             {email.trim() ? (
               <>
                 We sent a 6-digit code to
                 <br />
-                <strong className="text-neutral-100">{email.trim()}</strong>
+                <strong className="text-muted-foreground">{email.trim()}</strong>
               </>
             ) : (
               "Enter your email and the 6-digit code from your inbox."
@@ -305,7 +305,7 @@ function VerifyPage() {
           <form onSubmit={verify} className="mt-6 space-y-5">
             {!initialEmail && (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-neutral-400" htmlFor="verify-email">
+                <label className="text-xs font-medium text-muted-foreground" htmlFor="verify-email">
                   Email
                 </label>
                 <Input
@@ -315,7 +315,7 @@ function VerifyPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@email.com"
-                  className="h-11 border-white/10 bg-white/[0.04] text-white"
+                  className="h-11 border-border bg-muted text-foreground"
                 />
               </div>
             )}
@@ -336,18 +336,18 @@ function VerifyPage() {
               )}
             </Button>
 
-            <p className="text-center text-xs text-neutral-500">
+            <p className="text-center text-xs text-muted-foreground">
               Didn't get the code?{" "}
               <button
                 type="button"
                 onClick={() => void resend()}
                 disabled={resending || !email.trim()}
-                className="text-sky-400 hover:underline disabled:opacity-50"
+                className="text-sky-600 dark:text-sky-400 hover:underline disabled:opacity-50"
               >
                 {resending ? "Sending…" : "Resend code"}
               </button>
               {" · "}
-              <Link to="/auth" className="text-neutral-400 hover:text-neutral-200 hover:underline">
+              <Link to="/auth" className="text-muted-foreground hover:text-muted-foreground hover:underline">
                 Back to sign in
               </Link>
             </p>

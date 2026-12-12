@@ -78,11 +78,11 @@ export function InstallPrompt({ enabled }: { enabled: boolean }) {
       aria-labelledby="install-title"
     >
       <button type="button" className="absolute inset-0" onClick={dismiss} aria-label="Close" />
-      <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl border border-white/12 bg-[#111] p-5 text-center shadow-2xl">
+      <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card p-5 text-center shadow-2xl">
         <button
           type="button"
           onClick={dismiss}
-          className="absolute right-3 top-3 rounded-full p-1 text-neutral-500 hover:text-white"
+          className="absolute right-3 top-3 rounded-full p-1 text-muted-foreground hover:text-foreground"
           aria-label="Not now"
         >
           <X className="h-5 w-5" />
@@ -98,10 +98,10 @@ export function InstallPrompt({ enabled }: { enabled: boolean }) {
             e.currentTarget.src = "/icon-192.png";
           }}
         />
-        <h2 id="install-title" className="mt-3 text-lg font-bold text-white">
+        <h2 id="install-title" className="mt-3 text-lg font-bold text-foreground">
           Install NepARENA
         </h2>
-        <p className="mx-auto mt-1.5 max-w-xs text-sm text-neutral-400">
+        <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted-foreground">
           Faster access to cups, results, and messages.
         </p>
 
@@ -116,11 +116,11 @@ export function InstallPrompt({ enabled }: { enabled: boolean }) {
             {busy ? "Opening…" : "Install"}
           </button>
         ) : (
-          <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-4 text-left text-sm text-neutral-300">
-            <p className="font-semibold text-white">Add on iPhone / iPad</p>
-            <p className="mt-2 text-neutral-400">
+          <div className="mt-5 rounded-xl border border-border bg-muted p-4 text-left text-sm text-muted-foreground">
+            <p className="font-semibold text-foreground">Add on iPhone / iPad</p>
+            <p className="mt-2 text-muted-foreground">
               Tap <Share className="mx-0.5 inline h-4 w-4" /> Share →{" "}
-              <strong className="text-neutral-200">Add to Home Screen</strong>.
+              <strong className="text-muted-foreground">Add to Home Screen</strong>.
             </p>
           </div>
         )}
@@ -128,7 +128,7 @@ export function InstallPrompt({ enabled }: { enabled: boolean }) {
         <button
           type="button"
           onClick={dismiss}
-          className="mt-3 text-sm text-neutral-500 hover:text-white"
+          className="mt-3 text-sm text-muted-foreground hover:text-foreground"
         >
           Not now
         </button>

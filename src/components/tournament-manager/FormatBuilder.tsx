@@ -23,6 +23,13 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
+  FORMAT_KIND_LABELS,
+  formatConfigForGame,
+  getGame,
+  listGames,
+  type TournamentFormatKind,
+} from "@/lib/games";
+import {
   ChevronDown,
   ChevronUp,
   Plus,
@@ -94,7 +101,18 @@ export function FormatBuilder({
     const next = defaultFormatConfig(preset);
     next.points = value.points;
     next.tieBreakers = value.tieBreakers;
+    next.gameId = value.gameId;
+    next.gameMode = value.gameMode;
     onChange(next);
+  };
+
+  const game = getGame(value.gameId);
+  const footballLike = game.id === "efootball" || game.id === "ea_fc";
+
+  const applyGameFormat = (gameId: string, kind: TournamentFormatKind) => {
+    const fc = formatConfigForGame(gameId, kind);
+    fc.config.tieBreakers = value.tieBreakers;
+    onChange(fc.config);
   };
 
   const updateStage = (id: string, patch: Partial<StageDefinition>) => {
@@ -142,7 +160,64 @@ export function FormatBuilder({
   return (
     <div className="space-y-4">
       <div>
+        <p className="mb-2 text-sm font-medium">Game</p>
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Game">
+          {listGames().map((g) => {
+            const selected = g.id === game.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => applyGameFormat(g.id, g.defaultFormat)}
+                className={cn(
+                  "flex min-h-[64px] w-[128px] shrink-0 flex-col items-start justify-center gap-0.5 rounded-xl border px-3 py-2 text-left transition",
+                  selected
+                    ? "border-primary bg-primary/10 ring-1 ring-primary/50"
+                    : "border-border bg-muted hover:bg-muted/70",
+                )}
+              >
+                <span className="text-base leading-none" aria-hidden>{g.theme.iconHint}</span>
+                <span className="text-xs font-semibold">{g.shortName}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-1 text-[11px] text-muted-foreground">{game.description}</p>
+      </div>
+
+      <div>
         <p className="mb-2 text-sm font-medium">How should this tournament work?</p>
+        {!footballLike ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {game.formats.map((k) => {
+              const activePreset = formatConfigForGame(game.id, k).preset;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => applyGameFormat(game.id, k)}
+                  className={cn(
+                    "rounded-xl border px-3 py-2.5 text-left transition",
+                    value.preset === activePreset
+                      ? "border-primary bg-primary/10 ring-1 ring-primary/40"
+                      : "border-border bg-muted hover:bg-muted/70",
+                  )}
+                >
+                  <div className="text-sm font-semibold">{FORMAT_KIND_LABELS[k]}</div>
+                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                    {game.id === "valorant"
+                      ? "Series played as maps — playoffs are BO3 by default."
+                      : game.id === "chess"
+                        ? "Points: win 1, draw ½, loss 0. Pair by score each round."
+                        : "Points from placement + finishes. Lobby rounds decide the table."}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
         <div className="grid gap-2 sm:grid-cols-2">
           {PRESET_OPTIONS.map((p) => (
             <button
@@ -153,7 +228,7 @@ export function FormatBuilder({
                 "rounded-xl border px-3 py-2.5 text-left transition",
                 value.preset === p.value
                   ? "border-primary bg-primary/10"
-                  : "border-white/10 bg-white/[0.03] hover:bg-white/[0.06]",
+                  : "border-border bg-muted hover:bg-muted",
               )}
             >
               <div className="text-sm font-semibold">{p.label}</div>
@@ -163,6 +238,7 @@ export function FormatBuilder({
             </button>
           ))}
         </div>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -228,7 +304,7 @@ export function FormatBuilder({
       </button>
 
       {advanced && (
-        <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+        <div className="space-y-3 rounded-xl border border-border bg-muted p-3">
           <div className="grid grid-cols-3 gap-2">
             {(["win", "draw", "loss"] as const).map((k) => (
               <label key={k} className="text-xs">
@@ -271,7 +347,7 @@ export function FormatBuilder({
                       "rounded-full px-2.5 py-1 text-[11px] font-medium",
                       on
                         ? "bg-primary text-primary-foreground"
-                        : "bg-white/10 text-muted-foreground",
+                        : "bg-muted text-muted-foreground",
                     )}
                   >
                     {on
@@ -290,9 +366,9 @@ export function FormatBuilder({
           {issues.map((iss, i) => (
             <li key={i} className="flex gap-2">
               {iss.level === "error" ? (
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
               ) : (
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
               )}
               <span>{iss.message}</span>
             </li>
@@ -327,9 +403,9 @@ function StageCard({
   onLeagueQualify?: (n: number) => void;
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+    <div className="rounded-xl border border-border bg-muted p-3">
       <div className="mb-2 flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-[11px] font-bold">
           {index + 1}
         </span>
         <Input
@@ -337,7 +413,7 @@ function StageCard({
           value={stage.name}
           onChange={(e) => onChange({ name: e.target.value })}
         />
-        <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+        <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
           {stage.type}
         </span>
         <div className="flex gap-0.5">
@@ -348,7 +424,7 @@ function StageCard({
             <ChevronDown className="h-3.5 w-3.5" />
           </Button>
           {canRemove && (
-            <Button type="button" size="icon" variant="ghost" className="h-7 w-7 text-rose-400" onClick={onRemove}>
+            <Button type="button" size="icon" variant="ghost" className="h-7 w-7 text-rose-600 dark:text-rose-400" onClick={onRemove}>
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           )}

@@ -16,18 +16,18 @@ export function OrganizerSubnav({ title }: { title?: string }) {
       <button
         type="button"
         onClick={() => router.history.back()}
-        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-black/40 px-3 py-1.5 text-sm text-neutral-100 backdrop-blur-md hover:bg-black/60"
+        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground backdrop-blur-md hover:bg-black/60"
       >
         <ArrowLeft className="h-4 w-4" /> Back
       </button>
       <a
         href={homeHref}
-        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-black/40 px-3 py-1.5 text-sm text-neutral-100 backdrop-blur-md hover:bg-black/60"
+        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground backdrop-blur-md hover:bg-black/60"
       >
         <Home className="h-4 w-4" /> Home
       </a>
       {title ? (
-        <span className="ml-1 truncate text-sm font-semibold text-white">{title}</span>
+        <span className="ml-1 truncate text-sm font-semibold text-foreground">{title}</span>
       ) : null}
     </div>
   );

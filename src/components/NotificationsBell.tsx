@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Bell } from "lucide-react";
 import { toast } from "sonner";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 import { subscribeWebPush } from "@/lib/web-push";
 
 type NotifRow = AppNotification & {
@@ -23,12 +25,26 @@ type NotifRow = AppNotification & {
   meta?: Record<string, unknown> | null;
 };
 
+function timeAgoShort(iso: string): string {
+  const diff = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(diff) || diff < 0) return "now";
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 export function NotificationsBell() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState<NotifRow[]>([]);
   const [mutualMap, setMutualMap] = useState<Record<string, boolean>>({});
   const [followingBack, setFollowingBack] = useState<Record<string, boolean>>({});
+  const [actorMap, setActorMap] = useState<Record<string, { name: string; avatar: string | null }>>({});
 
   const load = async () => {
     if (!user) return;
@@ -40,6 +56,22 @@ export function NotificationsBell() {
       .limit(25);
     const rows = (data ?? []) as NotifRow[];
     setItems(rows);
+
+    const allActorIds = [...new Set(rows.map((n) => n.actor_id).filter(Boolean) as string[])];
+    if (allActorIds.length) {
+      const { data: profs } = await supabase
+        .from("profiles")
+        .select("id, username, full_name, avatar_url")
+        .in("id", allActorIds);
+      const amap: Record<string, { name: string; avatar: string | null }> = {};
+      for (const p of (profs ?? []) as { id: string; username: string | null; full_name: string | null; avatar_url: string | null }[]) {
+        amap[p.id] = {
+          name: p.full_name?.trim() || p.username || "Someone",
+          avatar: p.avatar_url ?? null,
+        };
+      }
+      setActorMap(amap);
+    }
 
     const actors = [
       ...new Set(
@@ -220,13 +252,13 @@ export function NotificationsBell() {
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 p-0">
-        <DropdownMenuLabel className="flex items-center justify-between px-3 py-2.5">
-          <span>Notifications</span>
+      <DropdownMenuContent align="end" className="w-[min(92vw,400px)] rounded-2xl p-0">
+        <DropdownMenuLabel className="flex items-center justify-between px-4 py-3">
+          <span className="text-base font-bold">Notifications</span>
           {unread > 0 && (
             <button
               type="button"
-              className="text-xs text-brand-glow hover:underline"
+              className="text-xs font-semibold text-sky-600 hover:underline dark:text-sky-400"
               onClick={markAll}
             >
               Mark all read
@@ -235,62 +267,87 @@ export function NotificationsBell() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="m-0" />
         {items.length === 0 ? (
-          <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-            No notifications
+          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+            No notifications yet
           </div>
         ) : (
-          <div className="max-h-[360px] overflow-y-auto">
-            {items.map((n) => {
-              const isFollow = (n.type ?? "").toLowerCase() === "follow";
-              const actorId = n.actor_id ?? null;
-              const mutual = actorId ? mutualMap[actorId] : false;
-              const iFollow = actorId ? followingBack[actorId] : false;
-
-              return (
-                <DropdownMenuItem
-                  key={n.id}
-                  className="flex flex-col items-start gap-1 px-3 py-2.5 cursor-pointer"
-                  onClick={() => void openNotif(n)}
-                >
-                  <div className="flex w-full items-center gap-2">
-                    <span className="font-medium text-sm truncate flex-1">
-                      {isFollow && mutual ? "You follow each other" : n.title}
-                    </span>
-                    {!n.read_at && (
-                      <span className="h-2 w-2 rounded-full bg-brand shrink-0" />
-                    )}
-                  </div>
-                  {n.body && !isFollow && (
-                    <span className="text-xs text-muted-foreground line-clamp-2">{n.body}</span>
-                  )}
-                  {isFollow && actorId && !iFollow && (
-                    <button
-                      type="button"
-                      onClick={(e) => void followBack(actorId, e)}
-                      className="mt-1 rounded-full bg-sky-500 px-3 py-1 text-[11px] font-semibold text-white hover:bg-sky-400"
-                    >
-                      Follow Back
-                    </button>
-                  )}
-                  {isFollow && mutual && (
-                    <span className="text-[11px] text-emerald-400">You follow each other</span>
-                  )}
-                  {((n.type ?? "").toLowerCase() === "message" || (n.type ?? "").toLowerCase() === "dm") && n.link && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        void openNotif(n);
-                      }}
-                      className="mt-1 rounded-full bg-sky-500/90 px-3 py-1 text-[11px] font-semibold text-white hover:bg-sky-400"
-                    >
-                      Reply
-                    </button>
-                  )}
-                </DropdownMenuItem>
-              );
-            })}
+          <div className="max-h-[70vh] overflow-y-auto pb-2">
+            {[
+              { label: "Today", rows: items.filter((n) => new Date(n.created_at).toDateString() === new Date().toDateString()) },
+              { label: "Earlier", rows: items.filter((n) => new Date(n.created_at).toDateString() !== new Date().toDateString()) },
+            ]
+              .filter((g) => g.rows.length > 0)
+              .map((group) => (
+                <div key={group.label}>
+                  <p className="px-4 pb-1 pt-3 text-sm font-semibold text-foreground">{group.label}</p>
+                  {group.rows.map((n) => {
+                    const isFollow = (n.type ?? "").toLowerCase() === "follow";
+                    const actorId = n.actor_id ?? null;
+                    const actor = actorId ? actorMap[actorId] : undefined;
+                    const mutual = actorId ? mutualMap[actorId] : false;
+                    const iFollow = actorId ? followingBack[actorId] : false;
+                    return (
+                      <DropdownMenuItem
+                        key={n.id}
+                        className="flex cursor-pointer items-start gap-2.5 px-4 py-2 focus:bg-muted"
+                        onClick={() => void openNotif(n)}
+                      >
+                        <Avatar className="mt-0.5 h-11 w-11 shrink-0">
+                          <AvatarImage src={actor?.avatar ?? undefined} />
+                          <AvatarFallback className="text-[11px]">
+                            {actor ? actor.name.slice(0, 2).toUpperCase() : <Bell className="h-4 w-4" />}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] leading-snug text-foreground">
+                            {actor && !n.title.startsWith(actor.name) ? (
+                              <span className="font-semibold">{actor.name} </span>
+                            ) : null}
+                            <span className={cn(!n.read_at && "font-medium")}>
+                              {isFollow && mutual ? "You follow each other" : n.title}
+                            </span>
+                            {n.body && !isFollow ? (
+                              <span className="text-muted-foreground"> {n.body}</span>
+                            ) : null}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {timeAgoShort(n.created_at)}
+                            {!n.read_at ? " · unread" : ""}
+                          </p>
+                          {isFollow && actorId && !iFollow && (
+                            <button
+                              type="button"
+                              onClick={(e) => void followBack(actorId, e)}
+                              className="mt-1.5 rounded-lg bg-sky-500 px-3 py-1 text-[11px] font-semibold text-white hover:bg-sky-400"
+                            >
+                              Follow Back
+                            </button>
+                          )}
+                          {isFollow && mutual && (
+                            <span className="mt-1 block text-[11px] text-emerald-600 dark:text-emerald-400">You follow each other</span>
+                          )}
+                          {((n.type ?? "").toLowerCase() === "message" || (n.type ?? "").toLowerCase() === "dm") && n.link && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                void openNotif(n);
+                              }}
+                              className="mt-1.5 rounded-lg bg-sky-500/90 px-3 py-1 text-[11px] font-semibold text-white hover:bg-sky-400"
+                            >
+                              Reply
+                            </button>
+                          )}
+                        </div>
+                        {!n.read_at && (
+                          <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" aria-label="Unread" />
+                        )}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </div>
+              ))}
           </div>
         )}
       </DropdownMenuContent>

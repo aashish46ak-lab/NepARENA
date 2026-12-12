@@ -245,6 +245,14 @@
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
 }
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+.heart-pop {
+  animation: heart-pop 0.35s ease;
+}
 
 /* Interactive press feel — cards / buttons */
 .na-press {
@@ -255,6 +263,40 @@
 }
 .na-press:active {
   transform: scale(0.98);
+}
+
+/* Touch targets: on coarse pointers (phones/tablets) interactive controls
+   meet the 44px guideline. Dense data tables keep their compact sizing —
+   mobile replaces those tables with cards anyway. */
+@media (pointer: coarse) {
+  button:not(table button):not(p button):not(span button),
+  a[data-touch-target] {
+    min-height: 44px;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  select,
+  textarea {
+    min-height: 44px;
+    /* 16px prevents iOS Safari auto-zoom when focusing fields */
+    font-size: 16px;
+  }
+}
+
+/* Phone hygiene: never allow sideways page scroll from stray wide elements;
+   media always fits its container. `clip` (not hidden) keeps sticky working. */
+html,
+body {
+  overflow-x: clip;
+}
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+img,
+video,
+canvas,
+iframe,
+svg {
+  max-width: 100%;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .na-press:hover {
@@ -312,25 +354,89 @@ html.light .bg-white\/\[0\.04\],
 html.light .bg-white\/\[0\.06\],
 html.light .bg-white\/\[0\.07\],
 html.light .bg-white\/5,
-html.light .bg-white\/10 { background-color: #e8e8ec !important; }
+html.light .bg-white\/10,
+html.light .bg-white\/8 { background-color: #e8e8ec !important; }
 html.light .bg-black\/40,
 html.light .bg-black\/30,
 html.light .bg-\[\#0a0a0a\],
+html.light .bg-\[\#0a0a0a\]\/90,
+html.light .bg-\[\#0a0a0a\]\/95,
 html.light .bg-\[\#0c0c0c\],
+html.light .bg-\[\#0d111a\],
+html.light .bg-\[\#0b0f19\],
+html.light .bg-\[\#0f0f0f\],
 html.light .bg-\[\#121214\],
+html.light .bg-\[\#121212\],
+html.light .bg-\[\#121826\],
+html.light .bg-\[\#141414\],
+html.light .bg-\[\#141416\]\/98,
 html.light .bg-\[\#161616\],
 html.light .bg-\[\#161618\],
 html.light .bg-\[\#1c1c1e\] {
   background-color: #ffffff !important;
   color: #0a0a0a !important;
 }
+html.light .text-neutral-100,
+html.light .text-neutral-200 { color: #18181b !important; }
 html.light .text-neutral-300,
-html.light .text-neutral-200 { color: #3f3f46 !important; }
+html.light .text-slate-200,
+html.light .text-slate-300 { color: #3f3f46 !important; }
+html.light .text-neutral-400,
+html.light .text-slate-400 { color: #52525b !important; }
+html.light .text-neutral-500,
+html.light .text-slate-500 { color: #6b7280 !important; }
+html.light .text-slate-600 { color: #4b5563 !important; }
 html.light .hover\:text-white:hover { color: #0a0a0a !important; }
+html.light .hover\:text-neutral-200:hover { color: #18181b !important; }
 html.light .hover\:bg-white\/\[0\.04\]:hover,
 html.light .hover\:bg-white\/\[0\.05\]:hover,
 html.light .hover\:bg-white\/\[0\.06\]:hover,
+html.light .hover\:bg-white\/8:hover,
 html.light .hover\:bg-white\/10:hover { background-color: #e8e8ec !important; }
+
+/* Status / brand text stays readable on light surfaces */
+html.light .text-sky-300,
+html.light .text-sky-400 { color: #0369a1 !important; }
+html.light .text-emerald-300,
+html.light .text-emerald-400 { color: #047857 !important; }
+html.light .text-amber-300,
+html.light .text-amber-400 { color: #b45309 !important; }
+html.light .text-rose-300,
+html.light .text-rose-400 { color: #be123c !important; }
+html.light .text-violet-200,
+html.light .text-violet-300 { color: #6d28d9 !important; }
+
+/* Keep white text on solid coloured CTAs in light mode */
+html.light [class*="bg-emerald-6"],
+html.light [class*="bg-blue-6"],
+html.light [class*="bg-sky-6"],
+html.light [class*="bg-red-6"],
+html.light [class*="bg-rose-6"],
+html.light [class*="bg-violet-6"],
+html.light .bg-emerald-600,
+html.light .bg-blue-600 { color: #fff !important; }
+html.light [class*="bg-emerald-6"] .text-white,
+html.light [class*="bg-blue-6"] .text-white,
+html.light [class*="bg-sky-6"] .text-white,
+html.light [class*="bg-red-6"] .text-white,
+html.light [class*="bg-rose-6"] .text-white,
+html.light .btn-primary-high-contrast,
+html.light .btn-destructive-high-contrast { color: #fff !important; }
+
+/* Inputs, selects and popovers in both themes */
+html.light input,
+html.light textarea,
+html.light select,
+html.light [role="combobox"] {
+  background-color: #ffffff;
+  color: #0a0a0a;
+  border-color: #d4d4d8;
+}
+html.light [role="dialog"],
+html.light [role="menu"],
+html.light [data-radix-popper-content-wrapper] > * {
+  color: #0a0a0a;
+}
 
 html,
 body {

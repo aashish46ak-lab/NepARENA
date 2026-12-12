@@ -12,7 +12,7 @@ import { Loader2, Search, UserPlus, ClipboardList, Filter, CheckCircle2, Clock }
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { TournamentData } from "./shared";
-import { handleError, sanitizeFilterValue } from "@/lib/security";
+import { handleError, safeOrFilter } from "@/lib/security";
 
 type PaymentFilter = "all" | "paid" | "unpaid";
 
@@ -40,9 +40,9 @@ function paymentStatusBadge(status: ReturnType<typeof paymentStatusLabel>) {
       variant="outline"
       className={cn(
         "text-[10px] px-2 py-0.5",
-        status === "Paid" && "border-emerald-500/40 text-emerald-300 bg-emerald-500/10",
-        status === "Pending" && "border-amber-500/40 text-amber-300 bg-amber-500/10",
-        status === "Unpaid" && "border-slate-500/40 text-slate-300 bg-slate-500/10"
+        status === "Paid" && "border-emerald-500/40 text-emerald-600 dark:text-emerald-300 bg-emerald-500/10",
+        status === "Pending" && "border-amber-500/40 text-amber-600 dark:text-amber-300 bg-amber-500/10",
+        status === "Unpaid" && "border-slate-500/40 text-muted-foreground bg-slate-500/10"
       )}
     >
       {status === "Paid" ? (
@@ -115,11 +115,10 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
     setQ(needle);
     if (!needle.trim()) return setResults([]);
     setSearching(true);
-    const sanitized = sanitizeFilterValue(needle);
     const { data: rows } = await supabase
       .from("profiles")
       .select("*")
-      .or(`username.ilike.%${sanitized}%,full_name.ilike.%${sanitized}%,favourite_club.ilike.%${sanitized}%`)
+      .or(safeOrFilter({ username: needle, full_name: needle, favourite_club: needle }))
       .eq("is_suspended", false)
       .limit(10);
     setResults(((rows ?? []) as Profile[]).filter((p) => !participantIds.has(p.id)));
@@ -252,7 +251,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
           Pick an existing form, filter by payment status, and add players to this tournament as approved.
         </p>
         {!organizerId ? (
-          <p className="text-xs text-amber-400">Tournament has no organizer linked — cannot load forms.</p>
+          <p className="text-xs text-amber-600 dark:text-amber-400">Tournament has no organizer linked — cannot load forms.</p>
         ) : formsQ.isPending ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
@@ -295,7 +294,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
                       >
                         <Filter className="h-3 w-3" />
                         {filter.charAt(0).toUpperCase() + filter.slice(1)}
-                        <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">{count}</span>
+                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{count}</span>
                       </Button>
                     );
                   })}
@@ -307,7 +306,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
                     <Button
                       variant="outline"
                       size="sm"
-                      className="gap-1.5 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                      className="gap-1.5 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/10"
                       disabled={bulkImporting !== null}
                       onClick={() => void bulkImportByPayment("paid")}
                     >
@@ -319,7 +318,7 @@ export function InvitationsTab({ tournament, data }: { tournament: Tournament; d
                     <Button
                       variant="outline"
                       size="sm"
-                      className="gap-1.5 border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                      className="gap-1.5 border-amber-500/40 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10"
                       disabled={bulkImporting !== null}
                       onClick={() => void bulkImportByPayment("unpaid")}
                     >

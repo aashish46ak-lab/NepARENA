@@ -3,6 +3,7 @@
  * Tournament manager / eFootball cores are independent of this module.
  */
 import { supabase } from "./supabase";
+import { escapeLikePattern, safeOrFilter } from "./security";
 
 export const PLATFORM_NAME = "NepARENA";
 
@@ -33,8 +34,17 @@ export type Organizer = {
   website_url: string | null;
   contact_email: string | null;
   primary_game?: string | null;
+  /** All activated games (migration 66); falls back to parsing primary_game. */
+  games?: string[] | null;
+  /** Stable per-organizer dashboard identifier (migration 62); falls back to id pre-migration. */
+  dashboard_id?: string | null;
   created_at?: string;
 };
+
+/** The dashboard_id used in /:orgname/dashboard/:dashboardid URLs. */
+export function dashboardIdOf(org?: { dashboard_id?: string | null; id?: string } | null): string | null {
+  return org?.dashboard_id || org?.id || null;
+}
 
 export type OrganizerMemberRole = MemberRole;
 
@@ -59,7 +69,7 @@ export function isSuperAdminEmail(email?: string | null): boolean {
 }
 
 const ORG_SELECT =
-  "id, name, slug, logo_url, banner_url, description, tagline, primary_color, secondary_color, website_url, contact_email, is_verified, status, created_at, owner_user_id, primary_game";
+  "id, name, slug, logo_url, banner_url, description, tagline, primary_color, secondary_color, website_url, contact_email, is_verified, status, created_at, owner_user_id, primary_game, dashboard_id, games";
 const ORG_SELECT_MIN =
   "id, name, slug, logo_url, description, is_verified, status, created_at, primary_game";
 
@@ -81,6 +91,12 @@ function mapOrgRow(row: Record<string, unknown> | null): Organizer | null {
     website_url: (row.website_url as string) ?? null,
     contact_email: (row.contact_email as string) ?? null,
     primary_game: (row.primary_game as string) ?? null,
+    games: Array.isArray(row.games)
+      ? (row.games as string[])
+      : typeof row.games === "string" && row.games
+        ? (row.games as string).split(/[,\s]+/).filter(Boolean)
+        : null,
+    dashboard_id: (row.dashboard_id as string) ?? null,
     created_at: row.created_at as string | undefined,
   };
 }
@@ -117,8 +133,30 @@ export async function listAllOrganizers(): Promise<Organizer[]> {
     .filter((o): o is Organizer => !!o);
 }
 
-export async function getOrganizerBySlug(slug: string): Promise<Organizer | null> {
-  const raw = decodeURIComponent((slug || "").trim());
+export async function getOrganizerById(id: string): Promise<Organizer | null> {
+  if (!id) return null;
+  let { data, error } = await supabase
+    .from("organizers")
+    .select(ORG_SELECT)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    // Pre-migration-62 fallback (dashboard_id column not present yet).
+    const retry = await supabase.from("organizers").select(ORG_SELECT_MIN).eq("id", id).maybeSingle();
+    data = retry.data as typeof data;
+    error = retry.error;
+  }
+  if (error) {
+    console.warn("getOrganizerById", error.message);
+    return null;
+  }
+  const org = mapOrgRow(data as Record<string, unknown> | null);
+  if (!org) return null;
+  if (["deleted", "rejected", "suspended"].includes(org.status)) return null;
+  return org;
+}
+
+export async function getOrganizerBySlug(slug: string): Promise<Organizer | null> {  const raw = decodeURIComponent((slug || "").trim());
   if (!raw) return null;
   const candidates = Array.from(
     new Set([raw, raw.toLowerCase(), raw.replace(/\s+/g, "-").toLowerCase()].filter(Boolean)),
@@ -148,7 +186,7 @@ export async function getOrganizerBySlug(slug: string): Promise<Organizer | null
   const { data: byName } = await supabase
     .from("organizers")
     .select(ORG_SELECT_MIN)
-    .ilike("name", `%${raw.replace(/-/g, " ")}%`)
+    .ilike("name", `%${escapeLikePattern(raw.replace(/-/g, " "))}%`)
     .limit(1)
     .maybeSingle();
   const named = mapOrgRow(byName as Record<string, unknown> | null);
@@ -501,7 +539,11 @@ export async function listOrganizerMemberships(
 
   if (!rows.length) return [];
   const ids = rows.map((r) => r.organizer_id);
-  const { data: orgs } = await supabase.from("organizers").select(ORG_SELECT_MIN).in("id", ids);
+  let { data: orgs, error: orgsError } = await supabase.from("organizers").select(ORG_SELECT).in("id", ids);
+  if (orgsError) {
+    const retry = await supabase.from("organizers").select(ORG_SELECT_MIN).in("id", ids);
+    orgs = retry.data as typeof orgs;
+  }
   const map = new Map(
     ((orgs ?? []) as Record<string, unknown>[])
       .map((r) => mapOrgRow(r))
@@ -515,6 +557,19 @@ export async function listOrganizerMemberships(
 }
 
 export async function listOrganizerTeam(organizerId: string): Promise<OrganizerTeamMember[]> {
+  // Public team read goes through a SECURITY DEFINER RPC so `organizer_members`
+  // itself can stay private to a tenant (no cross-organizer enumeration).
+  const { data: rpc, error } = await supabase.rpc("list_organizer_team", {
+    p_organizer_id: organizerId,
+  });
+  if (!error && Array.isArray(rpc)) {
+    return (rpc as OrganizerTeamMember[]).sort(
+      (a, b) =>
+        (({ owner: 0, admin: 1, moderator: 2 } as Record<string, number>)[a.role] ?? 9) -
+        (({ owner: 0, admin: 1, moderator: 2 } as Record<string, number>)[b.role] ?? 9),
+    );
+  }
+
   const { data: members } = await supabase
     .from("organizer_members")
     .select("user_id, role")
@@ -550,7 +605,7 @@ export async function searchProfilesForTeam(q: string, limit = 12) {
   const { data } = await supabase
     .from("profiles")
     .select("id, username, full_name, avatar_url")
-    .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
+    .or(safeOrFilter({ username: q, full_name: q }))
     .limit(limit);
   return data ?? [];
 }

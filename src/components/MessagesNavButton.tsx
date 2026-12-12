@@ -35,14 +35,14 @@ export function MessagesNavButton({ className }: { className?: string }) {
     <Link
       to="/messages"
       className={cn(
-        "relative flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-sm font-medium text-neutral-200 transition hover:border-white/20 hover:bg-white/[0.07]",
+        "relative flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-muted px-3.5 text-sm font-medium text-muted-foreground transition hover:border-border hover:bg-muted",
         unread > 0 && "border-rose-500/40 bg-rose-500/10",
         className,
       )}
       aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
     >
       <span className="relative">
-        <MessageCircle className={cn("h-4 w-4", unread > 0 && "text-rose-300")} />
+        <MessageCircle className={cn("h-4 w-4", unread > 0 && "text-rose-600 dark:text-rose-300")} />
         {unread > 0 && (
           <span className="absolute -right-1 -top-1 flex h-2.5 w-2.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-60" />

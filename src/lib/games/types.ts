@@ -8,7 +8,9 @@ export type GameId =
   | "free_fire"
   | "pubg"
   | "mlbb"
-  | "ea_fc";
+  | "ea_fc"
+  | "valorant"
+  | "chess";
 
 export type ParticipantMode = "solo" | "duo" | "squad" | "team_5v5" | "1v1";
 
@@ -18,6 +20,7 @@ export type TournamentFormatKind =
   | "double_elimination"
   | "group_knockout"
   | "battle_royale_rounds"
+  | "br_groups_final"
   | "swiss";
 
 export type SeriesFormat = "bo1" | "bo3" | "bo5";

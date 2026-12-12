@@ -56,7 +56,7 @@ export function MyMatches({ tournament, matches, matchdays, allParticipants, pla
 
       {pending.length > 0 && (
         <div className="space-y-2 max-w-lg">
-          <p className="text-xs font-semibold text-red-400 flex items-center gap-1.5">
+          <p className="text-xs font-semibold text-red-600 dark:text-red-400 flex items-center gap-1.5">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />

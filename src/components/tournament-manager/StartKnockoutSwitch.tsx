@@ -50,7 +50,7 @@ export function StartKnockoutSwitch({
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border/60 px-3 py-2 text-xs font-semibold">
       <Switch checked={on} disabled={busy || data.matches.length === 0} onCheckedChange={(v) => void toggle(v)} />
-      <span className={on ? "text-emerald-300" : "text-muted-foreground"}>Start knockout</span>
+      <span className={on ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground"}>Start knockout</span>
     </label>
   );
 }

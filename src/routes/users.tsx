@@ -51,13 +51,13 @@ function PlatformUsersPage() {
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <Users className="h-6 w-6" /> Users
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Registered players on {PLATFORM_NAME}. Open a profile to follow them.
         </p>
         {isLoading && (
-          <p className="mt-8 text-sm text-neutral-500">Loading…</p>
+          <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
         )}
-        <ul className="mt-8 divide-y divide-white/5 rounded-2xl border border-white/10">
+        <ul className="mt-8 divide-y divide-border rounded-2xl border border-border">
           {users.map((u) => {
             const label = u.full_name || u.username || "Player";
             return (
@@ -65,7 +65,7 @@ function PlatformUsersPage() {
                 <Link
                   to="/members/$id"
                   params={{ id: u.id }}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03]"
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-muted"
                 >
                   {u.avatar_url ? (
                     <img
@@ -74,13 +74,13 @@ function PlatformUsersPage() {
                       className="h-10 w-10 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-neutral-800 text-xs font-semibold">
+                    <div className="grid h-10 w-10 place-items-center rounded-full bg-muted text-xs font-semibold">
                       {label.slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0">
                     <p className="truncate font-medium">{label}</p>
-                    <p className="truncate text-xs text-neutral-500">
+                    <p className="truncate text-xs text-muted-foreground">
                       @{u.username ?? "user"}
                     </p>
                   </div>
@@ -90,7 +90,7 @@ function PlatformUsersPage() {
           })}
         </ul>
         {!isLoading && users.length === 0 && (
-          <p className="mt-6 text-sm text-neutral-500">No users yet.</p>
+          <p className="mt-6 text-sm text-muted-foreground">No users yet.</p>
         )}
       </div>
     </PageShell>

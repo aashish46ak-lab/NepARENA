@@ -61,23 +61,40 @@ export function BrLeaderboard({
   if (isLoading) {
     return (
       <div className="flex justify-center py-10">
-        <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   if (!rows.length) {
     return (
-      <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm text-neutral-500">
+      <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
         No verified results yet. Standings appear after organizers verify match scores.
       </p>
     );
   }
 
   return (
-    <div className={cn("overflow-x-auto rounded-xl border border-white/10", className)}>
+    <>
+      <div className={cn("space-y-1.5 sm:hidden", className)}>
+        {rows.map((r, i) => (
+          <div key={r.participant_id} className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5">
+            <span className="w-6 shrink-0 text-center text-xs font-bold text-muted-foreground">
+              {i === 0 ? <Trophy className="inline h-4 w-4 text-amber-600 dark:text-amber-400" /> : i + 1}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.team_name || r.player_name}</span>
+            <span className="shrink-0 text-right">
+              <span className="block text-base font-extrabold tabular-nums">{r.total_points}<span className="ml-0.5 text-[9px] font-semibold text-muted-foreground">PTS</span></span>
+              <span className="block text-[10px] tabular-nums text-muted-foreground">
+                Place {r.placement_points} · Kills {r.kill_points} · {r.matches} matches
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+    <div className={cn("hidden overflow-x-auto rounded-xl border border-border sm:block", className)}>
       <table className="w-full min-w-[520px] text-left text-sm">
-        <thead className="border-b border-white/10 bg-white/[0.03] text-[11px] uppercase tracking-wider text-neutral-500">
+        <thead className="border-b border-border bg-muted text-[11px] uppercase tracking-wider text-muted-foreground">
           <tr>
             <th className="px-3 py-2.5">#</th>
             <th className="px-3 py-2.5">Team / Player</th>
@@ -89,19 +106,20 @@ export function BrLeaderboard({
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.participant_id} className="border-b border-white/5 hover:bg-white/[0.03]">
-              <td className="px-3 py-2.5 font-semibold text-neutral-400">
-                {i === 0 ? <Trophy className="inline h-4 w-4 text-amber-400" /> : i + 1}
+            <tr key={r.participant_id} className="border-b border-border hover:bg-muted">
+              <td className="px-3 py-2.5 font-semibold text-muted-foreground">
+                {i === 0 ? <Trophy className="inline h-4 w-4 text-amber-600 dark:text-amber-400" /> : i + 1}
               </td>
-              <td className="px-3 py-2.5 font-medium text-white">{r.team_name || r.player_name}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums text-neutral-400">{r.matches}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums text-neutral-300">{r.placement_points}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums text-neutral-300">{r.kill_points}</td>
-              <td className="px-3 py-2.5 text-right font-bold tabular-nums text-white">{r.total_points}</td>
+              <td className="px-3 py-2.5 font-medium text-foreground">{r.team_name || r.player_name}</td>
+              <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{r.matches}</td>
+              <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{r.placement_points}</td>
+              <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{r.kill_points}</td>
+              <td className="px-3 py-2.5 text-right font-bold tabular-nums text-foreground">{r.total_points}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    </>
   );
 }

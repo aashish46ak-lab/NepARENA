@@ -31,6 +31,7 @@ type Req = {
   description: string | null;
   status: string;
   admin_note: string | null;
+  social_links?: { games?: string[]; game?: string } | null;
   created_at: string;
 };
 
@@ -57,7 +58,7 @@ export function OrganizerRequestsPanel() {
     let q = supabase
       .from("organizer_requests")
       .select(
-        "id, user_id, org_name, contact_name, contact_email, contact_phone, logo_url, banner_url, theme_id, description, status, admin_note, created_at",
+        "id, user_id, org_name, contact_name, contact_email, contact_phone, logo_url, banner_url, theme_id, description, status, admin_note, social_links, created_at",
       )
       .order("created_at", { ascending: false })
       .limit(100);
@@ -129,11 +130,18 @@ export function OrganizerRequestsPanel() {
             if (!exists) break;
             slug = `${baseSlug}-${i + 2}`;
           }
+          const appliedGames =
+            Array.isArray(req.social_links?.games) && req.social_links.games.length
+              ? req.social_links.games
+              : req.social_links?.game
+                ? [req.social_links.game]
+                : [];
           const payload = {
             name: req.org_name,
             logo_url: req.logo_url,
             banner_url: req.banner_url,
             description: req.description,
+            primary_game: appliedGames.length ? appliedGames.join(",") : null,
             status: "active" as const,
             is_verified: true,
             owner_user_id: req.user_id,
@@ -275,7 +283,7 @@ export function OrganizerRequestsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Organizer requests</h2>
-          <p className="text-sm text-neutral-500">Review applications · message applicants</p>
+          <p className="text-sm text-muted-foreground">Review applications · message applicants</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {["pending", "changes_requested", "approved", "rejected", "all"].map((f) => (
@@ -285,27 +293,27 @@ export function OrganizerRequestsPanel() {
               onClick={() => setFilter(f)}
               className={cn(
                 "rounded-full px-3 py-1 text-xs capitalize",
-                filter === f ? "bg-neutral-100 text-black" : "bg-white/5 text-neutral-400",
+                filter === f ? "bg-foreground text-black" : "bg-muted text-muted-foreground",
               )}
             >
               {f.replace("_", " ")}
             </button>
           ))}
-          <Button size="sm" variant="outline" className="border-white/15" onClick={() => void load()}>
+          <Button size="sm" variant="outline" className="border-border" onClick={() => void load()}>
             <RefreshCw className="h-3.5 w-3.5" />
           </Button>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
-        <div className="max-h-[520px] overflow-y-auto rounded-2xl border border-white/10 lg:col-span-2">
+        <div className="max-h-[520px] overflow-y-auto rounded-2xl border border-border lg:col-span-2">
           {loading && (
             <div className="grid place-items-center py-16">
-              <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
           )}
           {!loading && list.length === 0 && (
-            <p className="p-6 text-sm text-neutral-500">No requests</p>
+            <p className="p-6 text-sm text-muted-foreground">No requests</p>
           )}
           {list.map((r) => (
             <button
@@ -313,20 +321,20 @@ export function OrganizerRequestsPanel() {
               type="button"
               onClick={() => setActive(r.id)}
               className={cn(
-                "flex w-full items-start gap-3 border-b border-white/5 px-4 py-3 text-left hover:bg-white/[0.04]",
-                active === r.id && "bg-white/[0.06]",
+                "flex w-full items-start gap-3 border-b border-border px-4 py-3 text-left hover:bg-muted",
+                active === r.id && "bg-muted",
               )}
             >
               {r.logo_url ? (
                 <img src={r.logo_url} alt="" className="h-10 w-10 rounded-lg object-cover" />
               ) : (
-                <div className="grid h-10 w-10 place-items-center rounded-lg bg-neutral-800 text-xs font-bold">
+                <div className="grid h-10 w-10 place-items-center rounded-lg bg-muted text-xs font-bold">
                   {r.org_name.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{r.org_name}</p>
-                <p className="truncate text-xs text-neutral-500">{r.contact_email}</p>
+                <p className="truncate text-xs text-muted-foreground">{r.contact_email}</p>
                 <Badge variant="secondary" className="mt-1 text-[10px] uppercase">
                   {r.status}
                 </Badge>
@@ -335,9 +343,9 @@ export function OrganizerRequestsPanel() {
           ))}
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 lg:col-span-3">
+        <div className="rounded-2xl border border-border bg-muted p-4 lg:col-span-3">
           {!current ? (
-            <p className="py-16 text-center text-sm text-neutral-500">Select a request</p>
+            <p className="py-16 text-center text-sm text-muted-foreground">Select a request</p>
           ) : (
             <div className="space-y-4">
               {current.banner_url && (
@@ -345,12 +353,12 @@ export function OrganizerRequestsPanel() {
               )}
               <div>
                 <h3 className="text-lg font-semibold">{current.org_name}</h3>
-                <p className="text-sm text-neutral-400">
+                <p className="text-sm text-muted-foreground">
                   {current.contact_name || "—"} · {current.contact_email}
                   {current.contact_phone ? ` · ${current.contact_phone}` : ""}
                 </p>
                 {current.description && (
-                  <p className="mt-2 text-sm text-neutral-300">{current.description}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{current.description}</p>
                 )}
               </div>
 
@@ -372,7 +380,7 @@ export function OrganizerRequestsPanel() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-white/15"
+                  className="border-border"
                   disabled={busy}
                   onClick={() => void setStatus(current.id, "changes_requested")}
                 >
@@ -381,7 +389,7 @@ export function OrganizerRequestsPanel() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-rose-300"
+                  className="text-rose-600 dark:text-rose-300"
                   disabled={busy}
                   onClick={() => void setStatus(current.id, "rejected")}
                 >
@@ -389,8 +397,8 @@ export function OrganizerRequestsPanel() {
                 </Button>
               </div>
 
-              <div className="border-t border-white/10 pt-3">
-                <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-neutral-400">
+              <div className="border-t border-border pt-3">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <MessageCircle className="h-3.5 w-3.5" /> Direct message
                 </p>
                 <div className="mb-2 max-h-40 space-y-1.5 overflow-y-auto">
@@ -401,7 +409,7 @@ export function OrganizerRequestsPanel() {
                         "max-w-[85%] rounded-2xl px-3 py-1.5 text-sm",
                         m.is_from_admin
                           ? "ml-auto bg-sky-600/90 text-white"
-                          : "bg-white/10 text-neutral-100",
+                          : "bg-muted text-muted-foreground",
                       )}
                     >
                       {m.body}

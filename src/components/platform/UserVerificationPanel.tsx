@@ -92,7 +92,7 @@ export function UserVerificationPanel() {
   return (
     <div className="space-y-4">
       <div className="relative w-full sm:max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="pl-9"
           placeholder="Search by name or username…"
@@ -102,16 +102,16 @@ export function UserVerificationPanel() {
       </div>
       {isLoading && (
         <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       )}
-      <div className="overflow-hidden rounded-2xl border border-white/10">
+      <div className="overflow-hidden rounded-2xl border border-border">
         {filtered.map((u) => {
           const name = u.full_name || u.username || "User";
           return (
             <div
               key={u.id}
-              className="flex flex-col gap-3 border-b border-white/5 px-4 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 border-b border-border px-4 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between"
             >
               <Link
                 to="/members/$id"
@@ -124,12 +124,12 @@ export function UserVerificationPanel() {
                 </Avatar>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <p className="truncate font-medium text-white">{name}</p>
+                    <p className="truncate font-medium text-foreground">{name}</p>
                     {u.is_verified && (
-                      <BadgeCheck className="h-4 w-4 shrink-0 text-sky-400" aria-label="Verified" />
+                      <BadgeCheck className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-label="Verified" />
                     )}
                   </div>
-                  <p className="truncate text-xs text-neutral-500">
+                  <p className="truncate text-xs text-muted-foreground">
                     {u.username ? `@${u.username}` : u.id.slice(0, 8)}
                   </p>
                 </div>
@@ -139,7 +139,7 @@ export function UserVerificationPanel() {
                 variant={u.is_verified ? "outline" : "default"}
                 className={
                   u.is_verified
-                    ? "shrink-0 border-white/15"
+                    ? "shrink-0 border-border"
                     : "shrink-0 bg-sky-500 text-white hover:bg-sky-400"
                 }
                 disabled={busyId === u.id}
@@ -158,7 +158,7 @@ export function UserVerificationPanel() {
           );
         })}
         {!isLoading && !filtered.length && (
-          <p className="p-6 text-sm text-neutral-500">No users match.</p>
+          <p className="p-6 text-sm text-muted-foreground">No users match.</p>
         )}
       </div>
     </div>

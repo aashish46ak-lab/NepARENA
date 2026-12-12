@@ -61,7 +61,7 @@ export function ManagerBracketTab({
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Trophy className="h-4 w-4 text-amber-400" />
+            <Trophy className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             Knockout bracket
           </h2>
           <p className="text-[11px] text-muted-foreground">Official tree · zoom · download</p>
@@ -84,7 +84,7 @@ export function ManagerBracketTab({
           <Trophy className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />
           <p className="text-sm font-semibold">Knockout not public yet</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Finish groups, then use <span className="text-sky-300">Start playoffs</span> to pick
+            Finish groups, then use <span className="text-sky-600 dark:text-sky-300">Start playoffs</span> to pick
             qualifiers and seed this bracket.
           </p>
           {canSetup && (

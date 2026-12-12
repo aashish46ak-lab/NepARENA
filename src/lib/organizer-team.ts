@@ -17,11 +17,22 @@ export type OrganizerTeamMember = OrganizerMember & {
 export async function listOrganizerTeam(
   organizerId: string,
 ): Promise<OrganizerTeamMember[]> {
-  const { data, error } = await supabase
+  const { data: rpc, error } = await supabase.rpc("list_organizer_team", {
+    p_organizer_id: organizerId,
+  });
+  if (!error && Array.isArray(rpc)) {
+    return (rpc as OrganizerTeamMember[]).sort(
+      (a, b) =>
+        (({ owner: 0, admin: 1, moderator: 2, editor: 3, viewer: 4 } as Record<string, number>)[a.role] ?? 9) -
+        (({ owner: 0, admin: 1, moderator: 2, editor: 3, viewer: 4 } as Record<string, number>)[b.role] ?? 9),
+    );
+  }
+
+  const { data, error: tableError } = await supabase
     .from("organizer_members")
     .select("organizer_id, user_id, role")
     .eq("organizer_id", organizerId);
-  if (error) throw new Error(error.message);
+  if (tableError) throw new Error(tableError.message);
   const rows = (data ?? []) as OrganizerMember[];
   const ids = rows.map((r) => r.user_id);
   if (!ids.length) return [];

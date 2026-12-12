@@ -94,7 +94,7 @@ export function CommunityLinksPanel({ organizerId }: { organizerId?: string | nu
       }
     >
       {!organizerId && (
-        <p className="mb-3 text-sm text-amber-300/90">Select an organizer workspace to manage its links.</p>
+        <p className="mb-3 text-sm text-amber-600 dark:text-amber-300/90">Select an organizer workspace to manage its links.</p>
       )}
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
@@ -104,7 +104,7 @@ export function CommunityLinksPanel({ organizerId }: { organizerId?: string | nu
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((l) => (
             <div key={l.id} className="flex items-center gap-3 rounded-lg border border-border/60 p-3">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted">
                 <PlatformIcon platform={l.platform} />
               </div>
               <div className="min-w-0 flex-1">

@@ -121,15 +121,15 @@ function AuthPage() {
           height={256}
           className="mx-auto mb-5 h-36 w-36 object-contain"
         />
-        <h1 className="text-2xl font-bold text-white">{mode === "login" ? "Welcome back" : "Create account"}</h1>
-        <p className="mt-1 text-sm text-neutral-400">NepARENA — multi-organizer esports</p>
+        <h1 className="text-2xl font-bold text-foreground">{mode === "login" ? "Welcome back" : "Create account"}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">NepARENA — multi-organizer esports</p>
       </div>
-      <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+      <div className="space-y-4 rounded-2xl border border-border bg-muted p-6">
         {mode === "signup" && (
           <div className="space-y-1.5">
             <Label>Name</Label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+              <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input className="pl-10" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
             </div>
           </div>
@@ -137,16 +137,16 @@ function AuthPage() {
         <div className="space-y-1.5">
           <Label>Email</Label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input className="pl-10" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
           </div>
         </div>
         <div className="space-y-1.5">
           <Label>Password</Label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input className="pl-10 pr-10" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-            <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500" onClick={() => setShowPw((v) => !v)}>
+            <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" onClick={() => setShowPw((v) => !v)}>
               {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
@@ -154,12 +154,12 @@ function AuthPage() {
         <Button className="w-full" disabled={busy} onClick={() => void (mode === "login" ? login() : signup())}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "login" ? <><LogIn className="mr-2 h-4 w-4" /> Sign in</> : <><UserPlus className="mr-2 h-4 w-4" /> Sign up</>}
         </Button>
-        <button type="button" className="w-full text-center text-sm text-sky-400 hover:underline" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
+        <button type="button" className="w-full text-center text-sm text-sky-600 dark:text-sky-400 hover:underline" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
           {mode === "login" ? "Need an account? Sign up" : "Already have an account? Sign in"}
         </button>
       </div>
-      <p className="mt-6 text-center text-xs text-neutral-500">
-        <Link to="/" className="hover:text-white">← Back home</Link>
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        <Link to="/" className="hover:text-foreground">← Back home</Link>
       </p>
     </div>
   );

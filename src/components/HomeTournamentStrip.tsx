@@ -51,7 +51,7 @@ function statusTone(status: string) {
   const s = String(status).toLowerCase();
   if (LIVE.has(s)) return "bg-rose-500 text-white shadow-sm shadow-rose-500/40";
   if (UPCOMING.has(s)) return "bg-sky-500 text-white shadow-sm shadow-sky-500/30";
-  return "bg-neutral-600 text-white";
+  return "bg-neutral-600 text-foreground";
 }
 
 export function HomeTournamentStrip() {
@@ -143,13 +143,13 @@ export function HomeTournamentStrip() {
     return (
       <div className="space-y-2.5">
         <div className="flex items-center gap-2 px-0.5">
-          <span className="text-xs font-semibold text-white sm:text-sm">Cups</span>
+          <span className="text-xs font-semibold text-foreground sm:text-sm">Cups</span>
         </div>
         <div className="flex gap-3 overflow-hidden">
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-40 w-56 shrink-0 animate-pulse rounded-2xl bg-white/[0.06] sm:w-64"
+              className="h-40 w-56 shrink-0 animate-pulse rounded-2xl bg-muted sm:w-64"
             />
           ))}
         </div>
@@ -161,18 +161,18 @@ export function HomeTournamentStrip() {
     return (
       <div className="space-y-2.5">
         <div className="flex items-center gap-2 px-0.5">
-          <span className="text-xs font-semibold text-white sm:text-sm">Cups</span>
+          <span className="text-xs font-semibold text-foreground sm:text-sm">Cups</span>
         </div>
         <Link
           to="/tournaments"
-          className="flex items-center gap-3 rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-5 text-sm text-neutral-400 transition hover:border-sky-400/40 hover:bg-sky-500/5 hover:text-sky-300 active:scale-[0.99]"
+          className="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-muted px-4 py-5 text-sm text-muted-foreground transition hover:border-sky-400/40 hover:bg-sky-500/5 hover:text-sky-600 dark:text-sky-300 active:scale-[0.99]"
         >
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/5">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted">
             <Swords className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1 text-left">
-            <p className="font-semibold text-neutral-200">No live cups right now</p>
-            <p className="text-xs text-neutral-500">Browse all tournaments &amp; organizers</p>
+            <p className="font-semibold text-muted-foreground">No live cups right now</p>
+            <p className="text-xs text-muted-foreground">Browse all tournaments &amp; organizers</p>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0" />
         </Link>
@@ -183,10 +183,10 @@ export function HomeTournamentStrip() {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center gap-2 px-0.5">
-        <span className="text-xs font-semibold text-white sm:text-sm">Live &amp; upcoming</span>
+        <span className="text-xs font-semibold text-foreground sm:text-sm">Live &amp; upcoming</span>
         <Link
           to="/tournaments"
-          className="ml-auto text-[11px] font-medium text-sky-400 hover:underline sm:text-xs"
+          className="ml-auto text-[11px] font-medium text-sky-600 dark:text-sky-400 hover:underline sm:text-xs"
         >
           See all
         </Link>
@@ -202,7 +202,7 @@ export function HomeTournamentStrip() {
               key={t.id}
               to="/tournaments/$id"
               params={{ id: t.id }}
-              className="group relative w-56 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] shadow-sm transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-white/[0.06] hover:shadow-md hover:shadow-sky-500/10 active:scale-[0.98] sm:w-64"
+              className="group relative w-56 shrink-0 overflow-hidden rounded-2xl border border-border bg-muted shadow-sm transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:bg-muted hover:shadow-md hover:shadow-sky-500/10 active:scale-[0.98] sm:w-64"
             >
               <div className="relative h-24 bg-gradient-to-br from-neutral-800 to-neutral-950 sm:h-28">
                 {cover ? (
@@ -217,7 +217,7 @@ export function HomeTournamentStrip() {
                   />
                 ) : (
                   <div className="grid h-full place-items-center">
-                    <span className="text-xl font-bold text-neutral-500">
+                    <span className="text-xl font-bold text-muted-foreground">
                       {(org?.name || t.name || "?").slice(0, 1).toUpperCase()}
                     </span>
                   </div>
@@ -238,22 +238,22 @@ export function HomeTournamentStrip() {
                 </span>
               </div>
               <div className="space-y-2 p-3">
-                <p className="line-clamp-2 text-xs font-semibold leading-snug text-white sm:text-[13px]">
+                <p className="line-clamp-2 text-xs font-semibold leading-snug text-foreground sm:text-[13px]">
                   {t.name}
                 </p>
                 {org && (
                   <div className="flex items-center gap-1.5">
-                    <div className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full bg-white/10 text-[8px] font-bold ring-1 ring-white/10">
+                    <div className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-[8px] font-bold ring-1 ring-border">
                       {org.logo_url ? (
                         <img src={org.logo_url} alt="" className="h-full w-full object-cover" />
                       ) : (
                         (org.name || "?").slice(0, 1).toUpperCase()
                       )}
                     </div>
-                    <span className="flex min-w-0 items-center gap-0.5 truncate text-[10px] text-neutral-400 sm:text-[11px]">
+                    <span className="flex min-w-0 items-center gap-0.5 truncate text-[10px] text-muted-foreground sm:text-[11px]">
                       <span className="truncate">{org.name}</span>
                       {org.is_verified && (
-                        <CheckCircle2 className="h-3 w-3 shrink-0 text-sky-400" />
+                        <CheckCircle2 className="h-3 w-3 shrink-0 text-sky-600 dark:text-sky-400" />
                       )}
                     </span>
                   </div>

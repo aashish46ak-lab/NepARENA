@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import {
   getOrganizerBySlug, getFollowerCount, followOrganizer, unfollowOrganizer,
-  isFollowing, listOrganizerTeam,
+  isFollowing, listOrganizerTeam, dashboardIdOf,
 } from "@/lib/organizers";
 import { supabase } from "@/lib/supabase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -127,7 +127,7 @@ export function OrganizerPublicPage() {
   if (isError || !organizer) {
     return (
       <PageShell force="platform" hideChrome>
-        <div className="mx-auto max-w-lg px-4 py-20 text-center text-slate-300">Organizer not found.</div>
+        <div className="mx-auto max-w-lg px-4 py-20 text-center text-muted-foreground">Organizer not found.</div>
       </PageShell>
     );
   }
@@ -136,8 +136,8 @@ export function OrganizerPublicPage() {
 
   return (
     <PageShell force="platform" hideChrome>
-      <div className={cn("bg-[#0a0a0a]", tab === "message" ? "flex h-[calc(100dvh-5.25rem)] flex-col overflow-hidden" : "min-h-[100dvh] pb-8")}>
-        <div className="sticky top-0 z-40 border-b border-white/8 bg-[#0a0a0a]/95 backdrop-blur-md">
+      <div className={cn("bg-background", tab === "message" ? "flex h-[calc(100dvh-5.25rem)] flex-col overflow-hidden" : "min-h-[100dvh] pb-8")}>
+        <div className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
           <div ref={navRef} className="mx-auto flex max-w-lg gap-1 overflow-x-auto px-2 py-2 sm:max-w-2xl scrollbar-none">
             {NAV.map((item) => {
               const Icon = item.icon;
@@ -145,7 +145,7 @@ export function OrganizerPublicPage() {
               return (
                 <button key={item.id} type="button" onClick={() => setTab(item.id)}
                   className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
-                    active ? "bg-white text-black" : "bg-white/5 text-neutral-300 hover:bg-white/10")}>
+                    active ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted")}>
                   <Icon className="h-3.5 w-3.5" />{item.label}
                 </button>
               );
@@ -153,38 +153,41 @@ export function OrganizerPublicPage() {
           </div>
         </div>
 
+        {tab !== "message" && organizer.banner_url ? (
+          <div className="mx-auto max-w-lg px-3 sm:max-w-2xl sm:px-4">
+            <div className="relative aspect-[3/1] w-full overflow-hidden bg-muted sm:rounded-b-2xl">
+              <img src={organizer.banner_url} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+            </div>
+          </div>
+        ) : null}
+
         {tab === "home" && (
-          <div className="mx-auto max-w-lg px-3 pt-0 sm:max-w-2xl sm:px-4">
-            {organizer.banner_url ? (
-              <div className="-mx-3 mb-4 overflow-hidden sm:-mx-4">
-                <img src={organizer.banner_url} alt="" className="aspect-[3/1] w-full object-cover sm:rounded-b-2xl" />
-              </div>
-            ) : <div className="pt-4" />}
+          <div className="mx-auto max-w-lg px-3 pt-4 sm:max-w-2xl sm:px-4">
             <div className="flex items-start gap-3">
-              <Avatar className="h-16 w-16 border border-white/10">
+              <Avatar className="h-16 w-16 border border-border">
                 <AvatarImage src={organizer.logo_url || undefined} alt={organizer.name} />
                 <AvatarFallback>{organizer.name.slice(0, 2).toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl font-bold text-white">{organizer.name}</h1>
-                  {organizer.is_verified ? <BadgeCheck className="h-5 w-5 text-sky-400" /> : null}
+                  <h1 className="text-xl font-bold text-foreground">{organizer.name}</h1>
+                  {organizer.is_verified ? <BadgeCheck className="h-5 w-5 text-sky-600 dark:text-sky-400" /> : null}
                 </div>
-                <p className="text-xs text-neutral-500">@{organizer.slug}</p>
-                <div className="mt-2 flex flex-wrap gap-3 text-xs text-neutral-400">
+                <p className="text-xs text-muted-foreground">@{organizer.slug}</p>
+                <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
                   <Link
                     to="/org-followers/$id"
                     params={{ id: organizer.id }}
-                    className="rounded-md px-1 py-0.5 hover:bg-white/10 hover:text-white"
+                    className="rounded-md px-1 py-0.5 hover:bg-muted hover:text-foreground"
                   >
-                    <strong className="text-white">{followerCount}</strong> followers
+                    <strong className="text-foreground">{followerCount}</strong> followers
                   </Link>
                   <button
                     type="button"
                     onClick={() => setTab("posts")}
-                    className="rounded-md px-1 py-0.5 hover:bg-white/10 hover:text-white"
+                    className="rounded-md px-1 py-0.5 hover:bg-muted hover:text-foreground"
                   >
-                    <strong className="text-white">{postCount}</strong> posts
+                    <strong className="text-foreground">{postCount}</strong> posts
                   </button>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -202,25 +205,42 @@ export function OrganizerPublicPage() {
                     })()}>
                     {following ? "Following" : "Follow"}
                   </Button>
+                  {!isStaff && (
+                    <OrganizerChat
+                      organizerId={organizer.id}
+                      organizerName={organizer.name}
+                      organizerLogo={organizer.logo_url}
+                      mode="button"
+                    />
+                  )}
                   {isStaff && (
                     <Button size="sm" variant="secondary" asChild>
-                      <Link to="/dashboard">Dashboard</Link>
+                      <Link
+                        to="/$orgname/dashboard/$dashboardid/$section"
+                        params={{
+                          orgname: organizer.slug,
+                          dashboardid: dashboardIdOf(organizer) ?? organizer.id,
+                          section: "overview",
+                        }}
+                      >
+                        Dashboard
+                      </Link>
                     </Button>
                   )}
                   <div className="relative ml-auto">
                     <button
                       type="button"
-                      className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/5 text-white hover:bg-white/10"
+                      className="grid h-9 w-9 place-items-center rounded-full border border-border bg-muted text-foreground hover:bg-muted"
                       onClick={() => setMenuOpen((v) => !v)}
                       aria-label="More options"
                     >
                       <MoreHorizontal className="h-5 w-5" />
                     </button>
                     {menuOpen && (
-                      <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-white/12 bg-[#161618] py-1 shadow-xl">
+                      <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-border bg-popover py-1 shadow-xl">
                         <button
                           type="button"
-                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-white hover:bg-white/8"
+                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                           onClick={async () => {
                             setMenuOpen(false);
                             try {
@@ -229,18 +249,18 @@ export function OrganizerPublicPage() {
                             } catch { /* cancel */ }
                           }}
                         >
-                          <Share2 className="h-4 w-4 text-neutral-400" /> Share page
+                          <Share2 className="h-4 w-4 text-muted-foreground" /> Share page
                         </button>
                         <button
                           type="button"
-                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-white hover:bg-white/8"
+                          className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                           onClick={async () => {
                             setMenuOpen(false);
                             try { await navigator.clipboard.writeText(pageUrl); toast.success("Link copied"); }
                             catch { toast.message(pageUrl); }
                           }}
                         >
-                          <Copy className="h-4 w-4 text-neutral-400" /> Copy link
+                          <Copy className="h-4 w-4 text-muted-foreground" /> Copy link
                         </button>
                       </div>
                     )}
@@ -254,40 +274,40 @@ export function OrganizerPublicPage() {
             </div>
 
             {(organizer.description || (organizer as { about?: string }).about) && (
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">About</p>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-300">
+              <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">About</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
                   {(organizer as { about?: string }).about || organizer.description}
                 </p>
               </div>
             )}
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
-                <p className="text-lg font-bold tabular-nums text-white">{tournaments.length}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Organized</p>
+              <div className="rounded-2xl border border-border bg-card px-3 py-3 text-center">
+                <p className="text-lg font-bold tabular-nums text-foreground">{tournaments.length}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Organized</p>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
-                <p className="text-lg font-bold tabular-nums text-rose-300">{liveAndUpcoming.length}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Live/Up</p>
+              <div className="rounded-2xl border border-border bg-card px-3 py-3 text-center">
+                <p className="text-lg font-bold tabular-nums text-rose-600 dark:text-rose-300">{liveAndUpcoming.length}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Live/Up</p>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center">
-                <p className="text-lg font-bold tabular-nums text-emerald-300">{completed.length}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Done</p>
+              <div className="rounded-2xl border border-border bg-card px-3 py-3 text-center">
+                <p className="text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-300">{completed.length}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Done</p>
               </div>
               <Link
                 to="/org-followers/$id"
                 params={{ id: organizer.id }}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center transition hover:border-violet-400/40"
+                className="rounded-2xl border border-border bg-card px-3 py-3 text-center transition hover:border-violet-400/40"
               >
-                <p className="text-lg font-bold tabular-nums text-violet-200">{followerCount}</p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Followers</p>
+                <p className="text-lg font-bold tabular-nums text-violet-600 dark:text-violet-300">{followerCount}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Followers</p>
               </Link>
             </div>
 
             {team.length > 0 && (
               <div className="mt-4">
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Admins & mods</p>
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Admins & mods</p>
                 <div className="flex flex-wrap gap-2">
                   {team.map((m: { user_id: string; role?: string; full_name?: string | null; username?: string | null; avatar_url?: string | null }) => {
                     const name = m.full_name || m.username || "Staff";
@@ -296,15 +316,15 @@ export function OrganizerPublicPage() {
                         key={m.user_id}
                         to="/members/$id"
                         params={{ id: m.user_id }}
-                        className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1 pl-1 pr-3 transition hover:bg-white/[0.06]"
+                        className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 transition hover:bg-muted"
                       >
                         <Avatar className="h-7 w-7">
                           <AvatarImage src={m.avatar_url || undefined} />
                           <AvatarFallback className="text-[9px]">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-white">{name}</p>
-                          <p className="text-[10px] capitalize text-neutral-500">{m.role || "staff"}</p>
+                          <p className="truncate text-xs font-medium text-foreground">{name}</p>
+                          <p className="text-[10px] capitalize text-muted-foreground">{m.role || "staff"}</p>
                         </div>
                       </Link>
                     );
@@ -315,30 +335,30 @@ export function OrganizerPublicPage() {
 
             {communityLinks.length > 0 && (
               <div className="mt-4 space-y-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Community links</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Community links</p>
                 {communityLinks.map((link: { id: string; platform?: string | null; label?: string | null; url: string }) => (
                   <a
                     key={link.id}
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 transition hover:border-white/20"
+                    className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition hover:border-border"
                   >
                     <PlatformIcon platform={link.platform || link.label} className="h-6 w-6 shrink-0" />
-                    <p className="min-w-0 truncate text-sm font-medium text-white">{link.label || link.platform || "Link"}</p>
+                    <p className="min-w-0 truncate text-sm font-medium text-foreground">{link.label || link.platform || "Link"}</p>
                   </a>
                 ))}
               </div>
             )}
 
-            <footer className="mt-8 border-t border-white/8 py-6 text-center text-[11px] text-neutral-500">
-              <p className="font-medium text-neutral-400">{organizer.name}</p>
+            <footer className="mt-8 border-t border-border py-6 text-center text-[11px] text-muted-foreground">
+              <p className="font-medium text-muted-foreground">{organizer.name}</p>
               <p className="mt-2">Powered by NepARENA</p>
             </footer>
           </div>
         )}
 
-        <div className={cn("mx-auto max-w-lg px-3 sm:max-w-2xl sm:px-4", tab === "home" ? "mt-4" : "mt-3")}>
+        <div className={cn("mx-auto max-w-lg px-3 sm:max-w-2xl sm:px-4", tab === "home" ? "mt-4" : "mt-3", tab === "message" && "flex min-h-0 flex-1 flex-col")}>
           {tab === "forms" && (
             <section className="space-y-4">
               <ActiveForms organizerId={organizer.id} orgSlug={slug} title="Open forms" />
@@ -359,7 +379,11 @@ export function OrganizerPublicPage() {
               ))}
             </div>
           )}
-          {tab === "message" && <OrganizerChat organizerId={organizer.id} />}
+          {tab === "message" && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <OrganizerChat organizerId={organizer.id} organizerName={organizer.name} organizerLogo={organizer.logo_url} mode="panel" />
+            </div>
+          )}
           {tab === "gallery" && <GalleryBlock organizerId={organizer.id} />}
         </div>
       </div>

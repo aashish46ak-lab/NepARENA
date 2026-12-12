@@ -63,21 +63,17 @@ function perDay(rows: { created_at: string }[], cumulative: boolean): DayPoint[]
   });
 }
 
-export function useDashboardStats(): DashboardData {
+export function useDashboardStats(
+  organizerIdProp?: string | null,
+  gameIdProp?: string | null,
+): DashboardData {
   const query = useQuery({
-    queryKey: ["admin_dashboard_stats_followers_v2"],
+    queryKey: ["admin_dashboard_stats_followers_v2", organizerIdProp ?? "all", gameIdProp ?? "all-games"],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const { data: defaultOrg } = await supabase
-        .from("organizers")
-        .select("id")
-        .eq("status", "active")
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      const organizerId =
-        (defaultOrg?.id as string | undefined) ??
-        "00000000-0000-0000-0000-000000000000";
+      // Strict tenant scope: stats only ever cover the selected organizer.
+      // Never fall back to a "default/first" organizer (multi-regularizer leak).
+      const organizerId = organizerIdProp ?? "00000000-0000-0000-0000-000000000000";
 
       const [followers, tournaments, matches, matchdays, participants, reports, activity, posts, likes, comments] =
         await Promise.all([
@@ -85,7 +81,7 @@ export function useDashboardStats(): DashboardData {
             .from("organizer_followers")
             .select("user_id, created_at")
             .eq("organizer_id", organizerId),
-          supabase.from("tournaments").select("*").order("created_at", { ascending: false }),
+          supabase.from("tournaments").select("*").eq("organizer_id", organizerId).order("created_at", { ascending: false }),
           supabase
             .from("matches")
             .select("id, tournament_id, matchday_id, played, home_score, away_score"),
@@ -93,23 +89,28 @@ export function useDashboardStats(): DashboardData {
           supabase
             .from("tournament_participants")
             .select("id, tournament_id, status, created_at"),
-          supabase.from("reports").select("id, status, created_at"),
+          supabase.from("reports").select("id, status, created_at, tournament_id"),
           supabase
             .from("activity_logs")
             .select("id, action, created_at")
             .order("created_at", { ascending: false })
             .limit(8),
-          supabase.from("posts").select("id, created_at").order("created_at", { ascending: false }).limit(2000),
+          supabase.from("posts").select("id, created_at, organizer_id").eq("organizer_id", organizerId).order("created_at", { ascending: false }).limit(2000),
           supabase.from("post_likes").select("id", { count: "exact", head: true }),
           supabase.from("post_comments").select("id", { count: "exact", head: true }),
         ]);
 
       const profs = (followers.data ?? []) as { user_id?: string; created_at: string }[];
-      const tours = (tournaments.data ?? []) as Tournament[];
-      const ms = matches.data ?? [];
-      const mds = matchdays.data ?? [];
-      const parts = participants.data ?? [];
-      const reps = reports.data ?? [];
+      const tours = ((tournaments.data ?? []) as Tournament[]).filter(
+        (t) => !gameIdProp || ((t as { game?: string | null }).game ?? "efootball") === gameIdProp,
+      );
+      const tourIds = new Set(tours.map((t) => t.id));
+      const ms = (matches.data ?? []).filter((m) => tourIds.has(m.tournament_id));
+      const mds = (matchdays.data ?? []).filter((d) => tourIds.has(d.tournament_id));
+      const parts = (participants.data ?? []).filter((p) => tourIds.has(p.tournament_id));
+      const reps = (reports.data ?? []).filter(
+        (r) => !r.tournament_id || tourIds.has(r.tournament_id),
+      );
 
       const played = ms.filter((m) => m.played);
       const goals = played.reduce(

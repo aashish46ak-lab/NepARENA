@@ -47,14 +47,14 @@ function GoatVotePage() {
           <button
             type="button"
             onClick={() => router.history.back()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-sm text-neutral-200 hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
           >
             <ArrowLeft className="h-4 w-4" /> Back
           </button>
           <button
             type="button"
             onClick={() => void share()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-sm text-neutral-200 hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
           >
             <Share2 className="h-3.5 w-3.5" /> Share
           </button>

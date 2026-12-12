@@ -71,7 +71,7 @@ function OrgHistoryPage() {
     return (
       <PageShell force="platform" hideChrome>
         <div className="grid min-h-[40vh] place-items-center">
-          <Loader2 className="h-7 w-7 animate-spin text-neutral-500" />
+          <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
         </div>
       </PageShell>
     );
@@ -80,7 +80,7 @@ function OrgHistoryPage() {
   if (!organizer) {
     return (
       <PageShell force="platform" hideChrome>
-        <div className="px-4 py-16 text-center text-neutral-400">Organizer not found</div>
+        <div className="px-4 py-16 text-center text-muted-foreground">Organizer not found</div>
       </PageShell>
     );
   }
@@ -100,20 +100,20 @@ function OrgHistoryPage() {
             <AvatarFallback className="rounded-xl">{organizer.name.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Recent tournaments by
             </p>
-            <h1 className="text-xl font-bold text-white">{organizer.name}</h1>
+            <h1 className="text-xl font-bold text-foreground">{organizer.name}</h1>
           </div>
         </div>
 
         {ended.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-4 py-12 text-center">
-            <Trophy className="mx-auto h-10 w-10 text-neutral-600" />
-            <p className="mt-3 text-sm font-semibold text-white">
+          <div className="rounded-2xl border border-dashed border-border bg-muted px-4 py-12 text-center">
+            <Trophy className="mx-auto h-10 w-10 text-muted-foreground" />
+            <p className="mt-3 text-sm font-semibold text-foreground">
               {organizer.name} is new to the platform
             </p>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               No completed tournaments yet. Check back after their first event ends.
             </p>
             <Button asChild className="mt-5 rounded-full bg-sky-500 text-white hover:bg-sky-400">
@@ -129,7 +129,7 @@ function OrgHistoryPage() {
                 key={t.id}
                 to="/tournaments/$id"
                 params={{ id: t.id }}
-                className="flex gap-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:border-sky-400/30"
+                className="flex gap-3 overflow-hidden rounded-2xl border border-border bg-muted transition hover:border-sky-400/30"
               >
                 <div
                   className="h-20 w-20 shrink-0 bg-cover bg-center sm:w-24"
@@ -140,8 +140,8 @@ function OrgHistoryPage() {
                   }}
                 />
                 <div className="flex min-w-0 flex-1 flex-col justify-center py-2 pr-3">
-                  <p className="line-clamp-2 text-sm font-semibold text-white">{t.name}</p>
-                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                  <p className="line-clamp-2 text-sm font-semibold text-foreground">{t.name}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {t.game ? `${t.game} · ` : ""}
                     {t.ends_at
                       ? new Date(t.ends_at).toLocaleDateString()
@@ -149,7 +149,7 @@ function OrgHistoryPage() {
                         ? new Date(t.starts_at).toLocaleDateString()
                         : "Ended"}
                   </p>
-                  <span className="mt-1 w-fit rounded-full bg-neutral-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-neutral-300">
+                  <span className="mt-1 w-fit rounded-full bg-neutral-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-muted-foreground">
                     {t.status}
                   </span>
                 </div>

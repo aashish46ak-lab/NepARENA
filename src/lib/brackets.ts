@@ -219,6 +219,45 @@ function swissRound(ids: string[], roundNumber: number): FixtureSpec[] {
   return out;
 }
 
+/**
+ * True Swiss pairing for the next round: players arrive sorted by current
+ * score (best first). Greedily pair each player with the highest-ranked
+ * available opponent they have NOT already played (playedPairKeys are
+ * unordered "a|b" keys). With an odd field, the lowest-ranked player gets
+ * the bye (away_id=null fixture — callers mark it played with win points).
+ */
+export function pairSwissRound(
+  sortedIds: string[],
+  roundNumber: number,
+  playedPairKeys: Set<string>,
+): FixtureSpec[] {
+  const keyOf = (a: string, b: string) => [a, b].sort().join("|");
+  const pool = [...sortedIds];
+  const out: FixtureSpec[] = [];
+  let position = 1;
+  let byeId: string | null = null;
+  if (pool.length % 2 === 1) byeId = pool.pop() ?? null;
+  while (pool.length >= 2) {
+    const a = pool.shift()!;
+    let idx = pool.findIndex((b) => !playedPairKeys.has(keyOf(a, b)));
+    if (idx < 0) idx = 0;
+    const b = pool.splice(idx, 1)[0]!;
+    out.push({
+      matchday: `Swiss Round ${roundNumber}`, round: roundNumber,
+      position: position++, home_id: a, away_id: b,
+      stage_type: "league", leg: 1,
+    });
+  }
+  if (byeId) {
+    out.push({
+      matchday: `Swiss Round ${roundNumber}`, round: roundNumber,
+      position, home_id: byeId, away_id: null,
+      stage_type: "league", leg: 1,
+    });
+  }
+  return out;
+}
+
 function fixturesForStage(
   stage: StageDefinition,
   ids: string[],
@@ -416,8 +455,12 @@ export function generateFixturesForTournament(
   return generateFixtures(tournament.bracket_type ?? "round_robin", ids);
 }
 
-export function generateSwissNext(sortedIds: string[], roundNumber: number): FixtureSpec[] {
-  return swissRound(sortedIds, roundNumber);
+export function generateSwissNext(
+  sortedIds: string[],
+  roundNumber: number,
+  playedPairKeys: Set<string> = new Set(),
+): FixtureSpec[] {
+  return pairSwissRound(sortedIds, roundNumber, playedPairKeys);
 }
 
 export function computeAggregate(

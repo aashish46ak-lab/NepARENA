@@ -154,7 +154,7 @@ export function VerificationsTab({
             className="glass rounded-2xl p-4 space-y-3 border border-amber-500/20"
           >
             <div className="flex items-center justify-between gap-2">
-              <Badge className="bg-amber-500/20 text-amber-300">Pending</Badge>
+              <Badge className="bg-amber-500/20 text-amber-600 dark:text-amber-300">Pending</Badge>
               <span className="text-[10px] text-muted-foreground">
                 {new Date(row.created_at).toLocaleString()}
               </span>

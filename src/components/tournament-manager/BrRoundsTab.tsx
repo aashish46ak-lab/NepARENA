@@ -96,14 +96,14 @@ export function BrRoundsTab({ tournament }: { tournament: Tournament }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <h3 className="text-sm font-semibold text-white">{game.shortName} rounds</h3>
-        <p className="mt-1 text-xs text-neutral-500">
+      <div className="rounded-xl border border-border bg-muted p-4">
+        <h3 className="text-sm font-semibold text-foreground">{game.shortName} rounds</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
           Scoring: {scoring.label} (kill = {scoring.kill_points} pt)
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div>
-            <label className="text-[11px] text-neutral-500">Round #</label>
+            <label className="text-[11px] text-muted-foreground">Round #</label>
             <Input
               type="number"
               min={1}
@@ -120,9 +120,9 @@ export function BrRoundsTab({ tournament }: { tournament: Tournament }) {
           {matches.map((m) => (
             <li
               key={m.id}
-              className="flex items-center justify-between rounded-lg border border-white/5 px-3 py-2 text-sm"
+              className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm"
             >
-              <span className="text-neutral-200">
+              <span className="text-muted-foreground">
                 {m.title || `R${m.round_number}`} · {m.status}
               </span>
               <Button
@@ -134,15 +134,15 @@ export function BrRoundsTab({ tournament }: { tournament: Tournament }) {
               </Button>
             </li>
           ))}
-          {!matches.length && <p className="text-xs text-neutral-500">No rounds yet.</p>}
+          {!matches.length && <p className="text-xs text-muted-foreground">No rounds yet.</p>}
         </ul>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <h3 className="text-sm font-semibold text-white">Submit result</h3>
+      <div className="rounded-xl border border-border bg-muted p-4">
+        <h3 className="text-sm font-semibold text-foreground">Submit result</h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <select
-            className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm"
+            className="rounded-lg border border-border bg-muted px-3 py-2 text-sm"
             value={participantId}
             onChange={(e) => setParticipantId(e.target.value)}
           >
@@ -162,7 +162,7 @@ export function BrRoundsTab({ tournament }: { tournament: Tournament }) {
       </div>
 
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-white">Leaderboard</h3>
+        <h3 className="mb-2 text-sm font-semibold text-foreground">Leaderboard</h3>
         <BrLeaderboard tournamentId={tournament.id} />
       </div>
     </div>

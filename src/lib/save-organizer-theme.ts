@@ -1,7 +1,8 @@
 import { supabase } from "./supabase";
-import { DEFAULT_ORGANIZER_SLUG } from "./organizers";
 
 export type OrgThemePayload = {
+  /** Stable organizer slug. Required — never silently target another organizer. */
+  slug: string;
   name: string;
   tagline: string | null;
   description: string | null;
@@ -13,113 +14,85 @@ export type OrgThemePayload = {
 };
 
 /**
- * Persist theme to organizers with resilient fallbacks:
- * 1) Prefer secure RPC (bypasses RLS when available)
- * 2) Update by DEFAULT_ORGANIZER_SLUG
- * 3) Update first active organizer
- * 4) Insert default organizer row
+ * Persist organizer branding through the ownership-checked RPC.
+ * The RPC (`admin_save_organizer_theme`) verifies `is_organizer_admin(org)`,
+ * so one organizer can never write another organizer's banner/logo/theme.
+ *
+ * There is deliberately NO "first active organizer" fallback: a failed write
+ * must surface as an error instead of silently editing somebody else's row.
  */
-export async function saveOrganizerTheme(
-  payload: OrgThemePayload,
-): Promise<{ id: string }> {
-  const orgPayload = {
-    ...payload,
-    updated_at: new Date().toISOString(),
-  };
+export async function saveOrganizerTheme(payload: OrgThemePayload): Promise<{ id: string }> {
+  const slug = (payload.slug || "").trim();
+  if (!slug) throw new Error("Organizer slug is required.");
 
-  // 1) Prefer SECURITY DEFINER RPC if deployed (22 SQL)
-  try {
-    const rpc = await supabase.rpc("admin_save_organizer_theme", {
-      p_slug: DEFAULT_ORGANIZER_SLUG,
-      p_name: payload.name,
-      p_tagline: payload.tagline,
-      p_description: payload.description,
-      p_logo_url: payload.logo_url,
-      p_banner_url: payload.banner_url,
-      p_theme_id: payload.theme_id,
-      p_primary_color: payload.primary_color,
-      p_secondary_color: payload.secondary_color,
-    });
-    if (!rpc.error && rpc.data) {
-      const id =
-        typeof rpc.data === "string"
-          ? rpc.data
-          : (rpc.data as { id?: string })?.id;
-      if (id) return { id };
-    }
-  } catch {
-    // RPC not deployed yet — fall through
+  const rpc = await supabase.rpc("admin_save_organizer_theme", {
+    p_slug: slug,
+    p_name: payload.name,
+    p_tagline: payload.tagline,
+    p_description: payload.description,
+    p_logo_url: payload.logo_url,
+    p_banner_url: payload.banner_url,
+    p_theme_id: payload.theme_id,
+    p_primary_color: payload.primary_color,
+    p_secondary_color: payload.secondary_color,
+  });
+
+  if (!rpc.error && rpc.data) {
+    const id =
+      typeof rpc.data === "string" ? rpc.data : (rpc.data as { id?: string })?.id;
+    if (id) return { id };
   }
 
-  // 2) Direct update by slug
-  let { data: updated, error: orgErr } = await supabase
+  // RPC not deployed yet: still scope the update to this exact slug + owner check.
+  const { data: session } = await supabase.auth.getUser();
+  if (!session.user) throw new Error("Sign in required to save organizer branding.");
+
+  const { data: org, error: readError } = await supabase
     .from("organizers")
-    .update(orgPayload)
-    .eq("slug", DEFAULT_ORGANIZER_SLUG)
-    .select("id")
+    .select("id, owner_user_id")
+    .eq("slug", slug)
     .maybeSingle();
 
-  // 3) First active organizer fallback
-  if (!updated && !orgErr) {
-    const { data: anyOrg } = await supabase
-      .from("organizers")
-      .select("id")
-      .eq("status", "active")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (anyOrg?.id) {
-      const res = await supabase
-        .from("organizers")
-        .update(orgPayload)
-        .eq("id", anyOrg.id)
-        .select("id")
-        .maybeSingle();
-      updated = res.data;
-      orgErr = res.error;
-    }
-  }
+  if (readError) throw new Error(readError.message);
+  if (!org) throw new Error("Organizer not found.");
 
-  // 4) Insert default row
-  if (!updated && !orgErr) {
-    const ins = await supabase
-      .from("organizers")
-      .insert({
-        slug: DEFAULT_ORGANIZER_SLUG,
-        status: "active",
-        is_verified: true,
-        contact_email: "aashish46ak@gmail.com",
-        ...orgPayload,
-      })
-      .select("id")
-      .maybeSingle();
-    updated = ins.data;
-    orgErr = ins.error;
-  }
+  const { data: membership, error: memberError } = await supabase
+    .from("organizer_members")
+    .select("role")
+    .eq("organizer_id", org.id)
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+  if (memberError) throw new Error(memberError.message);
 
-  if (orgErr) {
-    const msg = orgErr.message || "Unknown error";
+  const allowed =
+    org.owner_user_id === session.user.id ||
+    ["owner", "admin"].includes(String(membership?.role ?? ""));
+  if (!allowed) throw new Error("You are not an owner/admin of this organizer.");
+
+  const { error } = await supabase
+    .from("organizers")
+    .update({
+      name: payload.name,
+      tagline: payload.tagline,
+      description: payload.description,
+      logo_url: payload.logo_url,
+      banner_url: payload.banner_url,
+      theme_id: payload.theme_id,
+      primary_color: payload.primary_color,
+      secondary_color: payload.secondary_color,
+      updated_at: new Date().toISOString(),
+    } as never)
+    .eq("id", org.id)
+    .eq("slug", slug);
+
+  if (error) {
+    const msg = error.message || "Unknown error";
     if (msg.includes("theme_id") || msg.includes("column")) {
       throw new Error(
-        "DB missing theme columns — run supabase-setup/20-security-hardening.sql and 21-organizer-requests.sql in Supabase SQL Editor",
-      );
-    }
-    if (
-      msg.toLowerCase().includes("row") ||
-      msg.toLowerCase().includes("policy") ||
-      msg.toLowerCase().includes("permission") ||
-      msg.toLowerCase().includes("rls")
-    ) {
-      throw new Error(
-        "Organizer row not found / RLS blocked — run SQL 20 + 21 + 22, then retry. Sign in as platform super admin.",
+        "Database is missing organizer theme columns — run supabase-setup/60-organizer-multitenant-hardening.sql.",
       );
     }
     throw new Error(msg);
   }
-  if (!updated?.id) {
-    throw new Error(
-      "Organizer row not found for theme save — run supabase-setup/21-organizer-requests.sql and 22-theme-save-rpc.sql",
-    );
-  }
-  return { id: updated.id as string };
+  return { id: org.id as string };
 }

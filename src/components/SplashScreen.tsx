@@ -41,7 +41,7 @@ export function SplashScreen({ onDone }: { onDone?: () => void }) {
 
   return (
     <div
-      className={`fixed inset-0 z-[9998] grid place-items-center overflow-hidden bg-black transition-opacity duration-300 ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-[9998] grid place-items-center overflow-hidden bg-background transition-opacity duration-300 ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
       aria-label="NepARENA is loading"
       role="status"
     >
@@ -55,7 +55,7 @@ export function SplashScreen({ onDone }: { onDone?: () => void }) {
           fetchPriority="high"
           className="h-44 w-44 object-contain sm:h-52 sm:w-52"
         />
-        <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400">
+        <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
           Nepal’s tournament platform
         </p>
       </div>

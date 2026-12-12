@@ -48,27 +48,27 @@ function ProfilePage() {
   return (
     <PageShell force="platform" hideChrome>
       <div className="mx-auto max-w-lg px-3 pb-28 pt-3">
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#121214]/90 shadow-2xl ring-1 ring-white/5">
+        <div className="overflow-hidden rounded-3xl border border-border bg-card/90 shadow-2xl ring-1 ring-border">
           <div className="relative h-32 bg-gradient-to-br from-neutral-800 via-neutral-900 to-black sm:h-40">
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
           </div>
           <div className="relative px-4 pb-8">
-            <div className="-mt-12 h-24 w-24 rounded-full bg-neutral-800 ring-4 ring-[#121214]" />
-            <h1 className="mt-3 text-xl font-bold text-white">Guest</h1>
-            <p className="text-sm text-neutral-500">Sign in to unlock your profile</p>
-            <div className="mt-4 flex flex-wrap gap-6 text-sm text-neutral-400">
+            <div className="-mt-12 h-24 w-24 rounded-full bg-muted ring-4 ring-[#121214]" />
+            <h1 className="mt-3 text-xl font-bold text-foreground">Guest</h1>
+            <p className="text-sm text-muted-foreground">Sign in to unlock your profile</p>
+            <div className="mt-4 flex flex-wrap gap-6 text-sm text-muted-foreground">
               <span>
-                <strong className="text-white">0</strong> followers
+                <strong className="text-foreground">0</strong> followers
               </span>
               <span>
-                <strong className="text-white">0</strong> following
+                <strong className="text-foreground">0</strong> following
               </span>
               <span>
-                <strong className="text-white">0</strong> posts
+                <strong className="text-foreground">0</strong> posts
               </span>
             </div>
             <div className="mt-8 flex flex-col items-center gap-3">
-              <p className="text-center text-sm text-neutral-400">
+              <p className="text-center text-sm text-muted-foreground">
                 Create an account or sign in to post, follow organizers, and chat.
               </p>
               <Button

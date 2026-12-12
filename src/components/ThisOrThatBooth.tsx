@@ -191,27 +191,27 @@ export function ThisOrThatBooth() {
   return (
     <div
       id="this-or-that"
-      className="overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-violet-950/40 via-[#0b1220] to-black"
+      className="overflow-hidden rounded-3xl border border-border bg-gradient-to-b from-violet-950/40 via-[#0b1220] to-black"
     >
-      <div className="flex items-start justify-between gap-2 border-b border-white/5 px-4 py-4 sm:px-6">
+      <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-4 sm:px-6">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-300/90">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-600 dark:text-violet-300/90">
             Daily · This or That
           </p>
-          <h2 className="mt-1 text-lg font-black text-white sm:text-xl">{pair.label}</h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <h2 className="mt-1 text-lg font-black text-foreground sm:text-xl">{pair.label}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
             Total:{" "}
-            <span className="tabular-nums text-white">
+            <span className="tabular-nums text-foreground">
               {isLoading ? "…" : total.toLocaleString()}
             </span>
             {" · vote needs login"}
           </p>
         </div>
         <div className="flex gap-1.5">
-          <Button size="sm" variant="outline" className="border-white/15" onClick={() => void share()}>
+          <Button size="sm" variant="outline" className="border-border" onClick={() => void share()}>
             <Share2 className="h-3.5 w-3.5" />
           </Button>
-          <Button size="sm" variant="outline" className="border-white/15" onClick={() => void downloadResults()}>
+          <Button size="sm" variant="outline" className="border-border" onClick={() => void downloadResults()}>
             <Download className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -255,12 +255,12 @@ export function ThisOrThatBooth() {
       </div>
 
       <div className="px-4 pb-4 pt-1 sm:px-6">
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-white/5">
+        <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
           <div className="h-full bg-violet-500 transition-all duration-700" style={{ width: `${aPct}%` }} />
           <div className="h-full bg-fuchsia-500 transition-all duration-700" style={{ width: `${bPct}%` }} />
         </div>
         <div className="mt-1.5 flex justify-between text-[11px] font-semibold tabular-nums">
-          <span className="text-violet-300">{aPct}%</span>
+          <span className="text-violet-600 dark:text-violet-300">{aPct}%</span>
           <span className="text-fuchsia-300">{bPct}%</span>
         </div>
       </div>
@@ -294,10 +294,10 @@ function Side({
   border?: boolean;
 }) {
   return (
-    <div className={cn("relative p-3 sm:p-4", border && "border-r border-white/5")}>
+    <div className={cn("relative p-3 sm:p-4", border && "border-r border-border")}>
       <div className={cn("absolute inset-0 bg-gradient-to-b to-transparent opacity-60", accent)} />
       <div className="relative flex flex-col items-center">
-        <div className="h-32 w-full overflow-hidden rounded-2xl ring-1 ring-white/15 sm:h-40">
+        <div className="h-32 w-full overflow-hidden rounded-2xl ring-1 ring-border sm:h-40">
           <img
             src={photo}
             alt={name}
@@ -308,10 +308,10 @@ function Side({
             }}
           />
         </div>
-        <p className="mt-2 line-clamp-2 text-center text-sm font-bold text-white">{name}</p>
-        <p className="text-xl font-black tabular-nums text-white">{pct}%</p>
-        <p className="text-[11px] tabular-nums text-slate-400">{votes.toLocaleString()} votes</p>
-        <div className="mt-1 h-1.5 w-full max-w-[110px] overflow-hidden rounded-full bg-white/10">
+        <p className="mt-2 line-clamp-2 text-center text-sm font-bold text-foreground">{name}</p>
+        <p className="text-xl font-black tabular-nums text-foreground">{pct}%</p>
+        <p className="text-[11px] tabular-nums text-muted-foreground">{votes.toLocaleString()} votes</p>
+        <div className="mt-1 h-1.5 w-full max-w-[110px] overflow-hidden rounded-full bg-muted">
           <div className={cn("h-full rounded-full", bar)} style={{ width: `${pct}%` }} />
         </div>
         <Button
@@ -320,7 +320,7 @@ function Side({
           onClick={onVote}
           className={cn(
             "mt-2 w-full max-w-[130px] font-semibold",
-            voted ? "bg-emerald-500/20 text-emerald-300" : "bg-white/10 text-white hover:bg-white/20",
+            voted ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300" : "bg-muted text-foreground hover:bg-white/20",
           )}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : voted ? "Your pick" : "Vote"}

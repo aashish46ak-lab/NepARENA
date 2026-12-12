@@ -15,6 +15,8 @@ export type FormatPreset =
   | "groups_knockout"
   | "league_knockout"
   | "swiss"
+  | "battle_royale_rounds"
+  | "br_groups_final"
   | "custom";
 
 export type Legs = 1 | 2;
@@ -38,6 +40,10 @@ export interface PointsConfig {
 export interface LeagueStageConfig {
   legs: Legs | number;
   homeAway: boolean;
+  /** Battle-royale scoring (Free Fire / PUBG): placement points + per-kill points. */
+  scoring?: "points" | "br";
+  placementPoints?: number[];
+  killPoints?: number;
 }
 
 export interface GroupStageConfig {
@@ -46,6 +52,10 @@ export interface GroupStageConfig {
   legs: Legs | number;
   qualifyPerGroup: number;
   bestThirds?: number;
+  /** Battle-royale scoring for qualifier groups. */
+  scoring?: "points" | "br";
+  placementPoints?: number[];
+  killPoints?: number;
 }
 
 export interface KnockoutStageConfig {
@@ -57,6 +67,8 @@ export interface KnockoutStageConfig {
   seeded: boolean;
   thirdPlace: boolean;
   bracketSize?: number;
+  /** Series format for tactical/FPS games (Valorant, CODM): maps per series. */
+  bestOf?: number;
 }
 
 export interface StageDefinition {
@@ -72,6 +84,10 @@ export interface StageDefinition {
 export interface FormatConfig {
   version: 1;
   preset: FormatPreset;
+  /** Game identity (see src/lib/games registry) — drives dashboards & public views. */
+  gameId?: string;
+  /** Participant mode within the game (solo/duo/squad/team_5v5/1v1). */
+  gameMode?: string;
   stages: StageDefinition[];
   points: PointsConfig;
   tieBreakers: TieBreaker[];
@@ -110,6 +126,8 @@ export function presetFromBracketType(bracketType: string | null | undefined): F
     case "swiss": return "swiss";
     case "group_only": return "group_only";
     case "league_knockout": return "league_knockout";
+    case "battle_royale_rounds":
+    case "br_groups_final": return "battle_royale_rounds";
     case "custom": return "custom";
     default: return "round_robin";
   }
@@ -126,6 +144,8 @@ export function bracketTypeFromPreset(preset: FormatPreset): string {
     case "group_only": return "group_only";
     case "league_knockout": return "league_knockout";
     case "swiss": return "swiss";
+    case "battle_royale_rounds":
+    case "br_groups_final": return "battle_royale_rounds";
     case "custom": return "custom";
     default: return "round_robin";
   }
@@ -162,6 +182,22 @@ export function buildPresetStages(preset: FormatPreset): StageDefinition[] {
       ];
     case "swiss":
       return [{ id: stageId("sw"), name: "Swiss", type: "league", order: 0, league: { legs: 1, homeAway: false } }];
+    case "battle_royale_rounds":
+      return [{
+        id: stageId("br"), name: "Battle Royale Rounds", type: "league", order: 0,
+        league: { legs: 1, homeAway: false, scoring: "br", placementPoints: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1], killPoints: 1 },
+      }];
+    case "br_groups_final":
+      return [
+        {
+          id: stageId("gs"), name: "Qualifier Groups", type: "group", order: 0,
+          group: { groupCount: 2, legs: 1, qualifyPerGroup: 6, scoring: "br", placementPoints: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1], killPoints: 1 },
+        },
+        {
+          id: stageId("br"), name: "Grand Final Lobby", type: "league", order: 1,
+          league: { legs: 1, homeAway: false, scoring: "br", placementPoints: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1], killPoints: 1 },
+        },
+      ];
     case "custom":
     default:
       return [];
@@ -193,6 +229,8 @@ export function parseFormatConfig(raw: unknown, bracketType?: string | null): Fo
   return {
     version: 1,
     preset: (o.preset as FormatPreset) || fallback.preset,
+    gameId: typeof o.gameId === "string" ? o.gameId : undefined,
+    gameMode: typeof o.gameMode === "string" ? o.gameMode : undefined,
     stages,
     points: {
       win: Number((o.points as PointsConfig)?.win ?? 3),

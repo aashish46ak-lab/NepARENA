@@ -18,6 +18,7 @@ import {
   Shield,
   User as UserIcon,
   Building2,
+  ClipboardList,
   Newspaper,
 } from "lucide-react";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -97,8 +98,8 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
     <header
       className={
         mode === "platform"
-          ? "sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur-md"
-          : "sticky top-0 z-40 border-b border-white/10 bg-black/80 backdrop-blur-md"
+          ? "sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md"
+          : "sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-md"
       }
       style={
         mode === "organizer"
@@ -115,7 +116,7 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
           params={{ slug: "efootball-nepal" }}
           className="flex shrink-0 items-center gap-2.5"
         >
-          <span className="relative grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-neutral-900 shadow-md ring-1 ring-white/25">
+          <span className="relative grid h-9 w-9 place-items-center overflow-hidden rounded-xl bg-muted shadow-md ring-1 ring-border">
             <img
               src={brandLogo}
               alt={brandName}
@@ -128,7 +129,7 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
           <span
             className={
               mode === "platform"
-                ? "text-base font-semibold tracking-tight text-neutral-100"
+                ? "text-base font-semibold tracking-tight text-muted-foreground"
                 : "text-base font-semibold tracking-tight"
             }
             style={
@@ -151,10 +152,10 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
                 if ("sub" in n && n.sub) setActiveMenu(n as (typeof ADMIN_NAV)[number]);
                 else setActiveMenu(null);
               }}
-              className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition hover:bg-white/5 hover:text-foreground"
+              className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
               activeProps={{
                 className:
-                  "rounded-md px-2.5 py-1.5 text-sm text-foreground bg-white/10",
+                  "rounded-md px-2.5 py-1.5 text-sm text-foreground bg-muted",
               }}
             >
               {n.label}
@@ -191,6 +192,11 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
                   )}
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
+                  <Link to="/my-registrations">
+                    <ClipboardList className="mr-2 h-4 w-4" /> My Registrations
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
                   <Link to="/feed">
                     <Newspaper className="mr-2 h-4 w-4" /> Feed
                   </Link>
@@ -221,7 +227,7 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button asChild size="sm" className="bg-neutral-100 text-black hover:bg-white">
+            <Button asChild size="sm" className="bg-foreground text-black hover:bg-white">
               <Link to="/auth">Sign in</Link>
             </Button>
           )}
@@ -239,17 +245,17 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
                     key={n.label}
                     to={n.to}
                     search={"search" in n ? (n as { search?: object }).search : undefined}
-                    className="rounded-md px-3 py-2 hover:bg-white/5"
+                    className="rounded-md px-3 py-2 hover:bg-muted"
                   >
                     {n.label}
                   </Link>
                 ))}
                 {user && (
                   <>
-                    <Link to="/messages" className="rounded-md px-3 py-2 hover:bg-white/5">
+                    <Link to="/messages" className="rounded-md px-3 py-2 hover:bg-muted">
                       Messages
                     </Link>
-                    <Link to="/feed" className="rounded-md px-3 py-2 hover:bg-white/5">
+                    <Link to="/feed" className="rounded-md px-3 py-2 hover:bg-muted">
                       Feed
                     </Link>
                   </>
@@ -261,7 +267,7 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
       </div>
 
       {mode === "platform" && !hidePlatformSearch && (
-        <div className="border-t border-white/5 bg-[#0a0a0a]/95">
+        <div className="border-t border-border bg-background/95">
           <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2">
             <GlobalSearchBar />
             <MessagesNavButton />
@@ -277,7 +283,7 @@ export function Header({ mode = "organizer" }: { mode?: "platform" | "organizer"
                 key={item.label}
                 to={item.to}
                 search={item.search}
-                className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 {item.label}
               </Link>

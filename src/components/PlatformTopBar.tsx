@@ -82,14 +82,12 @@ export function PlatformTopBar({ onCreatePost, className, showLogo, pageTitle }:
             ) : null}
           </div>
 
-          <div className="flex min-w-[2.75rem] justify-end">
+          <div className="flex min-w-[2.75rem] items-center justify-end gap-1">
             {showActions && user ? (
               <span data-onboard="notifications" className="inline-flex">
                 <NotificationsBell />
               </span>
-            ) : (
-              <span className="w-9" />
-            )}
+            ) : null}
           </div>
         </div>
       </header>

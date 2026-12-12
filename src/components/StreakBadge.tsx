@@ -22,7 +22,7 @@ export function InlineStreak({
       className={cn(
         "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums ring-1",
         dimmed
-          ? "bg-neutral-500/15 text-neutral-400 ring-neutral-500/25"
+          ? "bg-neutral-500/15 text-muted-foreground ring-neutral-500/25"
           : "bg-orange-500/15 text-orange-300 ring-orange-500/25",
         className,
       )}
@@ -55,7 +55,7 @@ export function StreakBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-neutral-400",
+          "inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground",
           className,
         )}
       >

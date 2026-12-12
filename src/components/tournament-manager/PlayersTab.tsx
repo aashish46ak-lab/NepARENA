@@ -13,7 +13,7 @@ import { Check, Loader2, Search, Trash2, UserPlus, Users, X, ImagePlus } from "l
 import { toast } from "sonner";
 import type { TournamentData } from "./shared";
 import { InvitationsTab } from "./InvitationsTab";
-import { handleError, sanitizeFilterValue } from "@/lib/security";
+import { handleError, safeOrFilter, sanitizeFilterValue } from "@/lib/security";
 
 interface Props {
   tournament: Tournament;
@@ -102,7 +102,7 @@ export function PlayersTab({ tournament, data }: Props) {
       {/* Join requests — from public "Request to join" */}
       {pending.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-amber-300">
+          <h3 className="text-sm font-semibold text-amber-600 dark:text-amber-300">
             Join requests ({pending.length})
           </h3>
           {pending.map((p) => {
@@ -128,7 +128,7 @@ export function PlayersTab({ tournament, data }: Props) {
                     {prof?.username ? " · @" + prof.username : ""}
                   </div>
                 </div>
-                <Badge className="text-amber-300 border-amber-500/40" variant="outline">
+                <Badge className="text-amber-600 dark:text-amber-300 border-amber-500/40" variant="outline">
                   pending
                 </Badge>
                 <div className="flex gap-1.5 ml-auto">
@@ -219,10 +219,10 @@ export function PlayersTab({ tournament, data }: Props) {
                     variant={p.status === "approved" ? "default" : "outline"}
                     className={
                       p.status === "approved"
-                        ? "bg-emerald-500/20 text-emerald-300"
+                        ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300"
                         : p.status === "rejected"
                           ? "text-destructive border-destructive/40"
-                          : "text-amber-300 border-amber-500/40"
+                          : "text-amber-600 dark:text-amber-300 border-amber-500/40"
                     }
                   >
                     {p.status}
@@ -231,9 +231,9 @@ export function PlayersTab({ tournament, data }: Props) {
                   {st && (
                     <div className="hidden sm:flex items-center gap-2 text-[11px] text-muted-foreground">
                       <span>P{st.played}</span>
-                      <span className="text-emerald-300">W{st.won}</span>
+                      <span className="text-emerald-600 dark:text-emerald-300">W{st.won}</span>
                       <span>D{st.drawn}</span>
-                      <span className="text-rose-300">L{st.lost}</span>
+                      <span className="text-rose-600 dark:text-rose-300">L{st.lost}</span>
                       <span className="font-bold text-foreground">
                         {st.points} pts
                       </span>
@@ -353,19 +353,10 @@ function AddPlayerDialog({
       return;
     }
     setSearching(true);
-    const sanitized = sanitizeFilterValue(needle);
     const { data: rows } = await supabase
       .from("profiles")
       .select("*")
-      .or(
-        "username.ilike.%" +
-          sanitized +
-          "%,full_name.ilike.%" +
-          sanitized +
-          "%,favourite_club.ilike.%" +
-          sanitized +
-          "%",
-      )
+      .or(safeOrFilter({ username: needle, full_name: needle, favourite_club: needle }))
       .eq("is_suspended", false)
       .limit(8);
     setMembers(

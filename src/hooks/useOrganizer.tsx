@@ -1,6 +1,9 @@
 /**
- * Provides current organizer scope for the reusable organizer dashboard.
- * Does NOT force eFootball onto other organizers.
+ * Provides the current organizer scope for the reusable organizer dashboard.
+ * Strict isolation:
+ *  - selection is stored per user id (`neparena-active-organizer:<uid>`)
+ *  - only organizers the signed-in user is actually a member/owner of are valid
+ *  - no guest-wide "default organizer" fallback ever leaks another tenant's data
  */
 import {
   createContext,
@@ -8,12 +11,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import {
-  getDefaultOrganizer,
-  getOrganizerBySlug,
   listOrganizerMemberships,
   type Organizer,
 } from "@/lib/organizers";
@@ -22,67 +24,75 @@ import { useAuth } from "@/hooks/useAuth";
 interface OrganizerContextValue {
   organizer: Organizer | null;
   organizerId: string | null;
+  memberships: { organizer_id: string; role: string; organizer?: Organizer }[];
   loading: boolean;
   setOrganizerSlug: (slug: string) => Promise<void>;
+  setOrganizerId: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
 const OrganizerContext = createContext<OrganizerContextValue | undefined>(undefined);
 
-const STORAGE_KEY = "neparena-active-organizer-slug";
+const STORAGE_PREFIX = "neparena-active-organizer:";
+
+export function organizerStorageKey(userId: string) {
+  return `${STORAGE_PREFIX}${userId}`;
+}
 
 export function OrganizerProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [organizer, setOrganizer] = useState<Organizer | null>(null);
+  const [memberships, setMemberships] = useState<OrganizerContextValue["memberships"]>([]);
   const [loading, setLoading] = useState(true);
+  const requestId = useRef(0);
 
-  const load = useCallback(async (slug?: string) => {
+  const load = useCallback(async (slugOrId?: string) => {
+    const currentUser = user;
+    const run = ++requestId.current;
     setLoading(true);
     try {
-      // Prefer: explicit slug → stored slug → first membership → guest default only
-      const preferred =
-        slug ||
-        (typeof window !== "undefined"
-          ? localStorage.getItem(STORAGE_KEY) || undefined
-          : undefined);
+      if (!currentUser?.id) {
+        setMemberships([]);
+        setOrganizer(null);
+        return;
+      }
 
-      let org: Organizer | null = null;
-      if (preferred) org = await getOrganizerBySlug(preferred);
+      const rows = await listOrganizerMemberships(currentUser.id);
+      if (run !== requestId.current) return;
+      setMemberships(rows);
 
-      if (user) {
-        const memberships = await listOrganizerMemberships(user.id);
-        const memberIds = new Set(memberships.map((m) => m.organizer_id));
-        // If stored org is not one of the user's workspaces, switch to first membership
-        if (org && memberIds.size && !memberIds.has(org.id) && !slug) {
-          org = memberships[0]?.organizer ?? null;
-          if (!org && memberships[0]) {
-            const { data } = await import("@/lib/supabase").then((m) =>
-              m.supabase.from("organizers").select("*").eq("id", memberships[0].organizer_id).maybeSingle(),
-            );
-            org = (data as Organizer) ?? null;
-          }
-        }
-        if (!org && memberships[0]) {
-          org = memberships[0].organizer ?? null;
-          if (!org) {
-            const { data } = await import("@/lib/supabase").then((m) =>
-              m.supabase.from("organizers").select("*").eq("id", memberships[0].organizer_id).maybeSingle(),
-            );
-            org = (data as Organizer) ?? null;
-          }
+      if (!rows.length) {
+        setOrganizer(null);
+        return;
+      }
+
+      let stored: string | undefined = slugOrId;
+      if (!stored) {
+        try {
+          stored = localStorage.getItem(organizerStorageKey(currentUser.id)) || undefined;
+        } catch {
+          stored = undefined;
         }
       }
 
-      if (!org && !user) {
-        org = await getDefaultOrganizer();
-      }
+      const match =
+        rows.find((m) => m.organizer?.slug === stored) ??
+        rows.find((m) => m.organizer_id === stored) ??
+        rows[0];
 
+      const org = match?.organizer ?? null;
       setOrganizer(org);
-      if (org && typeof window !== "undefined") {
-        localStorage.setItem(STORAGE_KEY, org.slug);
+      if (org) {
+        try {
+          localStorage.setItem(organizerStorageKey(currentUser.id), org.slug);
+          // Remove the legacy shared key that could leak between accounts.
+          localStorage.removeItem("neparena-active-organizer-slug");
+        } catch {
+          /* ignore */
+        }
       }
     } finally {
-      setLoading(false);
+      if (run === requestId.current) setLoading(false);
     }
   }, [user]);
 
@@ -94,15 +104,21 @@ export function OrganizerProvider({ children }: { children: ReactNode }) {
     await load(slug);
   }, [load]);
 
+  const setOrganizerId = useCallback(async (id: string) => {
+    await load(id);
+  }, [load]);
+
   const value = useMemo(
     () => ({
       organizer,
       organizerId: organizer?.id ?? null,
+      memberships,
       loading,
       setOrganizerSlug,
-      refresh: () => load(),
+      setOrganizerId,
+      refresh: () => load(organizer?.slug),
     }),
-    [organizer, loading, setOrganizerSlug, load],
+    [organizer, memberships, loading, setOrganizerSlug, setOrganizerId, load],
   );
 
   return (
@@ -116,8 +132,10 @@ export function useOrganizer() {
     return {
       organizer: null,
       organizerId: null,
+      memberships: [],
       loading: false,
       setOrganizerSlug: async () => {},
+      setOrganizerId: async () => {},
       refresh: async () => {},
     } satisfies OrganizerContextValue;
   }

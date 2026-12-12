@@ -1,10 +1,31 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase, OWNER_EMAIL, type Profile, type Role } from "@/lib/supabase";
 import { analytics } from "@/lib/analytics";
 import { recordLoginStreak } from "@/lib/streaks";
 import { subscribeWebPush } from "@/lib/web-push";
 import { rememberAccount } from "@/lib/account-switcher";
+import { clearOrganizerContext } from "@/lib/organizer-context";
+
+/** Remove every organizer-scoped cache key (per-user slugs, guest context). */
+export function clearOrganizerLocalState() {
+  try {
+    clearOrganizerContext();
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (
+        key.startsWith("neparena-active-organizer") ||
+        key.startsWith("neparena_org_")
+      ) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    /* private mode */
+  }
+}
 
 interface AuthContextValue {
   session: Session | null;
@@ -21,12 +42,22 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const trackedLogin = useRef<string | null>(null);
   const streakOnce = useRef<string | null>(null);
+  const activeUserId = useRef<string | null>(null);
+
+  const resetSessionCaches = (nextUserId: string | null) => {
+    if (activeUserId.current === nextUserId) return;
+    activeUserId.current = nextUserId;
+    // Never let React Query replay organizer A's dashboard to organizer B.
+    queryClient.clear();
+    if (!nextUserId) clearOrganizerLocalState();
+  };
 
   const loadProfileAndRoles = async (userId: string) => {
     const [{ data: profileData }, { data: roleData }, { data: authData }] = await Promise.all([
@@ -60,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
+      resetSessionCaches(data.session?.user?.id ?? null);
       setSession(data.session);
       if (data.session?.user) {
         loadProfileAndRoles(data.session.user.id).finally(() => {
@@ -72,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
+      resetSessionCaches(newSession?.user?.id ?? null);
       setSession(newSession);
       if (newSession?.user) {
         void loadProfileAndRoles(newSession.user.id);
@@ -114,6 +147,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     signOut: async () => {
       await supabase.auth.signOut();
+      clearOrganizerLocalState();
+      queryClient.clear();
     },
     refreshProfile: async () => {
       if (user) await loadProfileAndRoles(user.id);

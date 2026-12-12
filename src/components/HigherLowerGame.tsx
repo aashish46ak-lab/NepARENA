@@ -56,7 +56,13 @@ export function HigherLowerGame({ compact = false }: { compact?: boolean }) {
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [best, setBest] = useState(0);
+  const [best, setBest] = useState(() => {
+    try {
+      return Number(localStorage.getItem("hl_best_score") ?? 0) || 0;
+    } catch {
+      return 0;
+    }
+  });
   const [reveal, setReveal] = useState(false);
   const [wrong, setWrong] = useState(false);
 
@@ -80,7 +86,15 @@ export function HigherLowerGame({ compact = false }: { compact?: boolean }) {
     if (ok) {
       setScore((s) => {
         const n = s + 1;
-        setBest((b) => Math.max(b, n));
+        setBest((b) => {
+          const nextBest = Math.max(b, n);
+          try {
+            localStorage.setItem("hl_best_score", String(nextBest));
+          } catch {
+            /* ignore */
+          }
+          return nextBest;
+        });
         return n;
       });
       setStreak((s) => s + 1);
@@ -98,9 +112,9 @@ export function HigherLowerGame({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div className="rounded-3xl border border-amber-500/20 bg-gradient-to-br from-slate-950 to-[#1a1205] p-5 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-400">FIFA Mobile OVR</p>
-        <h3 className="mt-1 text-lg font-bold text-white">Higher or Lower</h3>
-        <p className="mt-1 text-xs text-slate-400">All-time peak overall · fresh deck every run</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-600 dark:text-amber-400">FIFA Mobile OVR</p>
+        <h3 className="mt-1 text-lg font-bold text-foreground">Higher or Lower</h3>
+        <p className="mt-1 text-xs text-muted-foreground">All-time peak overall · fresh deck every run</p>
         <Button asChild className="mt-4 bg-amber-500 font-semibold text-black hover:bg-amber-400">
           <a href="/games/higher-lower">
             <TrendingUp className="mr-2 h-4 w-4" /> Play now
@@ -112,12 +126,12 @@ export function HigherLowerGame({ compact = false }: { compact?: boolean }) {
 
   if (!current || !next) {
     return (
-      <div className="space-y-3 rounded-2xl border border-white/10 p-6 text-center">
-        <p className="font-bold text-white">Run complete — score {score}</p>
+      <div className="space-y-3 rounded-2xl border border-border p-6 text-center">
+        <p className="font-bold text-foreground">Run complete — score {score}</p>
         <GameResultActions
           game="Higher or Lower"
           headline={`Scored ${score}`}
-          lines={[`Best this session: ${Math.max(best, score)}`, "FIFA Mobile-style OVR"]}
+          lines={[`Best streak: ${Math.max(best, score)}`, "FIFA Mobile-style OVR"]}
         />
         <Button className="mt-1" onClick={restart}>
           <RotateCcw className="mr-2 h-4 w-4" /> New deck
@@ -128,16 +142,16 @@ export function HigherLowerGame({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-amber-500/25 bg-gradient-to-b from-slate-950 via-[#12100a] to-black">
-      <div className="flex items-center justify-between border-b border-white/5 px-3 py-2">
+      <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <div>
-          <p className="text-sm font-bold text-white">Higher or Lower</p>
-          <p className="text-[10px] text-slate-500">FIFA Mobile all-time peak OVR (78–99)</p>
+          <p className="text-sm font-bold text-foreground">Higher or Lower</p>
+          <p className="text-[10px] text-muted-foreground">FIFA Mobile all-time peak OVR (78–99)</p>
         </div>
-        <div className="text-right text-[11px] tabular-nums text-slate-400">
+        <div className="text-right text-[11px] tabular-nums text-muted-foreground">
           <p>
-            Score <span className="font-bold text-amber-300">{score}</span>
+            Score <span className="font-bold text-amber-600 dark:text-amber-300">{score}</span>
           </p>
-          <p>Streak {streak}</p>
+          <p>Streak {streak} · Best {Math.max(best, score)}</p>
         </div>
       </div>
 
@@ -148,12 +162,12 @@ export function HigherLowerGame({ compact = false }: { compact?: boolean }) {
 
       {wrong ? (
         <div className="space-y-3 px-3 pb-4 text-center">
-          <p className="text-sm font-semibold text-rose-300">
+          <p className="text-sm font-semibold text-rose-600 dark:text-rose-300">
             {idx + 1 >= deck.length - 1 && score > 0
               ? "Amazing run!"
               : `Wrong — ${next.name} is ${next.ovr} OVR`}
           </p>
-          <p className="text-xs text-slate-400">Final score: {score}</p>
+          <p className="text-xs text-muted-foreground">Final score: {score}</p>
           <GameResultActions
             game="Higher or Lower"
             headline={`Scored ${score}`}
@@ -201,8 +215,8 @@ function Card({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border bg-black/40",
-        highlight ? "border-amber-400/50" : "border-white/10",
+        "overflow-hidden rounded-2xl border bg-muted",
+        highlight ? "border-amber-400/50" : "border-border",
       )}
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden">
@@ -218,9 +232,9 @@ function Card({
           }}
         />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent px-2 pb-2 pt-8">
-          <p className="text-[10px] uppercase tracking-wider text-slate-400">{label}</p>
-          <p className="truncate text-xs font-bold text-white">{name}</p>
-          <p className="text-lg font-black tabular-nums text-amber-300">{show ? ovr : "?"}</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="truncate text-xs font-bold text-foreground">{name}</p>
+          <p className="text-lg font-black tabular-nums text-amber-600 dark:text-amber-300">{show ? ovr : "?"}</p>
         </div>
       </div>
     </div>

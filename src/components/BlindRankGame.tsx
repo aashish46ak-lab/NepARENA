@@ -362,9 +362,9 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div className="rounded-3xl border border-sky-500/20 bg-gradient-to-br from-slate-950 to-[#0a1628] p-5 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-sky-400">Viral game</p>
-        <h3 className="mt-1 text-lg font-bold text-white">Blind Ranking</h3>
-        <p className="mt-1 text-xs text-slate-400">Spin · face cards · Top 8 export</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-sky-600 dark:text-sky-400">Viral game</p>
+        <h3 className="mt-1 text-lg font-bold text-foreground">Blind Ranking</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Spin · face cards · Top 8 export</p>
         <Button asChild className="mt-4 bg-sky-500 font-semibold text-white hover:bg-sky-400">
           <a href="/games/blind-ranking">
             <Play className="mr-2 h-4 w-4" /> Play now
@@ -378,23 +378,23 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-b from-slate-950 via-[#0a1628] to-black">
-      <div className="flex items-center justify-between border-b border-white/5 px-3 py-2">
+      <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <div>
-          <p className="text-sm font-bold text-white">Blind Ranking</p>
-          <p className="text-[10px] text-slate-500">Face cards · vertical export</p>
+          <p className="text-sm font-bold text-foreground">Blind Ranking</p>
+          <p className="text-[10px] text-muted-foreground">Face cards · vertical export</p>
         </div>
         {phase === "setup" && (
           <div className="relative">
             <button
               type="button"
               onClick={() => setSizeOpen((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200"
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs font-medium text-foreground"
             >
               Top {size}
               <ChevronDown className={cn("h-3.5 w-3.5 transition", sizeOpen && "rotate-180")} />
             </button>
             {sizeOpen && (
-              <div className="absolute right-0 z-20 mt-1 max-h-40 w-28 overflow-y-auto rounded-xl border border-white/15 bg-slate-900 py-1 shadow-xl">
+              <div className="absolute right-0 z-20 mt-1 max-h-40 w-28 overflow-y-auto rounded-xl border border-border bg-card py-1 shadow-xl">
                 {[5, 6, 7, 8, 9, 10].map((n) => (
                   <button
                     key={n}
@@ -405,7 +405,7 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
                     }}
                     className={cn(
                       "block w-full px-3 py-1.5 text-left text-xs",
-                      size === n ? "bg-sky-500/20 text-sky-200" : "text-slate-300 hover:bg-white/5",
+                      size === n ? "bg-sky-500/20 text-sky-200" : "text-muted-foreground hover:bg-muted",
                     )}
                   >
                     Top {n}
@@ -416,7 +416,7 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
           </div>
         )}
         {phase === "play" && (
-          <span className="text-[11px] tabular-nums text-slate-400">
+          <span className="text-[11px] tabular-nums text-muted-foreground">
             {filled}/{size}
           </span>
         )}
@@ -428,7 +428,7 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
             {Array.from({ length: size }, (_, i) => (
               <div
                 key={i}
-                className="grid h-11 w-11 place-items-center rounded-lg border border-dashed border-white/15 bg-white/[0.03] text-[10px] font-bold text-slate-500"
+                className="grid h-11 w-11 place-items-center rounded-lg border border-dashed border-border bg-muted text-[10px] font-bold text-muted-foreground"
               >
                 #{i + 1}
               </div>
@@ -457,7 +457,7 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
                       ? "border-sky-500/50 shadow-[0_0_12px_rgba(14,165,233,0.25)]"
                       : open
                         ? "border-sky-400/80 bg-sky-500/15 animate-pulse"
-                        : "border-white/10 bg-white/[0.03]",
+                        : "border-border bg-muted",
                   )}
                 >
                   {p ? (
@@ -466,12 +466,12 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
                       <span className="absolute left-0.5 top-0.5 grid h-4 w-4 place-items-center rounded-full bg-sky-500 text-[8px] font-black text-white">
                         {i + 1}
                       </span>
-                      <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[8px] font-semibold text-white truncate px-0.5">
+                      <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[8px] font-semibold text-foreground truncate px-0.5">
                         {p.name.split(" ").slice(-1)[0]}
                       </span>
                     </>
                   ) : (
-                    <span className="grid h-full place-items-center text-[10px] font-bold text-slate-500">
+                    <span className="grid h-full place-items-center text-[10px] font-bold text-muted-foreground">
                       #{i + 1}
                     </span>
                   )}
@@ -516,20 +516,34 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
               ) : displayCard ? (
                 <FaceImg src={displayCard.photo} name={displayCard.name} />
               ) : (
-                <div className="grid h-full place-items-center text-xs text-slate-500">—</div>
+                <div className="grid h-full place-items-center text-xs text-muted-foreground">—</div>
               )}
             </div>
 
             {!spinning && displayCard && (
-              <div className="mt-1.5 text-center">
-                <p className="text-xs font-bold text-white">{displayCard.name}</p>
-                <p className="text-[10px] text-slate-400">
-                  {displayCard.positions[0]} · {displayCard.overall} · {ratingPct(displayCard.overall)}%
-                </p>
+              <div className="mt-2 flex items-center justify-center gap-2.5 rounded-2xl border border-border bg-muted/50 px-3 py-2">
+                <img
+                  src={displayCard.photo}
+                  alt={displayCard.name}
+                  className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-amber-400/60"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+                <div className="min-w-0 text-left">
+                  <p className="truncate text-sm font-bold text-foreground">{displayCard.name}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">{displayCard.positions.join(", ")}</p>
+                </div>
+                <span className="ml-auto shrink-0 rounded-xl bg-amber-500/15 px-2.5 py-1.5 text-center">
+                  <span className="block text-base font-black leading-none text-amber-600 dark:text-amber-300">{displayCard.overall}</span>
+                  <span className="mt-0.5 block text-[8px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Overall · {ratingPct(displayCard.overall)}%
+                  </span>
+                </span>
               </div>
             )}
 
-            <p className="mt-1 text-center text-[10px] text-slate-500">
+            <p className="mt-1 text-center text-[10px] text-muted-foreground">
               {spinning
                 ? "Spinning…"
                 : placed
@@ -558,17 +572,17 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
               p ? (
                 <div
                   key={i}
-                  className="flex items-center gap-2 rounded-xl border border-sky-500/25 bg-white/[0.04] p-1.5"
+                  className="flex items-center gap-2 rounded-xl border border-sky-500/25 bg-muted p-1.5"
                 >
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-500 text-[11px] font-black text-white">
                     {i + 1}
                   </span>
-                  <div className="h-11 w-9 shrink-0 overflow-hidden rounded-md ring-1 ring-white/10">
+                  <div className="h-11 w-9 shrink-0 overflow-hidden rounded-md ring-1 ring-border">
                     <FaceImg src={p.photo} name={p.name} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-white">{p.name}</p>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="truncate text-xs font-semibold text-foreground">{p.name}</p>
+                    <p className="text-[10px] text-muted-foreground">
                       {p.positions[0]} · {ratingPct(p.overall)}%
                     </p>
                   </div>
@@ -580,10 +594,10 @@ export function BlindRankGame({ compact = false }: { compact?: boolean }) {
             <Button size="sm" className="bg-sky-500 text-white hover:bg-sky-400" onClick={() => void exportPng()}>
               <Download className="mr-1 h-3.5 w-3.5" /> PNG
             </Button>
-            <Button size="sm" variant="outline" className="border-white/15" onClick={() => void share()}>
+            <Button size="sm" variant="outline" className="border-border" onClick={() => void share()}>
               <Share2 className="h-3.5 w-3.5" />
             </Button>
-            <Button size="sm" variant="outline" className="border-white/15" onClick={reset}>
+            <Button size="sm" variant="outline" className="border-border" onClick={reset}>
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>
           </div>

@@ -2,7 +2,14 @@ import type {
   BrScoringConfig,
   GameDefinition,
   GameId,
+  TournamentFormatKind,
 } from "./types";
+import {
+  bracketTypeFromPreset,
+  defaultFormatConfig,
+  type FormatConfig,
+  type FormatPreset,
+} from "../tournament-format";
 
 export const DEFAULT_BR_PLACEMENT: Record<string, number> = {
   "1": 12,
@@ -46,7 +53,7 @@ const GAMES: Record<GameId, GameDefinition> = {
       accent: "#0A84FF",
       accentSecondary: "#30D158",
       gradient: "from-sky-600/30 to-emerald-600/20",
-      badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+      badgeClass: "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30",
       iconHint: "⚽",
     },
     terminology: {
@@ -67,7 +74,7 @@ const GAMES: Record<GameId, GameDefinition> = {
     usesLegacyEngine: false,
     participantModes: ["solo", "duo", "squad"],
     defaultMode: "squad",
-    formats: ["battle_royale_rounds"],
+    formats: ["battle_royale_rounds", "br_groups_final"],
     defaultFormat: "battle_royale_rounds",
     registrationFields: [
       { key: "team_name", label: "Team / player name", type: "text", required: true },
@@ -82,7 +89,7 @@ const GAMES: Record<GameId, GameDefinition> = {
       accent: "#F59E0B",
       accentSecondary: "#EF4444",
       gradient: "from-amber-600/30 to-rose-600/20",
-      badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+      badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30",
       iconHint: "🔥",
     },
     terminology: { participant: "Squad", participants: "Squads", match: "Round", matches: "Rounds" },
@@ -98,7 +105,7 @@ const GAMES: Record<GameId, GameDefinition> = {
     usesLegacyEngine: false,
     participantModes: ["solo", "duo", "squad"],
     defaultMode: "squad",
-    formats: ["battle_royale_rounds"],
+    formats: ["battle_royale_rounds", "br_groups_final"],
     defaultFormat: "battle_royale_rounds",
     registrationFields: [
       { key: "team_name", label: "Team name", type: "text", required: true },
@@ -191,13 +198,169 @@ const GAMES: Record<GameId, GameDefinition> = {
     dashboardTabs: ["overview", "participants", "fixtures", "standings", "bracket", "results", "settings"],
     publicSections: ["hero", "register", "standings", "fixtures", "bracket", "players", "rules", "prizes", "announcements"],
   },
+  valorant: {
+    id: "valorant",
+    name: "Valorant",
+    shortName: "Valorant",
+    description: "5v5 tactical FPS — group stage + BO3 playoffs, map-veto series.",
+    usesLegacyEngine: false,
+    participantModes: ["team_5v5"],
+    defaultMode: "team_5v5",
+    formats: ["group_knockout", "single_elimination", "double_elimination"],
+    defaultFormat: "group_knockout",
+    seriesFormats: ["bo1", "bo3", "bo5"],
+    registrationFields: [
+      { key: "team_name", label: "Team name", type: "text", required: true },
+      { key: "captain_name", label: "Captain (IGN)", type: "text", required: true },
+      { key: "riot_id", label: "Captain Riot ID (name#tag)", type: "text", required: true },
+      { key: "roster", label: "Roster (5 players, IGN + Riot ID)", type: "roster", required: true },
+      { key: "contact", label: "Contact (Discord / WhatsApp)", type: "text", required: true },
+    ],
+    theme: {
+      accent: "#FF4655",
+      accentSecondary: "#0F1923",
+      gradient: "from-rose-600/25 to-red-600/15",
+      badgeClass: "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30",
+      iconHint: "💥",
+    },
+    terminology: { participant: "Team", participants: "Teams", match: "Series", matches: "Series", score: "Maps" },
+    dashboardTabs: ["overview", "participants", "fixtures", "standings", "bracket", "results", "settings"],
+    publicSections: ["hero", "register", "bracket", "standings", "teams", "schedule", "rules", "prizes", "announcements"],
+  },
+  chess: {
+    id: "chess",
+    name: "Chess",
+    shortName: "Chess",
+    description: "Classical & arena chess — Swiss rounds, points 1 / ½ / 0, tiebreaks.",
+    usesLegacyEngine: false,
+    participantModes: ["1v1"],
+    defaultMode: "1v1",
+    formats: ["swiss", "round_robin", "single_elimination"],
+    defaultFormat: "swiss",
+    registrationFields: [
+      { key: "player_name", label: "Player name", type: "text", required: true },
+      {
+        key: "platform",
+        label: "Chess platform",
+        type: "select",
+        required: true,
+        options: [
+          { value: "chess_com", label: "Chess.com" },
+          { value: "lichess", label: "Lichess" },
+          { value: "other", label: "Other / FIDE" },
+        ],
+      },
+      { key: "username", label: "Chess username", type: "text", required: true },
+      { key: "rating", label: "Rating (optional)", type: "number" },
+      { key: "contact", label: "Contact", type: "text", required: true },
+    ],
+    theme: {
+      accent: "#EAB308",
+      accentSecondary: "#65A30D",
+      gradient: "from-amber-600/25 to-lime-600/15",
+      badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30",
+      iconHint: "♟️",
+    },
+    terminology: { participant: "Player", participants: "Players", match: "Round", matches: "Rounds", score: "Points" },
+    dashboardTabs: ["overview", "participants", "fixtures", "standings", "results", "settings"],
+    publicSections: ["hero", "register", "standings", "fixtures", "players", "rules", "prizes", "announcements"],
+  },
 };
 
 export const GAME_IDS = Object.keys(GAMES) as GameId[];
 
 export function getGame(id: string | null | undefined): GameDefinition {
   if (id && id in GAMES) return GAMES[id as GameId];
+  const raw = (id ?? "").trim().toLowerCase();
+  if (raw) {
+    if (raw.includes("valorant")) return GAMES.valorant;
+    if (raw.includes("chess")) return GAMES.chess;
+    if (raw.includes("freefire") || raw.includes("free fire") || raw === "ff") return GAMES.free_fire;
+    if (raw.includes("pubg") || raw.includes("bgmi") || raw.includes("battleground")) return GAMES.pubg;
+    if (raw.includes("mlbb") || raw.includes("mobile legends")) return GAMES.mlbb;
+    if (raw.includes("ea fc") || raw.includes("ea_fc") || raw === "fifa" || raw.includes("fifa")) return GAMES.ea_fc;
+    if (raw.includes("efootball") || raw.includes("football") || raw.includes("soccer")) return GAMES.efootball;
+  }
   return GAMES.efootball;
+}
+
+/** Parses stored game values (array, or comma/space-separated string) to deduped GameIds. */
+export function parseGameKeys(input?: string | string[] | null): GameId[] {
+  const parts = Array.isArray(input) ? input : (input ?? "").split(/[,\s]+/);
+  const out: GameId[] = [];
+  for (const part of parts) {
+    const clean = String(part ?? "").trim();
+    if (!clean) continue;
+    const id = getGame(clean).id;
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+export const FORMAT_KIND_LABELS: Record<TournamentFormatKind, string> = {
+  round_robin: "League / Round Robin",
+  single_elimination: "Single Elimination Knockout",
+  double_elimination: "Double Elimination",
+  group_knockout: "Group Stage + Knockout",
+  battle_royale_rounds: "BR Rounds — Placement + Kills Points",
+  br_groups_final: "BR Qualifier Groups → Grand Final Lobby",
+  swiss: "Swiss System",
+};
+
+const KIND_TO_PRESET: Record<TournamentFormatKind, FormatPreset> = {
+  round_robin: "round_robin",
+  single_elimination: "knockout",
+  double_elimination: "double_elimination",
+  group_knockout: "groups_knockout",
+  battle_royale_rounds: "battle_royale_rounds",
+  br_groups_final: "br_groups_final",
+  swiss: "swiss",
+};
+
+/**
+ * Builds the full format payload for a game + format kind, applying
+ * game-specific defaults (Valorant BO3 series, Chess 1/½/0 points,
+ * BR placement+kill scoring lives in the preset stages).
+ */
+export function formatConfigForGame(
+  gameId: string,
+  kind: TournamentFormatKind,
+): { preset: FormatPreset; bracket_type: string; config: FormatConfig } {
+  const game = getGame(gameId);
+  const preset = KIND_TO_PRESET[kind] ?? "round_robin";
+  const config = defaultFormatConfig(preset);
+  config.gameId = game.id;
+  config.gameMode = game.defaultMode;
+  if (game.id === "valorant") {
+    config.stages = config.stages.map((s) =>
+      s.knockout
+        ? { ...s, knockout: { ...s.knockout, bestOf: 3, extraTime: false, penalties: false, awayGoals: false } }
+        : s,
+    );
+  }
+  if (game.id === "chess") {
+    config.points = { win: 1, draw: 0.5, loss: 0 };
+  }
+  return { preset, bracket_type: bracketTypeFromPreset(preset), config };
+}
+
+export function kindForBracketType(bracketType: string | null | undefined): TournamentFormatKind {
+  switch ((bracketType ?? "").trim().toLowerCase()) {
+    case "battle_royale_rounds":
+    case "br_groups_final":
+      return "battle_royale_rounds";
+    case "groups_knockout":
+      return "group_knockout";
+    case "double_elimination":
+      return "double_elimination";
+    case "single_elimination":
+    case "knockout":
+      return "single_elimination";
+    case "swiss":
+      return "swiss";
+    default:
+      return "round_robin";
+  }
 }
 
 export function listGames(): GameDefinition[] {

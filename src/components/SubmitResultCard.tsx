@@ -133,7 +133,7 @@ export function SubmitResultCard({
       {/* Whole header is tappable to expand/collapse */}
       <button
         type="button"
-        className="flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-white/[0.03] active:bg-white/[0.05]"
+        className="flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-muted active:bg-muted"
         onClick={() => {
           if (canExpand) setOpen((v) => !v);
         }}
@@ -153,17 +153,17 @@ export function SubmitResultCard({
             <p className="mt-0.5 text-[11px] text-muted-foreground truncate">{meta}</p>
           )}
           {status === "pending" && (
-            <Badge className="mt-1 bg-amber-500/20 text-amber-300 text-[10px]">
+            <Badge className="mt-1 bg-amber-500/20 text-amber-600 dark:text-amber-300 text-[10px]">
               <Clock className="mr-1 h-3 w-3" /> In review
             </Badge>
           )}
           {status === "approved" && (
-            <Badge className="mt-1 bg-emerald-500/20 text-emerald-300 text-[10px]">
+            <Badge className="mt-1 bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[10px]">
               <CheckCircle2 className="mr-1 h-3 w-3" /> Approved
             </Badge>
           )}
           {status === "rejected" && (
-            <Badge className="mt-1 bg-rose-500/20 text-rose-300 text-[10px]">
+            <Badge className="mt-1 bg-rose-500/20 text-rose-600 dark:text-rose-300 text-[10px]">
               <XCircle className="mr-1 h-3 w-3" /> Rejected — retry
             </Badge>
           )}
@@ -173,7 +173,7 @@ export function SubmitResultCard({
           <AvatarFallback className="text-[10px]">{awayLabel.slice(0, 2)}</AvatarFallback>
         </Avatar>
         {canExpand && (
-          <span className="shrink-0 text-neutral-500">
+          <span className="shrink-0 text-muted-foreground">
             {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </span>
         )}

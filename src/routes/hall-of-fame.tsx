@@ -21,11 +21,11 @@ export const Route = createFileRoute("/hall-of-fame")({
       <PageShell force="organizer" hideChrome>
         <OrganizerSubnav title="Hall of Fame" />
         <div className="mx-auto max-w-3xl px-4 pb-24 pt-2">
-          <h1 className="text-2xl font-bold text-white">Hall of Fame</h1>
-          <p className="mt-1 text-sm text-neutral-400">Champions and legends.</p>
+          <h1 className="text-2xl font-bold text-foreground">Hall of Fame</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Champions and legends.</p>
           {isLoading && <HistoryListSkeleton />}
           {!isLoading && list.length === 0 && (
-            <div className="mt-8 rounded-2xl border border-dashed border-white/12 p-8 text-center text-sm text-neutral-500">
+            <div className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
               No entries yet.
             </div>
           )}
@@ -33,18 +33,18 @@ export const Route = createFileRoute("/hall-of-fame")({
             {list.map((h: any) => (
               <div
                 key={h.id}
-                className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3"
+                className="flex items-center gap-3 rounded-xl border border-border bg-muted p-3"
               >
-                <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-lg bg-white/5">
+                <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-lg bg-muted">
                   {h.photo_url ? (
                     <SmartImage src={h.photo_url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <Award className="h-5 w-5 text-amber-400" />
+                    <Award className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-white">{h.player_name || "Player"}</p>
-                  <p className="text-xs text-neutral-400">
+                  <p className="truncate font-semibold text-foreground">{h.player_name || "Player"}</p>
+                  <p className="text-xs text-muted-foreground">
                     {[h.achievement, h.tournament, h.year].filter(Boolean).join(" · ")}
                   </p>
                 </div>

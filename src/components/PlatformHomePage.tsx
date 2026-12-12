@@ -16,6 +16,14 @@ import { HomeTournamentStrip } from "@/components/HomeTournamentStrip";
 import { PendingMatchesPanel } from "@/components/PendingMatchesPanel";
 import { useAuth } from "@/hooks/useAuth";
 import { ActiveForms } from "@/components/forms/ActiveForms";
+import { useQuery } from "@tanstack/react-query";
+import { listActiveOrganizers, listFollowedOrganizerIds } from "@/lib/organizers";
+import { supabase } from "@/lib/supabase";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getGame } from "@/lib/games";
+import {
+  Home, Building2, MessageCircle, Gamepad2, Trophy, ClipboardList, LayoutDashboard, Star, ChevronRight,
+} from "lucide-react";
 
 const shell =
   "mx-auto w-full max-w-md px-3 sm:max-w-2xl sm:px-4 md:max-w-3xl lg:max-w-5xl lg:px-6";
@@ -31,14 +39,20 @@ export function PlatformHomePage() {
       <PlatformTopBar showLogo onCreatePost={user ? () => setPostOpen(true) : undefined} />
       {user && <StreakAssistant />}
 
-      <div className="sticky top-0 z-30 border-b border-white/8 bg-[#0a0a0a]/90 py-2.5 backdrop-blur-xl sm:py-3">
+      <div className="sticky top-0 z-30 border-b border-border bg-background/90 py-2.5 backdrop-blur-xl sm:py-3">
         <div className={shell}>
           <GlobalSearchBar />
         </div>
       </div>
 
-      <div className={cn(shell, "pb-8 pt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 lg:pt-5")}>
-        <div className="min-w-0">
+      <div className="mx-auto w-full max-w-[1320px] px-3 pb-8 pt-3 sm:px-4 lg:px-6 lg:pt-5">
+        <div className="lg:grid lg:grid-cols-[260px_minmax(0,590px)_320px] lg:justify-center lg:gap-6 xl:gap-10">
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <HomeLeftRail />
+            </div>
+          </aside>
+        <div className="mx-auto w-full min-w-0 max-w-[590px] lg:mx-0">
           {user && (
             <div className="mb-3">
               <StoriesRow />
@@ -51,19 +65,19 @@ export function PlatformHomePage() {
 
           {user && <PendingMatchesPanel />}
 
-          <ActiveForms title="Open registrations" compact />
+          <ActiveForms title="Open registrations" layout="grid2" searchable />
 
-          <section className="border-b border-white/5 lg:border-0" data-onboard="feed">
+          <section className="border-b border-border lg:border-0" data-onboard="feed">
             <div className="pb-4 pt-4 lg:pt-0">
               <div className="mb-3 flex items-center gap-2">
-                <Newspaper className="h-4 w-4 text-sky-400" />
-                <h2 className="text-sm font-semibold text-white sm:text-base">Feed</h2>
-                <Link to="/feed" className="ml-auto text-xs font-medium text-sky-400 hover:underline sm:text-sm">
+                <Newspaper className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                <h2 className="text-sm font-semibold text-foreground sm:text-base">Feed</h2>
+                <Link to="/feed" className="ml-auto text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline sm:text-sm">
                   Open full feed
                 </Link>
               </div>
 
-              <div className="mb-4 flex gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+              <div className="mb-4 flex gap-1 rounded-full border border-border bg-muted/40 p-1">
                 {(
                   [
                     ["for_you", "For You"],
@@ -79,7 +93,7 @@ export function PlatformHomePage() {
                     }}
                     className={cn(
                       "flex-1 rounded-full py-1.5 text-xs font-semibold transition sm:text-sm",
-                      feedMode === id ? "bg-white/10 text-white" : "text-neutral-400 hover:text-neutral-200",
+                      feedMode === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {label}
@@ -92,16 +106,177 @@ export function PlatformHomePage() {
           </section>
         </div>
 
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-4">
-            <HomeTournamentStrip />
-          </div>
-        </aside>
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 space-y-4">
+              <HomeTournamentStrip />
+              <TopOrganizersCard />
+            </div>
+          </aside>
+        </div>
       </div>
 
       {user && (
-        <CreatePostModal open={postOpen} onClose={() => setPostOpen(false)} onPosted={() => setFeedKey((k) => k + 1)} />
+        <CreatePostModal open={postOpen} onOpenChange={setPostOpen} onPosted={() => setFeedKey((k) => k + 1)} />
       )}
     </PageShell>
+  );
+}
+
+function HomeLeftRail() {
+  const { user, profile } = useAuth();
+  const { data: followedIds = [] } = useQuery({
+    queryKey: ["followed_org_ids", user?.id],
+    enabled: !!user?.id,
+    queryFn: () => listFollowedOrganizerIds(user!.id),
+  });
+  const { data: organizers = [] } = useQuery({
+    queryKey: ["active_organizers_page"],
+    queryFn: listActiveOrganizers,
+  });
+  const { data: unread = 0 } = useQuery({
+    queryKey: ["home_left_unread", user?.id],
+    enabled: !!user?.id,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("dm_threads").select("unread_count").eq("user_id", user!.id);
+      return ((data ?? []) as { unread_count?: number | null }[]).reduce(
+        (acc, r) => acc + (Number(r.unread_count) || 0),
+        0,
+      );
+    },
+  });
+
+  const followedOrgs = organizers.filter((o) => followedIds.includes(o.id)).slice(0, 5);
+  const displayName = profile?.full_name || profile?.username || user?.email?.split("@")[0] || "Player";
+
+  const items = [
+    { to: "/" as const, label: "Home", icon: Home, search: undefined as never },
+    { to: "/feed" as const, label: "Feed", icon: Newspaper, search: undefined as never },
+    { to: "/organizers" as const, label: "Organizers", icon: Building2, search: undefined as never },
+    { to: "/tournaments" as const, label: "Tournaments", icon: Trophy, search: undefined as never },
+    { to: "/messages" as const, label: "Messages", icon: MessageCircle, search: undefined as never, badge: unread },
+    { to: "/games" as const, label: "Games", icon: Gamepad2, search: undefined as never },
+    { to: "/my-registrations" as const, label: "My Registrations", icon: ClipboardList, search: undefined as never },
+    ...(user
+      ? [{ to: "/dashboard" as const, label: "Organizer Dashboard", icon: LayoutDashboard, search: { t: "dashboard" } as never }]
+      : []),
+    { to: "/become-organizer" as const, label: "Become an Organizer", icon: Star, search: undefined as never },
+  ];
+
+  return (
+    <nav aria-label="Shortcuts" className="space-y-4">
+      {user ? (
+        <Link
+          to="/members/$id"
+          params={{ id: user.id }}
+          className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2.5 transition hover:bg-muted"
+        >
+          <Avatar className="h-10 w-10 shrink-0">
+            <AvatarImage src={profile?.avatar_url ?? undefined} />
+            <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-foreground">{displayName}</span>
+            <span className="block text-xs text-muted-foreground">View profile</span>
+          </span>
+        </Link>
+      ) : (
+        <Link
+          to="/auth"
+          className="flex min-h-[52px] items-center justify-center rounded-2xl bg-sky-500 px-4 text-sm font-semibold text-white transition hover:bg-sky-600"
+        >
+          Sign in to NepARENA
+        </Link>
+      )}
+
+      <div className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.label}
+              to={item.to}
+              {...(item.search ? { search: item.search } : {})}
+              className="flex min-h-[44px] items-center gap-3 rounded-xl px-2.5 text-sm font-medium text-foreground transition hover:bg-muted"
+            >
+              <Icon className="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
+              <span className="flex-1 truncate">{item.label}</span>
+              {"badge" in item && item.badge ? (
+                <span className="grid min-w-5 shrink-0 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                  {item.badge > 9 ? "9+" : item.badge}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+      </div>
+
+      {followedOrgs.length > 0 ? (
+        <div>
+          <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Your organizers
+          </p>
+          <div className="space-y-0.5">
+            {followedOrgs.map((o) => (
+              <Link
+                key={o.id}
+                to="/o/$slug"
+                params={{ slug: o.slug }}
+                className="flex min-h-[44px] items-center gap-3 rounded-xl px-2.5 text-sm font-medium transition hover:bg-muted"
+              >
+                <Avatar className="h-8 w-8 shrink-0 rounded-lg">
+                  <AvatarImage src={o.logo_url ?? undefined} className="rounded-lg object-cover" />
+                  <AvatarFallback className="rounded-lg text-[10px]">{o.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {getGame(o.primary_game).shortName}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </nav>
+  );
+}
+
+function TopOrganizersCard() {
+  const { data: organizers = [] } = useQuery({
+    queryKey: ["active_organizers_page"],
+    queryFn: listActiveOrganizers,
+  });
+  if (!organizers.length) return null;
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-semibold">Top organizers</h3>
+        <Link to="/organizers" className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">
+          View all
+        </Link>
+      </div>
+      <div className="space-y-1">
+        {organizers.slice(0, 5).map((o) => (
+          <Link
+            key={o.id}
+            to="/o/$slug"
+            params={{ slug: o.slug }}
+            className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-1.5 transition hover:bg-muted"
+          >
+            <Avatar className="h-9 w-9 shrink-0 rounded-lg">
+              <AvatarImage src={o.logo_url ?? undefined} className="rounded-lg object-cover" />
+              <AvatarFallback className="rounded-lg text-[10px]">{o.name.slice(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{o.name}</span>
+              <span className="block text-[11px] text-muted-foreground">
+                {getGame(o.primary_game).name} organizer
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

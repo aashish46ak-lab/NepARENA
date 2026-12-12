@@ -570,7 +570,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed bottom-0 left-0 z-[1] h-[2px] w-[2px] overflow-hidden opacity-[0.01]"
         aria-hidden
       >
-        <div ref={hostRef} id="neparena-yt-host" className="h-[180px] w-[320px]" />
+        <div ref={hostRef} id="neparena-yt-host" className="aspect-video h-auto w-full max-w-[320px]" />
       </div>
       {children}
     </MusicCtx.Provider>
@@ -597,23 +597,23 @@ export function HomeMusicCard() {
   return (
     <Link
       to="/music"
-      className="group relative mt-4 block w-full overflow-hidden rounded-[22px] border border-white/15 bg-gradient-to-br from-black/85 via-[#0c1020]/95 to-black/80 px-4 py-4 text-left shadow-[0_0_0_1px_rgba(255,255,255,0.05),0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition hover:border-sky-400/40 hover:shadow-[0_0_40px_rgba(56,189,248,0.22)]"
+      className="group relative mt-4 block w-full overflow-hidden rounded-[22px] border border-border bg-gradient-to-br from-black/85 via-[#0c1020]/95 to-black/80 px-4 py-4 text-left shadow-[0_0_0_1px_rgba(255,255,255,0.05),0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl transition hover:border-sky-400/40 hover:shadow-[0_0_40px_rgba(56,189,248,0.22)]"
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.16),transparent_50%)]" />
       <div className="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-violet-500/10 blur-2xl" />
       <div className="relative flex items-center gap-3.5">
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-white/15 shadow-lg">
+        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-border shadow-lg">
           <img src={cover} alt="" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-sky-400/90">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400/90">
             NepARENA Music
           </p>
-          <p className="mt-0.5 text-base font-semibold tracking-tight text-white">
+          <p className="mt-0.5 text-base font-semibold tracking-tight text-foreground">
             {music?.active && music.track ? music.track.title : "Discover real songs"}
           </p>
-          <p className="truncate text-xs text-neutral-400">
+          <p className="truncate text-xs text-muted-foreground">
             {music?.active && music.track
               ? `${music.playing ? "Playing" : "Paused"} · ${music.track.artist}`
               : "Official YouTube · tap to open"}
@@ -637,19 +637,19 @@ function GenreSheet() {
         aria-label="Close"
         onClick={() => music.closeSheet()}
       />
-      <div className="relative z-10 max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-white/15 bg-[#0c0c0e]/97 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[28px]">
+      <div className="relative z-10 max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-border bg-card/97 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[28px]">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20 sm:hidden" />
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-white">Pick a vibe</h2>
-            <p className="text-xs text-neutral-500">
+            <h2 className="text-lg font-semibold text-foreground">Pick a vibe</h2>
+            <p className="text-xs text-muted-foreground">
               {music.ready ? "Official songs via YouTube" : "Loading player…"}
             </p>
           </div>
           <button
             type="button"
             onClick={() => music.closeSheet()}
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-neutral-400 hover:bg-white/10 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -664,11 +664,11 @@ function GenreSheet() {
                 "flex flex-col items-start gap-1 rounded-2xl border px-3 py-3 text-left transition",
                 music.genreId === g.id && music.active
                   ? "border-sky-400/50 bg-sky-500/15"
-                  : "border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]",
+                  : "border-border bg-muted hover:border-border hover:bg-muted",
               )}
             >
               <span className="text-xl">{g.emoji}</span>
-              <span className="text-sm font-medium text-neutral-100">{g.label}</span>
+              <span className="text-sm font-medium text-muted-foreground">{g.label}</span>
             </button>
           ))}
         </div>
@@ -741,7 +741,7 @@ function FloatingDisc() {
         >
           <button
             type="button"
-            className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-full border border-white/20 bg-black/80 shadow-[0_0_20px_rgba(56,189,248,0.35)] backdrop-blur-md"
+            className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-full border border-border bg-black/80 shadow-[0_0_20px_rgba(56,189,248,0.35)] backdrop-blur-md"
             aria-label="Open music player"
           >
             <span
@@ -770,23 +770,23 @@ function FloatingDisc() {
             aria-label="Minimize"
             onClick={() => music.setExpanded(false)}
           />
-          <div className="relative z-10 w-full max-w-sm rounded-t-[28px] border border-white/15 bg-[#0a0a0c]/97 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[28px]">
+          <div className="relative z-10 w-full max-w-sm rounded-t-[28px] border border-border bg-card/97 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[28px]">
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 sm:hidden" />
             <div className="flex items-start gap-4">
               <img
                 src={thumb}
                 alt=""
-                className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/15"
+                className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-border"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-white">{music.track.title}</p>
-                <p className="truncate text-sm text-neutral-400">{music.track.artist}</p>
-                <p className="mt-1 text-[11px] text-sky-300/90">{genreLabel(music.genreId)}</p>
+                <p className="truncate text-base font-semibold text-foreground">{music.track.title}</p>
+                <p className="truncate text-sm text-muted-foreground">{music.track.artist}</p>
+                <p className="mt-1 text-[11px] text-sky-600 dark:text-sky-300/90">{genreLabel(music.genreId)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => music.closePlayer()}
-                className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-white/10 hover:text-rose-300"
+                className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-rose-600 dark:text-rose-300"
                 aria-label="Close player"
               >
                 <X className="h-4 w-4" />
@@ -803,7 +803,7 @@ function FloatingDisc() {
                 onChange={(e) => music.seek(Number(e.target.value))}
                 className="h-1.5 w-full cursor-pointer accent-sky-400"
               />
-              <div className="mt-1 flex justify-between text-[10px] tabular-nums text-neutral-500">
+              <div className="mt-1 flex justify-between text-[10px] tabular-nums text-muted-foreground">
                 <span>{formatTime(music.progress)}</span>
                 <span>{formatTime(music.duration)}</span>
               </div>
@@ -813,7 +813,7 @@ function FloatingDisc() {
               <button
                 type="button"
                 onClick={() => music.prev()}
-                className="grid h-10 w-10 place-items-center rounded-full text-neutral-300 hover:bg-white/10 hover:text-white"
+                className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Previous"
               >
                 <SkipBack className="h-5 w-5" />
@@ -829,7 +829,7 @@ function FloatingDisc() {
               <button
                 type="button"
                 onClick={() => music.next()}
-                className="grid h-10 w-10 place-items-center rounded-full text-neutral-300 hover:bg-white/10 hover:text-white"
+                className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Next"
               >
                 <SkipForward className="h-5 w-5" />
@@ -840,7 +840,7 @@ function FloatingDisc() {
               <button
                 type="button"
                 onClick={() => music.setVolume(music.volume > 0 ? 0 : 80)}
-                className="text-neutral-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
               >
                 {music.volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               </button>
@@ -859,7 +859,7 @@ function FloatingDisc() {
               <Link
                 to="/music"
                 onClick={() => music.setExpanded(false)}
-                className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-center text-sm font-medium text-neutral-200 hover:bg-white/[0.08]"
+                className="flex-1 rounded-xl border border-border bg-muted py-2.5 text-center text-sm font-medium text-muted-foreground hover:bg-muted"
               >
                 Browse library
               </Link>
@@ -867,7 +867,7 @@ function FloatingDisc() {
                 href={youtubeWatchUrl(music.track.youtubeId)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm font-medium text-neutral-200 hover:bg-white/[0.08]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 YouTube

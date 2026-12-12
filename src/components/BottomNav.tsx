@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { isChatOpenStored, subscribeChatOpen } from "@/lib/chat-nav";
 
 const TABS = [
   { to: "/" as const, label: "Home", icon: Home, match: (p: string) => p === "/" },
@@ -58,7 +59,7 @@ function SimpleNavBar({
     <div className="relative flex h-14 w-full items-stretch">
       <div
         aria-hidden
-        className="pointer-events-none absolute bottom-1 top-1 z-0 rounded-xl bg-white/10 transition-all duration-300 ease-out"
+        className="pointer-events-none absolute bottom-1 top-1 z-0 rounded-xl bg-muted transition-all duration-300 ease-out"
         style={{
           width: `calc((100% - 8px) / ${N})`,
           left: `calc(4px + ${activeIndex} * (100% - 8px) / ${N})`,
@@ -77,7 +78,7 @@ function SimpleNavBar({
             {...href}
             className={cn(
               "relative z-10 flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors duration-200",
-              active ? "text-white" : "text-neutral-400 hover:text-neutral-200",
+              active ? "text-foreground" : "text-muted-foreground hover:text-muted-foreground",
             )}
             aria-current={active ? "page" : undefined}
           >
@@ -109,7 +110,7 @@ function SideNavBar({
   const activeIndex = resolveActiveIndex(pathname);
   return (
     <aside className="pointer-events-none fixed bottom-0 left-0 top-0 z-40 hidden w-20 flex-col items-center justify-center py-6 lg:flex">
-      <div className="pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-white/12 bg-black/80 p-2 shadow-xl backdrop-blur-md">
+      <div className="pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-border bg-card/90 p-2 shadow-xl backdrop-blur-md">
         {TABS.map((tab, i) => {
           const active = i === activeIndex;
           const Icon = tab.icon;
@@ -125,8 +126,8 @@ function SideNavBar({
               className={cn(
                 "relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 transition-colors duration-200",
                 active
-                  ? "bg-white/15 text-white ring-1 ring-white/20"
-                  : "text-neutral-400 hover:bg-white/8 hover:text-white",
+                  ? "bg-muted text-foreground ring-1 ring-border"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               <span className="relative">
@@ -153,7 +154,10 @@ export function BottomNav() {
   const { user } = useAuth();
   const [msgUnread, setMsgUnread] = useState(0);
   const [islandOpen, setIslandOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState<boolean>(() => isChatOpenStored());
   const useIsland = pathname.startsWith("/o/");
+
+  useEffect(() => subscribeChatOpen(setChatOpen), []);
 
   useEffect(() => {
     if (!user?.id) {
@@ -179,6 +183,9 @@ export function BottomNav() {
   }, [pathname, user?.id]);
 
   if (pathname.startsWith("/auth") || pathname.startsWith("/reset-password")) return null;
+  // Hide the bottom bar only while a specific conversation is open,
+  // so it never covers the message composer. The inbox list keeps it.
+  if (pathname.startsWith("/messages") && chatOpen) return null;
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/platform")) return null;
   if (pathname.startsWith("/admin/tournaments")) return null;
   if (pathname.startsWith("/vote/")) return null;
@@ -195,20 +202,20 @@ export function BottomNav() {
               <button
                 type="button"
                 onClick={() => setIslandOpen(true)}
-                className="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-black/80 shadow-lg backdrop-blur-md"
+                className="grid h-12 w-12 place-items-center rounded-full border border-border bg-card/90 shadow-lg backdrop-blur-md"
                 aria-label="Open navigation"
               >
                 <span className="flex gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/85" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/55" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-foreground/85" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-foreground/55" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-foreground/30" />
                 </span>
               </button>
             ) : (
-              <div className="w-[min(100vw-1.5rem,22rem)] overflow-hidden rounded-2xl border border-white/10 bg-black/90 shadow-lg backdrop-blur-md">
-                <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Navigate</span>
-                  <button type="button" className="text-xs text-neutral-400" onClick={() => setIslandOpen(false)}>Close</button>
+              <div className="w-[min(100vw-1.5rem,22rem)] overflow-hidden rounded-2xl border border-border bg-card/95 shadow-lg backdrop-blur-md">
+                <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Navigate</span>
+                  <button type="button" className="text-xs text-muted-foreground" onClick={() => setIslandOpen(false)}>Close</button>
                 </div>
                 <SimpleNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
               </div>
@@ -227,7 +234,7 @@ export function BottomNav() {
         aria-label="Main"
         data-onboard="bottom-nav"
       >
-        <div className="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-black/80 shadow-lg backdrop-blur-md">
+        <div className="pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card/90 shadow-lg backdrop-blur-md">
           <SimpleNavBar pathname={pathname} userId={user?.id} msgUnread={msgUnread} />
         </div>
       </nav>

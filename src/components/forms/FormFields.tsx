@@ -99,7 +99,7 @@ export function FormFields({
               <Label htmlFor={field.id} className="inline-flex flex-wrap items-center gap-2">
                 <span>{field.label}</span>
                 {field.required ? (
-                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
+                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-300">
                     req
                   </span>
                 ) : null}
@@ -204,42 +204,42 @@ export function FormFields({
                     htmlFor={field.id}
                     className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${
                       preview || uploading
-                        ? "cursor-not-allowed border-white/10 bg-white/[0.02] opacity-60"
+                        ? "cursor-not-allowed border-border bg-muted opacity-60"
                         : "border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400/60 hover:bg-emerald-500/15"
                     }`}
                   >
                     {uploading === field.id ? (
                       <>
-                        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
+                        <Loader2 className="h-8 w-8 animate-spin text-emerald-600 dark:text-emerald-400" />
                         <span className="text-sm font-bold text-emerald-200">Uploading…</span>
                       </>
                     ) : (
                       <>
                         {isPaymentSs || field.field_type === "image" ? (
-                          <ImagePlus className="h-8 w-8 text-emerald-400" />
+                          <ImagePlus className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <Upload className="h-8 w-8 text-emerald-400" />
+                          <Upload className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                         )}
-                        <span className="text-base font-bold text-white">
+                        <span className="text-base font-bold text-foreground">
                           {isPaymentSs ? "Upload SS" : field.field_type === "image" ? "Upload Image" : "Choose File"}
                         </span>
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-muted-foreground">
                           {field.field_type === "image" ? "PNG, JPG or WebP · max 5 MB" : "PDF or image · max 5 MB"}
                         </span>
                       </>
                     )}
                   </label>
                   {(previews[field.id] || (typeof value === "string" && value && field.field_type === "image")) && (
-                    <div className="overflow-hidden rounded-xl border border-white/10 bg-black/40">
+                    <div className="overflow-hidden rounded-xl border border-border bg-muted">
                       {previews[field.id] ? (
                         <button type="button" className="block w-full" onClick={() => setLightbox(previews[field.id])}>
                           <img src={previews[field.id]} alt="Upload preview" className="max-h-56 w-full object-contain" />
-                          <span className="block border-t border-white/10 py-1.5 text-center text-[11px] text-slate-400">
+                          <span className="block border-t border-border py-1.5 text-center text-[11px] text-muted-foreground">
                             Tap to view full size
                           </span>
                         </button>
                       ) : (
-                        <p className="p-3 text-center text-xs text-emerald-300">Attachment ready ✓</p>
+                        <p className="p-3 text-center text-xs text-emerald-600 dark:text-emerald-300">Attachment ready ✓</p>
                       )}
                     </div>
                   )}
@@ -279,7 +279,7 @@ export function FormFields({
         >
           <button
             type="button"
-            className="absolute right-4 top-4 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white"
+            className="absolute right-4 top-4 rounded-full border border-border bg-muted px-3 py-1.5 text-sm text-foreground"
             onClick={() => setLightbox(null)}
           >
             Close

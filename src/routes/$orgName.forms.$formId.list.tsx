@@ -30,7 +30,7 @@ export const Route = createFileRoute("/$orgName/forms/$formId/list")({
     if (unavailable || !form) {
       return (
         <PageShell force="platform" hideChrome>
-          <div className="mx-auto max-w-md px-4 py-20 text-center text-slate-400">
+          <div className="mx-auto max-w-md px-4 py-20 text-center text-muted-foreground">
             Form not found or unavailable.
           </div>
         </PageShell>

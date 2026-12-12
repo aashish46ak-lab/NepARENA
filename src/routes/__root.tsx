@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState, Component, type ErrorInfo, type React
 
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/useAuth";
+import { OrganizerProvider } from "@/hooks/useOrganizer";
 import { Toaster } from "@/components/ui/sonner";
 import { RoleRedirect } from "@/components/RoleRedirect";
 import { SplashScreen, shouldShowSplash } from "@/components/SplashScreen";
@@ -47,15 +48,15 @@ function BrandErrorBox({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0a0a0a] px-4 text-white">
-      <div className="w-full max-w-md rounded-3xl border border-white/12 bg-[#121214] p-8 text-center shadow-2xl">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 text-center shadow-2xl">
         <img
           src="/icon-192.png"
           alt="NepARENA"
           width={64}
           height={64}
           decoding="async"
-          className="mx-auto h-16 w-16 rounded-2xl object-contain ring-1 ring-white/15"
+          className="mx-auto h-16 w-16 rounded-2xl object-contain ring-1 ring-border"
           onError={(e) => {
             e.currentTarget.src = "/pwa-192x192.png";
           }}
@@ -103,7 +104,7 @@ function SafeErrorComponent({ error, reset }: ErrorComponentProps) {
           </button>
           <button
             type="button"
-            className="rounded-full border border-white/30 px-5 py-2 text-sm"
+            className="rounded-full border border-border px-5 py-2 text-sm"
             onClick={() => {
               router.invalidate();
               reset();
@@ -248,19 +249,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
         <style
           dangerouslySetInnerHTML={{
             __html:
-              "html,body{margin:0;min-height:100%;background:#0a0a0a;color:#f5f5f5}" +
+              "html,body{margin:0;min-height:100%}" +
+              "html.dark,html.dark body{background:#0a0a0a;color:#f5f5f5}" +
+              "html.light,html.light body{background:#f0f0f2;color:#0a0a0a}" +
               "html.neparena-splash-pending [data-neparena-app]{visibility:hidden!important}",
           }}
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var r=document.documentElement;r.classList.add('dark');r.classList.remove('light');r.style.colorScheme='dark';try{localStorage.setItem('neparena-theme','dark');}catch(_){}var k='neparena_splash_seen_v9';if(!sessionStorage.getItem(k)&&location.pathname==='/'){r.classList.add('neparena-splash-pending');}}catch(e){}})();`,
+            __html: `(function(){try{var r=document.documentElement;var s=null;try{s=localStorage.getItem('neparena-theme');}catch(_){}var m=(s==='light'||s==='dark')?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');r.classList.remove('light','dark');r.classList.add(m);r.style.colorScheme=m;r.dataset.theme=m;var k='neparena_splash_seen_v9';if(!sessionStorage.getItem(k)&&location.pathname==='/'){r.classList.add('neparena-splash-pending');}}catch(e){document.documentElement.classList.add('dark');}})();`,
           }}
         />
       </head>
@@ -328,6 +331,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <OrganizerProvider>
         <ClientErrorBoundary>
           <CookieConsent />
           <GoogleAnalytics />
@@ -338,8 +342,9 @@ function RootComponent() {
             <WelcomeFlow enabled={!showSplash && onHome} onDone={finishWelcome} />
             <InstallPrompt enabled={!showSplash && welcomeDone && onHome} />
           </div>
-          <Toaster richColors position="top-right" />
+          <Toaster richColors closeButton position="top-right" theme="system" />
         </ClientErrorBoundary>
+        </OrganizerProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

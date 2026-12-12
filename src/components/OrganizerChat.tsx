@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { getOrCreateDm, listDmMessages, sendDmMessage } from "@/lib/dm";
+import { sanitizeUuid } from "@/lib/security";
 
 type Msg = {
   id: string;
@@ -40,6 +41,7 @@ export function OrganizerChat({
   className?: string;
 }) {
   const { user, profile } = useAuth();
+  const safeOrganizerId = sanitizeUuid(organizerId);
   const isPanel = mode === "panel";
   const [open, setOpen] = useState(isPanel);
   const [text, setText] = useState("");
@@ -85,7 +87,7 @@ export function OrganizerChat({
           .from("platform_messages")
           .select("id, body, is_from_admin, created_at")
           .eq("user_id", user.id)
-          .ilike("body", `[org:${organizerId}]%`)
+          .ilike("body", `[org:${safeOrganizerId}]%`)
           .order("created_at", { ascending: true })
           .limit(80);
 
@@ -294,7 +296,7 @@ export function OrganizerChat({
     <div
       ref={isPanel ? panelRootRef : undefined}
       className={cn(
-        "flex flex-col overflow-hidden border border-white/10 bg-[#0e0e10]",
+        "flex flex-col overflow-hidden border border-border bg-card",
         isPanel
           ? "min-h-0 w-full rounded-2xl shadow-[0_0_0_1px_rgba(255,255,255,0.03)]"
           : "h-[min(92vh,560px)] w-full max-w-md rounded-t-3xl shadow-2xl sm:rounded-3xl",
@@ -310,8 +312,8 @@ export function OrganizerChat({
           : undefined
       }
     >
-      <div className="flex shrink-0 items-center gap-3 border-b border-white/10 bg-gradient-to-r from-sky-500/10 via-transparent to-violet-500/10 px-4 py-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-white/10">
+      <div className="flex shrink-0 items-center gap-3 border-b border-border bg-gradient-to-r from-sky-500/10 via-transparent to-violet-500/10 px-4 py-3">
+        <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-card ring-1 ring-border">
           {organizerLogo ? (
             <img src={organizerLogo} alt="" className="h-full w-full object-cover" />
           ) : (
@@ -321,8 +323,8 @@ export function OrganizerChat({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-white">{organizerName}</p>
-          <p className="text-[11px] text-neutral-500">
+          <p className="truncate text-sm font-semibold text-foreground">{organizerName}</p>
+          <p className="text-[11px] text-muted-foreground">
             Direct line \u00b7 you appear as {displayName}
           </p>
         </div>
@@ -330,7 +332,7 @@ export function OrganizerChat({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded-full p-1.5 text-neutral-400 hover:bg-white/10 hover:text-neutral-200"
+            className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -340,11 +342,11 @@ export function OrganizerChat({
 
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3 py-3">
         {!user && (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/10 bg-white/[0.03] px-4 py-10 text-center">
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-white/5">
-              <Lock className="h-5 w-5 text-neutral-400" />
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted px-4 py-10 text-center">
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-muted">
+              <Lock className="h-5 w-5 text-muted-foreground" />
             </div>
-            <p className="text-sm text-neutral-300">Sign in to message this organizer</p>
+            <p className="text-sm text-muted-foreground">Sign in to message this organizer</p>
             <Link
               to="/auth"
               className="rounded-full bg-sky-500 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-400"
@@ -356,15 +358,15 @@ export function OrganizerChat({
 
         {user && loading && messages.length === 0 && (
           <div className="flex justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-sky-600 dark:text-sky-400" />
           </div>
         )}
 
         {user && !loading && messages.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-12 text-center">
-            <MessageCircle className="h-8 w-8 text-neutral-600" />
-            <p className="text-sm font-medium text-neutral-300">Start the conversation</p>
-            <p className="max-w-[220px] text-xs text-neutral-500">
+            <MessageCircle className="h-8 w-8 text-muted-foreground" />
+            <p className="text-sm font-medium text-muted-foreground">Start the conversation</p>
+            <p className="max-w-[220px] text-xs text-muted-foreground">
               Messages go to {organizerName} and also show in your platform Messages.
             </p>
           </div>
@@ -379,11 +381,11 @@ export function OrganizerChat({
                   "max-w-[82%] space-y-1 rounded-2xl px-3 py-2 text-sm shadow-sm",
                   mine
                     ? "rounded-br-md bg-sky-500 text-white"
-                    : "rounded-bl-md border border-white/10 bg-white/[0.06] text-neutral-100",
+                    : "rounded-bl-md border border-border bg-muted text-muted-foreground",
                 )}
               >
                 {!mine && m.sender_name && (
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-300/90">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-600 dark:text-sky-300/90">
                     {m.sender_name}
                   </p>
                 )}
@@ -400,7 +402,7 @@ export function OrganizerChat({
                 <p
                   className={cn(
                     "text-right text-[10px]",
-                    mine ? "text-white/70" : "text-neutral-500",
+                    mine ? "text-foreground/70" : "text-muted-foreground",
                   )}
                 >
                   {formatTime(m.created_at)}
@@ -413,7 +415,7 @@ export function OrganizerChat({
       </div>
 
       <div
-        className="shrink-0 border-t border-white/10 bg-[#0a0a0c] px-3 pt-2.5 pb-3"
+        className="shrink-0 border-t border-border bg-card px-3 pt-2.5 pb-3"
         style={
           isPanel
             ? { paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }
@@ -421,16 +423,16 @@ export function OrganizerChat({
         }
       >
         {!user ? (
-          <p className="text-center text-xs text-neutral-500">Sign in to send a message</p>
+          <p className="text-center text-xs text-muted-foreground">Sign in to send a message</p>
         ) : (
           <>
             {preview && (
               <div className="mb-2 flex items-center gap-2">
-                <img src={preview} alt="" className="h-14 w-14 rounded-lg object-cover ring-1 ring-white/10" />
+                <img src={preview} alt="" className="h-14 w-14 rounded-lg object-cover ring-1 ring-border" />
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
-                  className="text-xs font-medium text-red-400 hover:text-red-300"
+                  className="text-xs font-medium text-red-600 dark:text-red-400 hover:text-red-600 dark:text-red-300"
                 >
                   Remove
                 </button>
@@ -440,7 +442,7 @@ export function OrganizerChat({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-neutral-400 transition hover:border-white/20 hover:text-neutral-200"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground transition hover:border-border hover:text-muted-foreground"
                 aria-label="Add photo"
               >
                 <ImagePlus className="h-4 w-4" />
@@ -468,7 +470,7 @@ export function OrganizerChat({
                 placeholder={`Message ${organizerName}\u2026`}
                 enterKeyHint="send"
                 autoComplete="off"
-                className="min-h-10 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-base text-white outline-none placeholder:text-neutral-600 focus:border-sky-400/40 sm:text-sm"
+                className="min-h-10 flex-1 rounded-xl border border-border bg-muted px-3 py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-sky-400/40 sm:text-sm"
               />
               <Button
                 size="icon"
@@ -499,8 +501,8 @@ export function OrganizerChat({
       onClick={() => setOpen(true)}
       className={
         mode === "fab"
-          ? "fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100 text-black shadow-xl ring-1 ring-white/20"
-          : "relative inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-white/15"
+          ? "fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-black shadow-xl ring-1 ring-border"
+          : "relative inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted"
       }
       aria-label={`Message ${organizerName}`}
     >

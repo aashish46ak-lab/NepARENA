@@ -119,15 +119,15 @@ export function GaAnalyticsDashboard() {
     return (
       <div className="mt-8 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-400" />
-          <div className="space-y-2 text-sm text-neutral-300">
+          <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600 dark:text-amber-400" />
+          <div className="space-y-2 text-sm text-muted-foreground">
             <p className="font-semibold text-amber-200">GA4 Data API not configured</p>
             <p>
               Client tracking is active with measurement ID{" "}
-              <code className="text-sky-300">G-72Q6FDC8T9</code>. To power this dashboard with live
+              <code className="text-sky-600 dark:text-sky-300">G-72Q6FDC8T9</code>. To power this dashboard with live
               GA4 reports, add server env vars:
             </p>
-            <ul className="list-inside list-disc space-y-1 text-neutral-400">
+            <ul className="list-inside list-disc space-y-1 text-muted-foreground">
               <li>
                 <code>GA4_PROPERTY_ID</code> — numeric Property ID from GA Admin
               </li>
@@ -139,8 +139,8 @@ export function GaAnalyticsDashboard() {
                 <code>GA4_SERVICE_ACCOUNT_PRIVATE_KEY</code>
               </li>
             </ul>
-            <p className="text-neutral-500">
-              Grant the service account <strong className="text-neutral-300">Viewer</strong> on the
+            <p className="text-muted-foreground">
+              Grant the service account <strong className="text-muted-foreground">Viewer</strong> on the
               GA4 property. Install <code>google-auth-library</code> on the server.
             </p>
           </div>
@@ -162,8 +162,8 @@ export function GaAnalyticsDashboard() {
               onClick={() => setRange(r.id)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                 range === r.id
-                  ? "bg-neutral-100 text-black"
-                  : "bg-white/5 text-neutral-400 hover:bg-white/10"
+                  ? "bg-foreground text-black"
+                  : "bg-muted text-muted-foreground hover:bg-muted"
               }`}
             >
               {r.label}
@@ -173,7 +173,7 @@ export function GaAnalyticsDashboard() {
         <Button
           size="sm"
           variant="outline"
-          className="border-white/15"
+          className="border-border"
           disabled={loading}
           onClick={() => void loadOverview()}
         >
@@ -197,7 +197,7 @@ export function GaAnalyticsDashboard() {
             </span>
             Live right now
           </h3>
-          <span className="text-[11px] text-neutral-500">
+          <span className="text-[11px] text-muted-foreground">
             {rtLoading
               ? "Updating…"
               : realtime?.fetchedAt
@@ -224,7 +224,7 @@ export function GaAnalyticsDashboard() {
 
       {loading && !overview ? (
         <div className="grid place-items-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-neutral-500" />
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
       ) : overview ? (
         <>
@@ -302,7 +302,7 @@ export function GaAnalyticsDashboard() {
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="mt-2 flex justify-center gap-4 text-[11px] text-neutral-500">
+              <div className="mt-2 flex justify-center gap-4 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   <Monitor className="h-3 w-3" /> Desktop
                 </span>
@@ -450,13 +450,13 @@ function Metric({
   value: string | number;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="rounded-2xl border border-border bg-muted p-4">
       <div className="flex items-center gap-3">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-black/40 ring-1 ring-white/10">
-          <Icon className="h-4 w-4 text-sky-400" />
+        <div className="grid h-9 w-9 place-items-center rounded-xl bg-muted ring-1 ring-border">
+          <Icon className="h-4 w-4 text-sky-600 dark:text-sky-400" />
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] text-neutral-400">{label}</p>
+          <p className="text-[11px] text-muted-foreground">{label}</p>
           <p className="truncate text-lg font-bold tabular-nums">{value}</p>
         </div>
       </div>
@@ -474,8 +474,8 @@ function ChartCard({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-white/10 bg-white/[0.02] p-5 ${className}`}>
-      <h3 className="mb-4 text-sm font-semibold text-neutral-100">{title}</h3>
+    <div className={`rounded-2xl border border-border bg-muted p-5 ${className}`}>
+      <h3 className="mb-4 text-sm font-semibold text-muted-foreground">{title}</h3>
       {children}
     </div>
   );
@@ -489,17 +489,17 @@ function RankList({
   rows: { label: string; value: string }[];
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-      <h3 className="mb-3 text-sm font-semibold text-neutral-100">{title}</h3>
+    <div className="rounded-2xl border border-border bg-muted p-5">
+      <h3 className="mb-3 text-sm font-semibold text-muted-foreground">{title}</h3>
       <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
-        {rows.length === 0 && <li className="text-neutral-500">No data yet</li>}
+        {rows.length === 0 && <li className="text-muted-foreground">No data yet</li>}
         {rows.map((r, i) => (
           <li
             key={`${r.label}-${i}`}
-            className="flex items-center justify-between gap-2 rounded-lg border border-white/5 px-3 py-2"
+            className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
           >
-            <span className="truncate text-neutral-200">{r.label}</span>
-            <span className="shrink-0 text-[11px] text-neutral-500">{r.value}</span>
+            <span className="truncate text-muted-foreground">{r.label}</span>
+            <span className="shrink-0 text-[11px] text-muted-foreground">{r.value}</span>
           </li>
         ))}
       </ul>
@@ -509,19 +509,19 @@ function RankList({
 
 function LiveStat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-      <p className="text-[11px] text-neutral-500">{label}</p>
-      <p className="text-2xl font-bold tabular-nums text-emerald-300">{value}</p>
+    <div className="rounded-xl border border-border bg-muted p-3">
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-300">{value}</p>
     </div>
   );
 }
 
 function LiveList({ label, items }: { label: string; items: string[] }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-      <p className="mb-1 text-[11px] text-neutral-500">{label}</p>
-      <ul className="space-y-0.5 text-xs text-neutral-300">
-        {items.length === 0 && <li className="text-neutral-600">—</li>}
+    <div className="rounded-xl border border-border bg-muted p-3">
+      <p className="mb-1 text-[11px] text-muted-foreground">{label}</p>
+      <ul className="space-y-0.5 text-xs text-muted-foreground">
+        {items.length === 0 && <li className="text-muted-foreground">—</li>}
         {items.map((x) => (
           <li key={x} className="truncate">{x}</li>
         ))}

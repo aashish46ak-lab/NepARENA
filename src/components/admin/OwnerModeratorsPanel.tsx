@@ -37,7 +37,7 @@ const ROLES: { value: MemberRole; label: string; hint: string }[] = [
   { value: "moderator", label: "Moderator", hint: "Community moderation" },
 ];
 
-export function OwnerModeratorsPanel() {
+export function OwnerModeratorsPanel({ organizerId: organizerIdProp }: { organizerId?: string | null }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [organizer, setOrganizer] = useState<Organizer | null>(null);
@@ -50,13 +50,24 @@ export function OwnerModeratorsPanel() {
     void (async () => {
       setOrgLoading(true);
       try {
+        // Strict tenant binding: when the dashboard passes the selected
+        // organizer, use exactly that one — never another/default organizer.
+        if (organizerIdProp) {
+          const { data } = await supabase
+            .from("organizers")
+            .select("id, slug, name, status")
+            .eq("id", organizerIdProp)
+            .maybeSingle();
+          setOrganizer((data as Organizer | null) ?? null);
+          setOrganizerId(data ? organizerIdProp : null);
+          return;
+        }
         if (user?.id) {
           const memberships = await listOrganizerMemberships(user.id);
           const first = memberships[0];
           if (first?.organizer) {
             setOrganizer(first.organizer);
             setOrganizerId(first.organizer_id);
-            setOrgLoading(false);
             return;
           }
         }
@@ -67,7 +78,7 @@ export function OwnerModeratorsPanel() {
         setOrgLoading(false);
       }
     })();
-  }, [user?.id]);
+  }, [user?.id, organizerIdProp]);
 
   const reload = useCallback(async () => {
     if (!organizerId) {
@@ -157,7 +168,7 @@ export function OwnerModeratorsPanel() {
     return (
       <AdminSection title="Owner & team" description="Loading organizer…">
         <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       </AdminSection>
     );
@@ -187,7 +198,7 @@ export function OwnerModeratorsPanel() {
     >
       {loading ? (
         <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : team.length === 0 ? (
         <EmptyState
@@ -195,7 +206,7 @@ export function OwnerModeratorsPanel() {
           description="Add an owner, admin, or moderator. They appear on the public About / team section."
         />
       ) : (
-        <ul className="divide-y divide-white/5 rounded-xl border border-white/10">
+        <ul className="divide-y divide-border rounded-xl border border-border">
           {team.map((m) => {
             const name = m.full_name?.trim() || m.username?.trim() || "Player";
             return (
@@ -205,14 +216,14 @@ export function OwnerModeratorsPanel() {
                   <AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white">{name}</p>
+                  <p className="truncate text-sm font-medium text-foreground">{name}</p>
                   {m.username && (
-                    <p className="truncate text-xs text-neutral-500">@{m.username}</p>
+                    <p className="truncate text-xs text-muted-foreground">@{m.username}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
                   <select
-                    className="rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-xs text-neutral-200"
+                    className="rounded-lg border border-border bg-muted px-2 py-1.5 text-xs text-muted-foreground"
                     value={m.role}
                     onChange={(e) =>
                       void changeRole(
@@ -231,7 +242,7 @@ export function OwnerModeratorsPanel() {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8 text-neutral-400 hover:text-rose-300"
+                    className="h-8 w-8 text-muted-foreground hover:text-rose-600 dark:text-rose-300"
                     onClick={() => void remove(m.user_id)}
                     aria-label="Remove member"
                   >
@@ -248,20 +259,20 @@ export function OwnerModeratorsPanel() {
         {ROLES.map((r) => (
           <span
             key={r.value}
-            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] text-neutral-400"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-1 text-[10px] text-muted-foreground"
           >
-            <Shield className="h-3 w-3 text-sky-400" />
-            <span className="font-semibold text-neutral-200">{r.label}</span>
-            <span className="text-neutral-500">— {r.hint}</span>
+            <Shield className="h-3 w-3 text-sky-600 dark:text-sky-400" />
+            <span className="font-semibold text-muted-foreground">{r.label}</span>
+            <span className="text-muted-foreground">— {r.hint}</span>
           </span>
         ))}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="border-white/10 bg-[#121214] sm:max-w-md">
+        <DialogContent className="border-border bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <Plus className="h-4 w-4 text-sky-400" /> Add team member
+              <Plus className="h-4 w-4 text-sky-600 dark:text-sky-400" /> Add team member
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
@@ -269,7 +280,7 @@ export function OwnerModeratorsPanel() {
               placeholder="Search by name or username…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="border-white/10 bg-black/30"
+              className="border-border bg-muted"
             />
             <div className="flex gap-2">
               {ROLES.map((r) => (
@@ -281,7 +292,7 @@ export function OwnerModeratorsPanel() {
                     "rounded-full px-3 py-1 text-xs font-semibold transition",
                     role === r.value
                       ? "bg-sky-500 text-white"
-                      : "bg-white/5 text-neutral-400 hover:bg-white/10",
+                      : "bg-muted text-muted-foreground hover:bg-muted",
                   )}
                 >
                   {r.label}
@@ -290,7 +301,7 @@ export function OwnerModeratorsPanel() {
             </div>
             <div className="max-h-56 space-y-1 overflow-y-auto">
               {results.length === 0 && search.trim().length >= 2 && (
-                <p className="py-4 text-center text-xs text-neutral-500">No users found</p>
+                <p className="py-4 text-center text-xs text-muted-foreground">No users found</p>
               )}
               {results.map((p) => {
                 const name = p.full_name?.trim() || p.username?.trim() || "Player";
@@ -300,19 +311,19 @@ export function OwnerModeratorsPanel() {
                     type="button"
                     disabled={busy}
                     onClick={() => void addMember(p.id)}
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5"
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-muted"
                   >
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={p.avatar_url ?? undefined} />
                       <AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-white">{name}</p>
+                      <p className="truncate text-sm text-foreground">{name}</p>
                       {p.username && (
-                        <p className="truncate text-[11px] text-neutral-500">@{p.username}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">@{p.username}</p>
                       )}
                     </div>
-                    <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-neutral-600" />
+                    <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   </button>
                 );
               })}

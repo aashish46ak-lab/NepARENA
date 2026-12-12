@@ -160,19 +160,19 @@ function MatchCard({
         "overflow-hidden rounded-md border",
         isFinal
           ? "border-amber-400/50 bg-gradient-to-br from-amber-500/25 via-[#12182a] to-[#0c1220] shadow-[0_0_12px_rgba(251,191,36,0.12)]"
-          : "border-white/15 bg-gradient-to-b from-[#141c2e] to-[#0c121f] shadow-sm shadow-black/40",
+          : "border-border bg-gradient-to-b from-[#141c2e] to-[#0c121f] shadow-sm shadow-black/40",
       )}
       style={{ width: CARD_W, height: CARD_H }}
     >
       {isFinal && (
         <div className="flex h-3 items-center justify-center gap-0.5 border-b border-amber-400/25 bg-amber-400/12">
-          <Trophy className="h-2 w-2 text-amber-300" />
+          <Trophy className="h-2 w-2 text-amber-600 dark:text-amber-300" />
           <span className="text-[6px] font-bold uppercase tracking-wider text-amber-200">Final</span>
         </div>
       )}
       <div className={cn("flex flex-col", isFinal ? "h-[calc(100%-0.75rem)]" : "h-full")}>
         <Row name={homeName} photo={hp} score={hs} win={homeWin} ph={!showHome} href={showHome ? userIdOf(players, m.home_id) : null} />
-        <div className="border-t border-white/10" />
+        <div className="border-t border-border" />
         <Row name={awayName} photo={ap} score={ascore} win={awayWin} ph={!showAway} href={showAway ? userIdOf(players, m.away_id) : null} />
       </div>
     </div>
@@ -185,22 +185,22 @@ function Row({
 }) {
   return (
     <div className={cn("flex flex-1 items-center gap-0.5 px-1", win && "bg-emerald-500/15")}>
-      <Avatar className="h-5 w-5 shrink-0 rounded ring-1 ring-white/10">
+      <Avatar className="h-5 w-5 shrink-0 rounded ring-1 ring-border">
         <AvatarImage src={photo ?? undefined} className="rounded object-cover" />
-        <AvatarFallback className={cn("rounded text-[7px] font-bold", ph ? "bg-sky-500/25 text-sky-200" : "bg-white/10")}>
+        <AvatarFallback className={cn("rounded text-[7px] font-bold", ph ? "bg-sky-500/25 text-sky-200" : "bg-muted")}>
           {ph ? "•" : name.slice(0, 2).toUpperCase()}
         </AvatarFallback>
       </Avatar>
       {href ? (
-        <Link to="/members/$id" params={{ id: href }} className={cn("min-w-0 flex-1 truncate text-[10px] font-semibold leading-none hover:underline", ph ? "font-bold tracking-wide text-sky-300" : win ? "text-emerald-100" : "text-white/95")} onClick={(e) => e.stopPropagation()}>
+        <Link to="/members/$id" params={{ id: href }} className={cn("min-w-0 flex-1 truncate text-[10px] font-semibold leading-none hover:underline", ph ? "font-bold tracking-wide text-sky-600 dark:text-sky-300" : win ? "text-emerald-100" : "text-foreground/95")} onClick={(e) => e.stopPropagation()}>
           {name}
         </Link>
       ) : (
-        <span className={cn("min-w-0 flex-1 truncate text-[10px] font-semibold leading-none", ph ? "font-bold tracking-wide text-sky-300" : win ? "text-emerald-100" : "text-white/95")}>
+        <span className={cn("min-w-0 flex-1 truncate text-[10px] font-semibold leading-none", ph ? "font-bold tracking-wide text-sky-600 dark:text-sky-300" : win ? "text-emerald-100" : "text-foreground/95")}>
           {name}
         </span>
       )}
-      <span className={cn("w-3.5 shrink-0 text-right text-[10px] font-bold tabular-nums", score == null ? "text-white/15" : win ? "text-emerald-300" : "text-white/65")}>
+      <span className={cn("w-3.5 shrink-0 text-right text-[10px] font-bold tabular-nums", score == null ? "text-foreground/15" : win ? "text-emerald-600 dark:text-emerald-300" : "text-foreground/65")}>
         {score != null ? score : "–"}
       </span>
     </div>
@@ -214,16 +214,16 @@ function ThirdPlaceCard({ m, players, revealNames }: { m: Match; players: Tourna
   return (
     <div className="mx-auto w-full max-w-[200px] overflow-hidden rounded-md border border-violet-400/30 bg-violet-500/10">
       <div className="flex items-center justify-center gap-1 border-b border-violet-400/20 py-0.5">
-        <Medal className="h-2.5 w-2.5 text-violet-300" />
+        <Medal className="h-2.5 w-2.5 text-violet-600 dark:text-violet-300" />
         <span className="text-[8px] font-bold uppercase tracking-wider text-violet-200">3rd Place</span>
       </div>
       <div className="space-y-0.5 px-2 py-1 text-[10px]">
         <div className="flex justify-between gap-2">
-          <span className="truncate font-semibold text-white/90">{homeName}</span>
+          <span className="truncate font-semibold text-foreground/90">{homeName}</span>
           <span className="tabular-nums font-bold text-violet-200">{hs != null ? hs : "–"}</span>
         </div>
         <div className="flex justify-between gap-2">
-          <span className="truncate font-semibold text-white/90">{awayName}</span>
+          <span className="truncate font-semibold text-foreground/90">{awayName}</span>
           <span className="tabular-nums font-bold text-violet-200">{ascore != null ? ascore : "–"}</span>
         </div>
       </div>
@@ -314,8 +314,8 @@ export function BracketTree({
 
   if (mainRounds.length === 0 && thirdPlace.length === 0) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-slate-950 px-4 py-12 text-center">
-        <Trophy className="mx-auto mb-3 h-8 w-8 text-white/20" />
+      <div className="rounded-2xl border border-border bg-slate-950 px-4 py-12 text-center">
+        <Trophy className="mx-auto mb-3 h-8 w-8 text-foreground/20" />
         <p className="text-sm text-muted-foreground">No bracket matches yet.</p>
       </div>
     );
@@ -329,34 +329,34 @@ export function BracketTree({
     <div
       ref={rootRef}
       className={cn(
-        "relative overflow-hidden border border-white/10 bg-[#070b14]",
+        "relative overflow-hidden border border-border bg-card",
         fullscreen ? "fixed inset-0 z-[200] rounded-none" : "rounded-2xl shadow-[0_8px_40px_-12px_rgba(0,0,0,0.7)]",
         locked && "select-none",
       )}
     >
-      <div className="relative z-[1] flex flex-col gap-1.5 border-b border-white/10 px-2.5 pb-2.5 pt-3">
+      <div className="relative z-[1] flex flex-col gap-1.5 border-b border-border px-2.5 pb-2.5 pt-3">
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {(organizerLogo || tournamentLogo) && (
-              <div className="flex h-8 w-8 shrink-0 overflow-hidden rounded-md border border-white/20 bg-white/5">
+              <div className="flex h-8 w-8 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
                 <img src={organizerLogo || tournamentLogo || ""} alt="" className="h-full w-full object-cover" />
               </div>
             )}
             <div className="min-w-0">
               {organizerName && (
-                <p className="truncate text-[8px] font-semibold uppercase tracking-wider text-sky-300/85">{organizerName}</p>
+                <p className="truncate text-[8px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-300/85">{organizerName}</p>
               )}
-              <h2 className="truncate text-xs font-bold text-white">{tournamentName || "Knockout Bracket"}</h2>
+              <h2 className="truncate text-xs font-bold text-foreground">{tournamentName || "Knockout Bracket"}</h2>
               <p className="text-[8px] text-amber-200/80">
                 Official Bracket · Live{dateLabel ? ` · ${dateLabel}` : ""}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
-            <button type="button" onClick={zoomOut} className="rounded border border-white/12 bg-white/5 p-1 text-white/70"><ZoomOut className="h-3 w-3" /></button>
-            <button type="button" onClick={zoomReset} className="min-w-[2rem] rounded border border-white/12 bg-white/5 px-1 py-1 text-[8px] font-bold text-white/60">{Math.round(zoom * 100)}%</button>
-            <button type="button" onClick={zoomIn} className="rounded border border-white/12 bg-white/5 p-1 text-white/70"><ZoomIn className="h-3 w-3" /></button>
-            <button type="button" onClick={() => setFullscreen((v) => !v)} className="rounded border border-white/12 bg-white/5 p-1 text-white/70">{fullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}</button>
+            <button type="button" onClick={zoomOut} className="rounded border border-border bg-muted p-1 text-foreground/70"><ZoomOut className="h-3 w-3" /></button>
+            <button type="button" onClick={zoomReset} className="min-w-[2rem] rounded border border-border bg-muted px-1 py-1 text-[8px] font-bold text-foreground/60">{Math.round(zoom * 100)}%</button>
+            <button type="button" onClick={zoomIn} className="rounded border border-border bg-muted p-1 text-foreground/70"><ZoomIn className="h-3 w-3" /></button>
+            <button type="button" onClick={() => setFullscreen((v) => !v)} className="rounded border border-border bg-muted p-1 text-foreground/70">{fullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}</button>
           </div>
         </div>
         {!revealNames && (
@@ -368,14 +368,14 @@ export function BracketTree({
 
       {mainRounds.length === 0 ? (
         <div className="relative z-[1] px-4 py-8 text-center">
-          <Trophy className="mx-auto mb-2 h-7 w-7 text-white/20" />
-          <p className="text-sm text-white/60">Bracket will appear when knockout starts</p>
+          <Trophy className="mx-auto mb-2 h-7 w-7 text-foreground/20" />
+          <p className="text-sm text-foreground/60">Bracket will appear when knockout starts</p>
         </div>
       ) : (
         <div ref={viewportRef} className={cn("relative z-[1] overflow-x-auto overflow-y-auto overscroll-x-contain", fullscreen ? "max-h-[calc(100dvh-140px)]" : "max-h-[min(75vh,640px)]", locked && "pointer-events-none")}>
           {locked && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#070b14]/50">
-              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white/80"><Lock className="h-3 w-3" /> Locked</div>
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-card/50">
+              <div className="flex items-center gap-2 rounded-full border border-border bg-black/60 px-3 py-1.5 text-xs text-foreground/80"><Lock className="h-3 w-3" /> Locked</div>
             </div>
           )}
           <div className="relative mx-auto" style={{ width: Math.max(treeWidth * zoom, 0), height: Math.max((totalHeight + 36) * zoom, 120) }}>
@@ -386,7 +386,7 @@ export function BracketTree({
                   const isFinal = colIdx === totalRounds - 1;
                   return (
                     <div key={`lbl-${col.round}`} className="flex justify-center" style={{ width: CARD_W, marginLeft: colIdx === 0 ? ROUND_PAD_X : COL_GAP }}>
-                      <span className={cn("rounded-full px-1 py-0.5 text-[7px] font-bold uppercase tracking-wider", isFinal ? "bg-amber-400/15 text-amber-300" : "text-white/40")}>{title}</span>
+                      <span className={cn("rounded-full px-1 py-0.5 text-[7px] font-bold uppercase tracking-wider", isFinal ? "bg-amber-400/15 text-amber-600 dark:text-amber-300" : "text-foreground/40")}>{title}</span>
                     </div>
                   );
                 })}
@@ -412,24 +412,24 @@ export function BracketTree({
       )}
 
       {thirdPlace.length > 0 && (
-        <div className="relative z-[1] flex flex-col items-center gap-2 border-t border-white/10 px-3 py-3">
-          <p className="text-[9px] font-semibold uppercase tracking-wider text-violet-300/80">Bronze match</p>
+        <div className="relative z-[1] flex flex-col items-center gap-2 border-t border-border px-3 py-3">
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300/80">Bronze match</p>
           {thirdPlace.map((m) => (
             <ThirdPlaceCard key={m.id} m={m} players={players} revealNames={revealNames} />
           ))}
         </div>
       )}
 
-      <div className="relative z-[1] flex flex-col items-center gap-1 border-t border-white/10 px-2 py-2">
-        <button type="button" onClick={() => void downloadPng()} className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[9px] font-semibold text-white/80">
+      <div className="relative z-[1] flex flex-col items-center gap-1 border-t border-border px-2 py-2">
+        <button type="button" onClick={() => void downloadPng()} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-[9px] font-semibold text-foreground/80">
           <Download className="h-2.5 w-2.5" /> Download PNG
         </button>
         <div className="flex items-center gap-1.5">
           <span className="h-px w-6 bg-gradient-to-r from-transparent to-white/25" />
-          <span className="text-[10px] font-extrabold tracking-[0.18em] text-white/50">NEPARENA</span>
+          <span className="text-[10px] font-extrabold tracking-[0.18em] text-foreground/50">NEPARENA</span>
           <span className="h-px w-6 bg-gradient-to-l from-transparent to-white/25" />
         </div>
-        <p className="text-[7px] text-white/30">Powered by NepARENA</p>
+        <p className="text-[7px] text-foreground/30">Powered by NepARENA</p>
       </div>
     </div>
   );

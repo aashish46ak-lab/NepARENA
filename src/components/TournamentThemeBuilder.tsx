@@ -172,7 +172,7 @@ export function TournamentThemeBuilder({
           className="mt-3 rounded-xl border p-3"
           style={{ borderColor: css.border, background: "rgba(0,0,0,0.35)" }}
         >
-          <p className="text-sm font-semibold text-white">Tournament card</p>
+          <p className="text-sm font-semibold text-foreground">Tournament card</p>
           <button
             type="button"
             className="mt-2 rounded-lg px-3 py-1.5 text-xs font-semibold text-black"
@@ -192,8 +192,8 @@ export function TournamentThemeBuilder({
             className={cn(
               "rounded-lg px-3 py-1.5 text-xs font-medium capitalize",
               value.mode === m
-                ? "bg-neutral-100 text-black"
-                : "bg-white/5 text-muted-foreground",
+                ? "bg-foreground text-black"
+                : "bg-muted text-muted-foreground",
             )}
           >
             {m}
@@ -293,7 +293,7 @@ export function TournamentThemeBuilder({
               key={p.label}
               type="button"
               onClick={() => onChange({ ...p.theme })}
-              className="h-9 w-9 rounded-full border border-white/20 ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-white/40"
+              className="h-9 w-9 rounded-full border border-border ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-border"
               style={{
                 background: `linear-gradient(${p.theme.angle}deg, ${p.theme.start}, ${p.theme.end})`,
               }}

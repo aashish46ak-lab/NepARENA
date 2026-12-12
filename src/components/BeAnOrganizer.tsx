@@ -52,22 +52,22 @@ const STATUS_UI: Record<
   pending: {
     label: "Pending review",
     icon: Clock,
-    className: "text-amber-300 bg-amber-500/15",
+    className: "text-amber-600 dark:text-amber-300 bg-amber-500/15",
   },
   approved: {
     label: "Approved",
     icon: CheckCircle2,
-    className: "text-emerald-300 bg-emerald-500/15",
+    className: "text-emerald-600 dark:text-emerald-300 bg-emerald-500/15",
   },
   rejected: {
     label: "Rejected",
     icon: XCircle,
-    className: "text-rose-300 bg-rose-500/15",
+    className: "text-rose-600 dark:text-rose-300 bg-rose-500/15",
   },
   changes_requested: {
     label: "Changes requested",
     icon: AlertCircle,
-    className: "text-sky-300 bg-sky-500/15",
+    className: "text-sky-600 dark:text-sky-300 bg-sky-500/15",
   },
 };
 
@@ -206,7 +206,7 @@ export function BeAnOrganizer() {
   };
 
   return (
-    <section className="border-t border-white/5">
+    <section className="border-t border-border">
       <div className="mx-auto max-w-3xl px-4 py-12">
         <div className="relative overflow-hidden rounded-[1.75rem] border border-sky-400/30 bg-gradient-to-br from-sky-950/90 via-slate-950 to-violet-950/80 p-6 shadow-[0_0_60px_rgba(56,189,248,0.12)] sm:p-8">
           {/* Glow orbs */}
@@ -215,19 +215,19 @@ export function BeAnOrganizer() {
 
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-4">
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-violet-600 text-white shadow-lg shadow-sky-500/30 ring-2 ring-white/20">
+              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-violet-600 text-white shadow-lg shadow-sky-500/30 ring-2 ring-border">
                 <Building2 className="h-7 w-7" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-black tracking-tight text-white sm:text-2xl">
+                  <h2 className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
                     Be an Organizer
                   </h2>
                   <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200 ring-1 ring-sky-400/30">
                     <Sparkles className="h-3 w-3" /> Open
                   </span>
                 </div>
-                <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-300">
+                <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
                   Launch your own branded esports community on NepARENA — tournaments,
                   members, themes & results tools included.
                 </p>
@@ -237,7 +237,7 @@ export function BeAnOrganizer() {
               {myReq && (
                 <Button
                   variant="outline"
-                  className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+                  className="border-border bg-muted text-foreground hover:bg-muted"
                   onClick={() => {
                     setOpen(true);
                     setMode("status");
@@ -267,9 +267,9 @@ export function BeAnOrganizer() {
             ].map((f) => (
               <div
                 key={f.t}
-                className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-xs font-medium text-slate-200"
+                className="flex items-center gap-2 rounded-xl border border-border bg-black/25 px-3 py-2 text-xs font-medium text-foreground"
               >
-                <f.icon className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                <f.icon className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-300" />
                 {f.t}
               </div>
             ))}
@@ -299,14 +299,14 @@ export function BeAnOrganizer() {
 
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-3 sm:items-center">
-          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0c] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+          <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div className="flex gap-2">
                 <button
                   type="button"
                   className={cn(
                     "rounded-full px-3 py-1 text-xs font-medium",
-                    mode === "form" ? "bg-white text-black" : "text-neutral-400",
+                    mode === "form" ? "bg-white text-black" : "text-muted-foreground",
                   )}
                   onClick={() => setMode("form")}
                 >
@@ -316,7 +316,7 @@ export function BeAnOrganizer() {
                   type="button"
                   className={cn(
                     "rounded-full px-3 py-1 text-xs font-medium",
-                    mode === "status" ? "bg-white text-black" : "text-neutral-400",
+                    mode === "status" ? "bg-white text-black" : "text-muted-foreground",
                   )}
                   onClick={() => setMode("status")}
                   disabled={!myReq}
@@ -326,7 +326,7 @@ export function BeAnOrganizer() {
               </div>
               <button
                 type="button"
-                className="text-sm text-neutral-400 hover:text-white"
+                className="text-sm text-muted-foreground hover:text-foreground"
                 onClick={() => setOpen(false)}
               >
                 Close
@@ -337,8 +337,8 @@ export function BeAnOrganizer() {
               {mode === "form" && (
                 <div className="space-y-3">
                   {!user && (
-                    <p className="rounded-xl bg-white/5 p-3 text-sm text-neutral-400">
-                      <Link to="/auth" className="text-sky-300 underline">
+                    <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">
+                      <Link to="/auth" className="text-sky-600 dark:text-sky-300 underline">
                         Sign in
                       </Link>{" "}
                       to submit. Your request stays linked to your account.
@@ -377,7 +377,7 @@ export function BeAnOrganizer() {
                           onClick={() => setThemeId(th.id)}
                           className={cn(
                             "h-9 w-9 rounded-full border-2",
-                            themeId === th.id ? "border-white scale-110" : "border-white/20",
+                            themeId === th.id ? "border-white scale-110" : "border-border",
                           )}
                           style={{ background: th.cover }}
                         />
@@ -385,7 +385,7 @@ export function BeAnOrganizer() {
                     </div>
                   </Field>
                   <Button
-                    className="w-full bg-neutral-100 text-black"
+                    className="w-full bg-foreground text-black"
                     disabled={busy || !user}
                     onClick={() => void submit()}
                   >
@@ -396,9 +396,9 @@ export function BeAnOrganizer() {
 
               {mode === "status" && myReq && (
                 <div className="flex h-full flex-col gap-3">
-                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                    <p className="font-medium text-neutral-100">{myReq.org_name}</p>
-                    <p className="text-xs text-neutral-500">{myReq.contact_email}</p>
+                  <div className="rounded-xl border border-border bg-muted p-3">
+                    <p className="font-medium text-muted-foreground">{myReq.org_name}</p>
+                    <p className="text-xs text-muted-foreground">{myReq.contact_email}</p>
                     {(() => {
                       const s = STATUS_UI[myReq.status] ?? STATUS_UI.pending;
                       const Icon = s.icon;
@@ -414,16 +414,16 @@ export function BeAnOrganizer() {
                       );
                     })()}
                     {myReq.admin_note && (
-                      <p className="mt-2 text-xs text-neutral-400">Admin: {myReq.admin_note}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">Admin: {myReq.admin_note}</p>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs font-medium text-neutral-400">
+                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                     <MessageCircle className="h-3.5 w-3.5" /> Direct message with NepARENA
                   </div>
-                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-white/10 p-2">
+                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-border p-2">
                     {msgs.length === 0 && (
-                      <p className="py-6 text-center text-xs text-neutral-500">No messages yet</p>
+                      <p className="py-6 text-center text-xs text-muted-foreground">No messages yet</p>
                     )}
                     {msgs.map((m) => (
                       <div
@@ -431,7 +431,7 @@ export function BeAnOrganizer() {
                         className={cn(
                           "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
                           m.is_from_admin
-                            ? "bg-white/10 text-neutral-100"
+                            ? "bg-muted text-muted-foreground"
                             : "ml-auto bg-sky-600/90 text-white",
                         )}
                       >
@@ -456,7 +456,7 @@ export function BeAnOrganizer() {
               )}
 
               {mode === "status" && !myReq && (
-                <p className="py-10 text-center text-sm text-neutral-500">
+                <p className="py-10 text-center text-sm text-muted-foreground">
                   No application yet. Switch to Apply.
                 </p>
               )}
@@ -471,7 +471,7 @@ export function BeAnOrganizer() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs text-neutral-400">{label}</Label>
+      <Label className="text-xs text-muted-foreground">{label}</Label>
       {children}
     </div>
   );

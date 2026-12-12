@@ -153,7 +153,7 @@ export function AdminChatFab() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-neutral-100 to-neutral-400 text-black shadow-xl ring-1 ring-white/20"
+        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-neutral-100 to-neutral-400 text-black shadow-xl ring-1 ring-border"
         aria-label="Chat with NepARENA"
       >
         <MessageCircle className="h-6 w-6" />
@@ -165,30 +165,30 @@ export function AdminChatFab() {
       </button>
 
       {open && (
-        <div className="fixed bottom-24 right-5 z-50 flex h-[min(92vh,480px)] w-[min(100vw-2rem,380px)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#111] shadow-2xl">
-          <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+        <div className="fixed bottom-24 right-5 z-50 flex h-[min(92vh,480px)] w-[min(100vw-2rem,380px)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
             <img
               src="/neparena-logo.png"
               alt=""
-              className="h-9 w-9 rounded-full object-contain bg-black ring-1 ring-white/20"
+              className="h-9 w-9 rounded-full object-contain bg-card ring-1 ring-border"
             />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">NepARENA</p>
-              <p className="text-[11px] text-neutral-500">Platform support</p>
+              <p className="text-[11px] text-muted-foreground">Platform support</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} className="text-neutral-400">
+            <button type="button" onClick={() => setOpen(false)} className="text-muted-foreground">
               <X className="h-5 w-5" />
             </button>
           </div>
 
           <div className="flex-1 space-y-2 overflow-y-auto p-3">
             {!user && (
-              <p className="rounded-xl bg-white/5 p-3 text-sm text-neutral-400">
+              <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">
                 Sign in to message platform admins. Your saved name will be shown.
               </p>
             )}
             {user && messages.length === 0 && (
-              <p className="py-8 text-center text-xs text-neutral-500">No messages yet</p>
+              <p className="py-8 text-center text-xs text-muted-foreground">No messages yet</p>
             )}
             {messages.map((m) => (
               <div
@@ -196,7 +196,7 @@ export function AdminChatFab() {
                 className={cn(
                   "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
                   m.is_from_admin
-                    ? "bg-white/10 text-neutral-100"
+                    ? "bg-muted text-muted-foreground"
                     : "ml-auto bg-neutral-200 text-black",
                 )}
               >
@@ -224,9 +224,9 @@ export function AdminChatFab() {
             <div ref={bottomRef} />
           </div>
 
-          <div className="border-t border-white/10 p-3">
+          <div className="border-t border-border p-3">
             {!user ? (
-              <Button asChild className="w-full bg-neutral-100 text-black">
+              <Button asChild className="w-full bg-foreground text-black">
                 <Link to="/auth">Sign in to send</Link>
               </Button>
             ) : (
@@ -247,7 +247,7 @@ export function AdminChatFab() {
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-neutral-400 hover:text-white"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground"
                     aria-label="Add photo"
                   >
                     <ImagePlus className="h-5 w-5" />
@@ -273,13 +273,13 @@ export function AdminChatFab() {
                       }
                     }}
                     placeholder={`As ${displayName}…`}
-                    className="min-h-10 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm outline-none focus:border-white/25"
+                    className="min-h-10 flex-1 rounded-xl border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-border"
                   />
                   <Button
                     size="icon"
                     disabled={busy}
                     onClick={() => void send()}
-                    className="h-10 w-10 shrink-0 bg-neutral-100 text-black"
+                    className="h-10 w-10 shrink-0 bg-foreground text-black"
                   >
                     {busy ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -299,7 +299,7 @@ export function AdminChatFab() {
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4"
           onClick={() => setLightbox(null)}
         >
-          <button type="button" className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white" onClick={() => setLightbox(null)}>
+          <button type="button" className="absolute right-4 top-4 rounded-full bg-muted p-2 text-foreground" onClick={() => setLightbox(null)}>
             <X className="h-5 w-5" />
           </button>
           <img src={lightbox} alt="" className="max-h-[90vh] max-w-[95vw] rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />

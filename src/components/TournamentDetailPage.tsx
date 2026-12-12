@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Trophy, Users, Table2, FileText, ShieldAlert, Loader2, ExternalLink,
-  ArrowLeft, MoreHorizontal, Share2, MessageCircle, Flag, Gamepad2, CalendarDays,
+  ArrowLeft, MoreHorizontal, Share2, MessageCircle, Flag, Gamepad2, CalendarDays, LayoutGrid,
 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { ReportForm } from "@/components/ReportForm";
@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase, type Tournament, type TournamentParticipant, type Match } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { listOrganizerTeam } from "@/lib/organizer-team";
 import { toast } from "sonner";
 import { loadPendingMatches, loadMySubmissions, type PendingMatch, type MatchSubmission } from "@/lib/matches-pending";
 import { BracketTree } from "@/components/BracketTree";
@@ -23,16 +24,21 @@ import {
   hasStandingsStage,
 } from "@/lib/tournament-format";
 import { MyMatchesPanel, FixturesByMatchday, StandingsTable, PlayersList } from "@/components/TournamentDetailHelpers";
+import { ActiveForms } from "@/components/forms/ActiveForms";
+import { getGame, isBattleRoyale } from "@/lib/games";
+import { BrLeaderboard } from "@/components/tournaments/games/BrLeaderboard";
 import { getOrCreateDm } from "@/lib/dm";
+import { isUuidParam } from "@/lib/security";
 
-type TabId = "my_matches" | "fixtures" | "standings" | "bracket" | "players" | "rules" | "report";
+type TabId = "overview" | "my_matches" | "fixtures" | "standings" | "bracket" | "leaderboard" | "players" | "forms" | "rules" | "report";
 
 export function TournamentDetailPage() {
   const { id } = useParams({ from: "/tournaments/$id" });
+  const validId = isUuidParam(id);
   const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<TabId>("my_matches");
+  const [tab, setTab] = useState<TabId>("overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -40,7 +46,7 @@ export function TournamentDetailPage() {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["tournament", id],
-    enabled: !!id,
+    enabled: validId,
     queryFn: async () => {
       const [tRes, pRes, mRes, mdRes, sRes] = await Promise.all([
         supabase.from("tournaments").select("*").eq("id", id).maybeSingle(),
@@ -182,7 +188,7 @@ export function TournamentDetailPage() {
     );
   }
 
-  if (error || !data?.tournament) {
+  if (!validId || error || !data?.tournament) {
     return (
       <PageShell force="platform" hideChrome>
         <div className="mx-auto max-w-lg space-y-3 py-20 text-center">
@@ -224,8 +230,17 @@ export function TournamentDetailPage() {
     hasKnockoutStage(formatCfg) &&
     (pureKnockout || isKnockoutOnly || formatCfg.knockoutStarted === true);
   const showStandingsTab = hasStandingsStage(formatCfg);
+  const qualifyPerGroup =
+    formatCfg.stages.find((s) => s.type === "group")?.group?.qualifyPerGroup ??
+    formatCfg.leagueQualifyCount ??
+    0;
+  const game = getGame(
+    ((tournament as { game?: string | null }).game as string | undefined) ?? formatCfg.gameId,
+  );
+  const isBr = isBattleRoyale(game.id);
 
   const tabs: { id: TabId; label: string; icon: typeof Trophy }[] = [
+    { id: "overview", label: "Overview", icon: LayoutGrid },
     { id: "my_matches", label: "My Matches", icon: Gamepad2 },
     { id: "fixtures", label: "Fixtures", icon: CalendarDays },
     ...(showStandingsTab
@@ -234,7 +249,9 @@ export function TournamentDetailPage() {
     ...(showBracketTab
       ? [{ id: "bracket" as const, label: "Bracket", icon: Trophy }]
       : []),
+    ...(isBr ? [{ id: "leaderboard" as const, label: "Leaderboard", icon: Table2 }] : []),
     { id: "players", label: "Players", icon: Users },
+    { id: "forms", label: "Registration Forms", icon: FileText },
     { id: "rules", label: "Rules", icon: FileText },
     { id: "report", label: "Report", icon: ShieldAlert },
   ];
@@ -262,8 +279,8 @@ export function TournamentDetailPage() {
     setMenuOpen(false);
     if (!user) { toast.message("Sign in to message"); void navigate({ to: "/auth" }); return; }
     if (!organizer) { toast.message("Organizer contact unavailable"); return; }
-    const { data: members } = await supabase.from("organizer_members").select("user_id, role").eq("organizer_id", organizer.id).in("role", ["owner", "admin"]).limit(1);
-    const contactId = (members?.[0] as { user_id?: string } | undefined)?.user_id;
+    const team = await listOrganizerTeam(organizer.id);
+    const contactId = (team.find((m) => m.role === "owner") ?? team.find((m) => m.role === "admin"))?.user_id;
     if (!contactId) { toast.message("Organizer contact unavailable"); return; }
     try {
       const convId = await getOrCreateDm(contactId);
@@ -288,10 +305,10 @@ export function TournamentDetailPage() {
 
   return (
     <PageShell force="platform" hideChrome>
-      <div className="min-h-[100dvh] bg-[#0a0a0a] pb-24">
-        <div className="sticky top-0 z-40 border-b border-white/8 bg-[#0a0a0a]/95 backdrop-blur-md">
+      <div className="min-h-[100dvh] bg-card pb-24">
+        <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-lg items-center gap-2 px-3 py-2.5 sm:max-w-2xl">
-            <button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else void navigate({ to: "/" }); }} className="rounded-full border border-white/10 p-2.5 text-neutral-300 hover:bg-white/[0.06]" aria-label="Back">
+            <button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else void navigate({ to: "/" }); }} className="rounded-full border border-border p-2.5 text-muted-foreground hover:bg-muted" aria-label="Back">
               <ArrowLeft className="h-5 w-5" />
             </button>
             {(() => {
@@ -318,19 +335,19 @@ export function TournamentDetailPage() {
                 );
               }
               return (
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
-                  <Trophy className="h-5 w-5 text-amber-400" />
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted">
+                  <Trophy className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                 </div>
               );
             })()}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <h1 className="truncate text-sm font-bold text-white sm:text-base">{name}</h1>
+                <h1 className="truncate text-sm font-bold text-foreground sm:text-base">{name}</h1>
                 {isLive && <span className="shrink-0 rounded-full bg-rose-500/25 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-200">LIVE</span>}
               </div>
-              {organizer && <p className="truncate text-[11px] text-neutral-500">{organizer.name}</p>}
+              {organizer && <p className="truncate text-[11px] text-muted-foreground">{organizer.name}</p>}
             </div>
-            <button ref={menuBtnRef} type="button" onClick={openMenu} className="rounded-full border border-white/12 p-2.5 text-neutral-300 hover:bg-white/[0.06]" aria-label="More">
+            <button ref={menuBtnRef} type="button" onClick={openMenu} className="rounded-full border border-border p-2.5 text-muted-foreground hover:bg-muted" aria-label="More">
               <MoreHorizontal className="h-5 w-5" />
             </button>
           </div>
@@ -339,8 +356,8 @@ export function TournamentDetailPage() {
               const Icon = t.icon;
               const active = tab === t.id;
               return (
-                <button key={t.id} type="button" data-tab={t.id} onClick={() => selectTab(t.id)} className={cn("flex min-w-[4.5rem] shrink-0 flex-col items-center gap-1 rounded-2xl px-3 py-2 text-[11px] font-semibold transition", active ? "bg-white/12 text-white" : "text-neutral-400 hover:bg-white/[0.05] hover:text-neutral-200")}>
-                  <Icon className={cn("h-5 w-5", active && "text-sky-400")} strokeWidth={2} />
+                <button key={t.id} type="button" data-tab={t.id} onClick={() => selectTab(t.id)} className={cn("flex min-w-[4.5rem] shrink-0 flex-col items-center gap-1 rounded-2xl px-3 py-2 text-[11px] font-semibold transition", active ? "bg-white/12 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-muted-foreground")}>
+                  <Icon className={cn("h-5 w-5", active && "text-sky-600 dark:text-sky-400")} strokeWidth={2} />
                   <span className="whitespace-nowrap">{t.label}</span>
                 </button>
               );
@@ -349,6 +366,74 @@ export function TournamentDetailPage() {
         </div>
 
         <div className="mx-auto max-w-lg px-3 pt-4 sm:max-w-2xl sm:px-4">
+          {tab === "overview" && (
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-border bg-card p-5">
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <LayoutGrid className="h-4 w-4 text-sky-500" /> Tournament overview
+                </h2>
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                  {[
+                    ["Status", status.replace(/_/g, " ") || "—"],
+                    ["Game", game.name],
+                    ["Format", String(formatCfg.preset).replace(/_/g, " ")],
+                    [
+                      "Starts",
+                      (tournament as { starts_at?: string | null }).starts_at
+                        ? new Date((tournament as { starts_at: string }).starts_at).toLocaleString()
+                        : "TBA",
+                    ],
+                    [
+                      "Ends",
+                      (tournament as { ends_at?: string | null }).ends_at
+                        ? new Date((tournament as { ends_at: string }).ends_at).toLocaleString()
+                        : "TBA",
+                    ],
+                    [
+                      "Registered",
+                      `${data.participants.length}${
+                        (tournament as { max_players?: number | null }).max_players
+                          ? ` / ${(tournament as { max_players: number }).max_players}`
+                          : ""
+                      } players`,
+                    ],
+                    ...(String((tournament as { prize_pool?: string | null }).prize_pool ?? "").trim()
+                      ? [["Prize pool", String((tournament as { prize_pool: string }).prize_pool)] as [string, string]]
+                      : []),
+                    ...((tournament as { registration_fee?: number | null }).registration_fee
+                      ? [["Entry fee", `NPR ${Number((tournament as { registration_fee: number }).registration_fee)}`] as [string, string]]
+                      : []),
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-xl bg-muted/50 px-3 py-2">
+                      <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
+                      <dd className="mt-0.5 truncate font-medium capitalize" title={value}>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {organizer ? (
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Hosted by{" "}
+                    <Link to="/o/$slug" params={{ slug: organizer.slug }} className="font-semibold text-sky-600 hover:underline dark:text-sky-400">
+                      {organizer.name}
+                    </Link>
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" onClick={() => selectTab("forms")}>
+                  <FileText className="mr-1.5 h-4 w-4" /> Registration forms
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => selectTab("fixtures")}>
+                  <CalendarDays className="mr-1.5 h-4 w-4" /> View fixtures
+                </Button>
+                {showStandingsTab ? (
+                  <Button type="button" variant="outline" onClick={() => selectTab("standings")}>
+                    <Table2 className="mr-1.5 h-4 w-4" /> Standings
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          )}
           {tab === "my_matches" && (
             <MyMatchesPanel userId={user?.id} tournamentId={id} myPart={myPart} registrationOpen={registrationOpen} registrationClosed={registrationClosed && !myPart} pendingItems={pendingItems} matches={data.matches} participants={data.participants} onDone={() => { void refetchPending(); void qc.invalidateQueries({ queryKey: ["tournament", id] }); }} />
           )}
@@ -370,11 +455,20 @@ export function TournamentDetailPage() {
             />
           )}
           {tab === "standings" && showStandingsTab && (
-            <StandingsTable standings={data.standings} participants={data.participants} matches={data.matches} />
+            <StandingsTable standings={data.standings} participants={data.participants} matches={data.matches} qualifyPerGroup={qualifyPerGroup} points={formatCfg.points} />
           )}
+          {tab === "leaderboard" && isBr && <BrLeaderboard tournamentId={id} />}
           {tab === "players" && <PlayersList participants={data.participants} />}
+          {tab === "forms" &&
+            (organizer ? (
+              <ActiveForms organizerId={organizer.id} orgSlug={organizer.slug} title="Registration forms" />
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
+                No registration forms linked to this tournament yet.
+              </p>
+            ))}
           {tab === "rules" && (
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div className="space-y-3 rounded-2xl border border-border bg-muted p-5">
               <h2 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" /> Tournament rules</h2>
               {rulesText ? (
                 <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{rulesText}</p>
@@ -386,11 +480,11 @@ export function TournamentDetailPage() {
             </div>
           )}
           {tab === "report" && (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+            <div className="rounded-2xl border border-border bg-muted p-5">
               <ReportForm tournament={tournamentTyped} players={playersTyped} />
             </div>
           )}
-          <footer className="mt-10 border-t border-white/5 py-6 text-center text-[11px] text-neutral-600">
+          <footer className="mt-10 border-t border-border py-6 text-center text-[11px] text-muted-foreground">
             <p>All rights reserved · Designed by NepARENA</p>
           </footer>
         </div>
@@ -398,11 +492,11 @@ export function TournamentDetailPage() {
         {menuOpen && menuPos && createPortal(
           <>
             <div className="fixed inset-0 z-[340]" onClick={() => setMenuOpen(false)} aria-hidden />
-            <div className="fixed z-[350] w-56 overflow-hidden rounded-xl border border-white/12 bg-[#161618] py-1 shadow-2xl" style={{ top: menuPos.top, right: menuPos.right }}>
-              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.06]" onClick={() => void shareTournament()}><Share2 className="h-4 w-4 text-sky-400" /> Share Tournament</button>
-              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.06]" onClick={() => void contactOrganizer()}><MessageCircle className="h-4 w-4 text-violet-400" /> Contact Organizer</button>
-              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.06]" onClick={() => { setMenuOpen(false); selectTab("rules"); }}><FileText className="h-4 w-4 text-neutral-300" /> Rules</button>
-              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-neutral-400 hover:bg-white/[0.06]" onClick={() => { setMenuOpen(false); selectTab("report"); }}><Flag className="h-4 w-4" /> Report Tournament</button>
+            <div className="fixed z-[350] w-56 overflow-hidden rounded-xl border border-border bg-card py-1 shadow-2xl" style={{ top: menuPos.top, right: menuPos.right }}>
+              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted" onClick={() => void shareTournament()}><Share2 className="h-4 w-4 text-sky-600 dark:text-sky-400" /> Share Tournament</button>
+              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted" onClick={() => void contactOrganizer()}><MessageCircle className="h-4 w-4 text-violet-600 dark:text-violet-400" /> Contact Organizer</button>
+              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted" onClick={() => { setMenuOpen(false); selectTab("rules"); }}><FileText className="h-4 w-4 text-muted-foreground" /> Rules</button>
+              <button type="button" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted" onClick={() => { setMenuOpen(false); selectTab("report"); }}><Flag className="h-4 w-4" /> Report Tournament</button>
             </div>
           </>,
           document.body,

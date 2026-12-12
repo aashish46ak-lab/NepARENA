@@ -184,6 +184,25 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
   const [round, setRound] = useState(1); // 1..5 then sudden death
   const [suddenDeath, setSuddenDeath] = useState(false);
   const [userGoals, setUserGoals] = useState(0);
+  const [bestGoals, setBestGoals] = useState(() => {
+    try {
+      return Number(localStorage.getItem("penalty_best_goals") ?? 0) || 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  useEffect(() => {
+    if (userGoals > bestGoals) {
+      setBestGoals(userGoals);
+      try {
+        localStorage.setItem("penalty_best_goals", String(userGoals));
+      } catch {
+        /* ignore */
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userGoals]);
   const [aiGoals, setAiGoals] = useState(0);
   const [userMarks, setUserMarks] = useState<KickResult[]>([]);
   const [aiMarks, setAiMarks] = useState<KickResult[]>([]);
@@ -522,11 +541,11 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div className="rounded-3xl border border-emerald-500/20 bg-gradient-to-br from-slate-950 to-[#0a1f14] p-5 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-emerald-400">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">
           Realistic shootout
         </p>
-        <h3 className="mt-1 text-lg font-bold text-white">Penalty Shootout</h3>
-        <p className="mt-1 text-xs text-slate-400">Swipe to shoot & dive · best of 5 · sudden death</p>
+        <h3 className="mt-1 text-lg font-bold text-foreground">Penalty Shootout</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Swipe to shoot & dive · best of 5 · sudden death</p>
         <Button asChild className="mt-4 bg-emerald-500 font-semibold text-white hover:bg-emerald-400">
           <a href="/games/penalty">
             <Target className="mr-2 h-4 w-4" /> Play now
@@ -540,24 +559,27 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
   const draw = userGoals === aiGoals;
 
   return (
-    <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-emerald-500/25 bg-[#050d0a] shadow-2xl">
+    <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-emerald-500/25 bg-card shadow-2xl">
       {/* Scoreboard */}
-      <div className="border-b border-white/5 px-3 py-2.5">
+      <div className="border-b border-border px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1 text-left">
-            <p className="truncate text-xs font-bold text-white">You</p>
+            <p className="truncate text-xs font-bold text-foreground">You</p>
             <MarksRow marks={userMarks} goals={userGoals} />
           </div>
           <div className="shrink-0 text-center">
-            <p className="text-lg font-black tabular-nums text-white">
+            <p className="text-lg font-black tabular-nums text-foreground">
               {userGoals} – {aiGoals}
             </p>
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-muted-foreground">
               {suddenDeath ? "Sudden death" : `Round ${Math.min(round, ROUNDS)}/${ROUNDS}`}
+            </p>
+            <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground">
+              Best: {Math.max(bestGoals, userGoals)}
             </p>
           </div>
           <div className="min-w-0 flex-1 text-right">
-            <p className="truncate text-xs font-bold text-white">Rival AI</p>
+            <p className="truncate text-xs font-bold text-foreground">Rival AI</p>
             <MarksRow marks={aiMarks} goals={aiGoals} align="right" />
           </div>
         </div>
@@ -604,7 +626,7 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
               height: GOAL.bottom - GOAL.top,
             }}
           >
-            <div className="absolute inset-0 border-[3px] border-white/90 bg-sky-950/35 shadow-[0_0_50px_rgba(255,255,255,0.1)]" />
+            <div className="absolute inset-0 border-[3px] border-border bg-sky-950/35 shadow-[0_0_50px_rgba(255,255,255,0.1)]" />
             <div
               className="absolute inset-1 opacity-50"
               style={{
@@ -620,7 +642,7 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
 
           {/* Penalty arc */}
           <div
-            className="pointer-events-none absolute rounded-t-[50%] border border-white/20"
+            className="pointer-events-none absolute rounded-t-[50%] border border-border"
             style={{ left: "12%", right: "12%", bottom: 48, height: 90 }}
           />
           <div
@@ -662,7 +684,7 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
                 filter: "drop-shadow(0 6px 8px rgba(0,0,0,0.45))",
               }}
             >
-              <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-white via-neutral-100 to-neutral-400 text-base ring-2 ring-white/40">
+              <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-white via-neutral-100 to-neutral-400 text-base ring-2 ring-border">
                 ⚽
               </div>
             </div>
@@ -690,19 +712,19 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
 
           {/* Prompts */}
           {phase === "user_shoot" && !guide && (
-            <p className="pointer-events-none absolute bottom-3 left-0 right-0 text-center text-[11px] font-medium text-white/75">
+            <p className="pointer-events-none absolute bottom-3 left-0 right-0 text-center text-[11px] font-medium text-foreground/75">
               Drag to aim · release to shoot
             </p>
           )}
           {phase === "user_keep" && !guide && (
-            <p className="pointer-events-none absolute bottom-3 left-0 right-0 text-center text-[11px] font-medium text-white/75">
+            <p className="pointer-events-none absolute bottom-3 left-0 right-0 text-center text-[11px] font-medium text-foreground/75">
               Swipe to dive · timing matters
             </p>
           )}
           {phase === "intro" && (
             <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/55 px-6 text-center backdrop-blur-[2px]">
-              <p className="text-lg font-black text-white">Penalty Shootout</p>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              <p className="text-lg font-black text-foreground">Penalty Shootout</p>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 5 kicks each. You shoot, then dive to save. Sudden death if tied.
               </p>
               <Button
@@ -715,15 +737,15 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
           )}
           {phase === "done" && (
             <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/60 px-6 text-center backdrop-blur-[2px]">
-              <p className="text-xl font-black text-white">
+              <p className="text-xl font-black text-foreground">
                 {draw ? "Draw" : userWon ? "You win! 🏆" : "AI wins"}
               </p>
-              <p className="mt-1 text-sm text-slate-300">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {userGoals} – {aiGoals}
                 {suddenDeath ? " · Sudden death" : ""}
               </p>
               <Button
-                className="mt-5 border-white/20"
+                className="mt-5 border-border"
                 variant="outline"
                 onClick={resetMatch}
               >
@@ -734,7 +756,7 @@ export function PenaltyGame({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
 
-      <div className="border-t border-white/5 px-3 py-2 text-center text-[10px] text-slate-500">
+      <div className="border-t border-border px-3 py-2 text-center text-[10px] text-muted-foreground">
         {phase === "user_shoot"
           ? "Aim with drag direction · pull length = power"
           : phase === "user_keep"
@@ -774,13 +796,13 @@ function MarksRow({
               m === "goal" && "bg-emerald-400",
               m === "save" && "bg-rose-400",
               m === "miss" && "bg-amber-400/80",
-              !m && "bg-white/15",
+              !m && "bg-muted",
             )}
             title={m ?? "pending"}
           />
         );
       })}
-      <span className="ml-1 text-[10px] tabular-nums text-slate-500">{goals}</span>
+      <span className="ml-1 text-[10px] tabular-nums text-muted-foreground">{goals}</span>
     </div>
   );
 }
@@ -809,7 +831,7 @@ function AimGuide({ guide }: { guide: { x: number; y: number; power: number } })
         style={{ left: tx.x, top: tx.y }}
       />
       <div className="pointer-events-none absolute bottom-10 left-1/2 z-15 w-28 -translate-x-1/2">
-        <div className="h-1 overflow-hidden rounded-full bg-white/15">
+        <div className="h-1 overflow-hidden rounded-full bg-muted">
           <div
             className="h-full rounded-full bg-emerald-400"
             style={{ width: `${guide.power * 100}%` }}
@@ -848,8 +870,8 @@ function KeeperSvg({ pose, stretch }: { pose: KeeperState["pose"]; stretch: numb
       <div className="absolute left-1/2 top-2 h-7 w-7 -translate-x-1/2 rounded-full bg-gradient-to-b from-yellow-200 to-yellow-500 ring-1 ring-black/20" />
       <div className="absolute left-1/2 top-8 h-6 w-10 -translate-x-1/2 rounded-md bg-gradient-to-b from-yellow-400 to-amber-700" />
       <div className="absolute left-1/2 top-[3.25rem] flex -translate-x-1/2 gap-1">
-        <div className="h-3 w-2 rounded-b bg-neutral-800" />
-        <div className="h-3 w-2 rounded-b bg-neutral-800" />
+        <div className="h-3 w-2 rounded-b bg-muted" />
+        <div className="h-3 w-2 rounded-b bg-muted" />
       </div>
       {pose === "hold" && (
         <div className="absolute left-1/2 top-6 -translate-x-1/2 text-sm">⚽</div>

@@ -132,56 +132,56 @@ function OrganizersPage() {
   return (
     <PageShell force="platform" hideChrome>
       <PlatformTopBar showLogo={false} pageTitle="Organizers" />
-      <div className="max-w-3xl px-3 pb-28 pt-3 sm:px-4">
+      <div className="w-full max-w-3xl px-3 pb-28 pt-3 sm:px-4">
         <div className="mb-3 flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-neutral-400" />
-          <h1 className="text-lg font-semibold text-white">Organizers</h1>
+          <Building2 className="h-5 w-5 text-muted-foreground" />
+          <h1 className="text-lg font-semibold text-foreground">Organizers</h1>
         </div>
 
-        <div className="mb-3 flex items-center gap-2">
-          <div className="relative w-1/2 min-w-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-1 basis-44">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search organizers…"
-              className="h-10 rounded-xl border-white/10 bg-white/[0.05] pl-9 text-sm"
+              className="h-11 rounded-xl border-border bg-muted pl-9 text-sm"
             />
           </div>
           {hasApplication ? (
             <Link
               to="/become-organizer"
-              className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-sky-400/40 bg-gradient-to-br from-sky-500/25 via-sky-600/15 to-violet-600/20 px-2 text-xs font-semibold text-sky-50 sm:text-sm"
+              className="flex h-11 flex-1 basis-44 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-400/40 bg-gradient-to-br from-sky-500/25 via-sky-600/15 to-violet-600/20 px-3 text-xs font-semibold text-sky-700 dark:text-sky-100 sm:text-sm"
             >
-              <FileText className="h-3.5 w-3.5 text-sky-300" />
+              <FileText className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-300" />
               View Status
             </Link>
           ) : (
             <Link
               to="/become-organizer"
-              className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-400/30 via-orange-500/20 to-rose-500/15 px-2 text-xs font-semibold text-amber-50 sm:text-sm"
+              className="flex h-11 flex-1 basis-44 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-400/30 via-orange-500/20 to-rose-500/15 px-3 text-xs font-semibold text-amber-800 dark:text-amber-100 sm:text-sm"
             >
-              <Star className="h-3.5 w-3.5 fill-amber-300/80 text-amber-300" />
+              <Star className="h-3.5 w-3.5 shrink-0 fill-amber-300/80 text-amber-600 dark:text-amber-300" />
               Become Organizer
             </Link>
           )}
         </div>
 
-        <p className="mb-3 text-[11px] text-neutral-500">
+        <p className="mb-3 text-[11px] text-muted-foreground">
           Following first, then by community size on {PLATFORM_NAME}.
         </p>
 
         {isLoading && (
           <div className="flex w-full max-w-xl flex-col gap-2.5">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="aspect-[2/1] animate-pulse rounded-xl border border-white/5 bg-white/[0.03]" />
+              <div key={i} className="aspect-[2/1] animate-pulse rounded-xl border border-border bg-muted" />
             ))}
           </div>
         )}
 
         {!isLoading && followingList.length > 0 && (
           <section className="mb-5">
-            <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Following
             </h2>
             <div className="flex w-full max-w-xl flex-col gap-2.5">
@@ -194,7 +194,7 @@ function OrganizersPage() {
 
         {!isLoading && (
           <section>
-            <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {followingList.length > 0 ? "All organizers" : "Organizers"}
             </h2>
             <div className="flex w-full max-w-xl flex-col gap-2.5">
@@ -203,7 +203,7 @@ function OrganizersPage() {
               ))}
             </div>
             {list.length === 0 && (
-              <p className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-neutral-500">
+              <p className="rounded-2xl border border-border bg-muted p-8 text-center text-sm text-muted-foreground">
                 No organizers match your search.
               </p>
             )}

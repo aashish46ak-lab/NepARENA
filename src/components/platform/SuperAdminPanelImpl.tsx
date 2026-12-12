@@ -135,7 +135,7 @@ export function SuperAdminPanelImpl() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-3 py-4 sm:px-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-bold text-white">Platform admin</h1>
+        <h1 className="text-lg font-bold text-foreground">Platform admin</h1>
         {unread > 0 && (
           <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
             {unread} unread
@@ -149,7 +149,7 @@ export function SuperAdminPanelImpl() {
             </Link>
           </Button>
         )}
-        <Button asChild size="sm" variant="outline" className="border-white/15 gap-1.5">
+        <Button asChild size="sm" variant="outline" className="border-border gap-1.5">
           <Link to="/">
             <Home className="h-3.5 w-3.5" />
             Home
@@ -170,7 +170,7 @@ export function SuperAdminPanelImpl() {
                 "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
                 active
                   ? "border-sky-400/40 bg-sky-500/15 text-sky-100"
-                  : "border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/20",
+                  : "border-border bg-muted text-muted-foreground hover:border-border",
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -194,15 +194,15 @@ export function SuperAdminPanelImpl() {
               { label: "Tournaments", value: stats?.tournaments ?? 0 },
               { label: "Live", value: stats?.liveTournaments ?? 0 },
             ].map((c) => (
-              <div key={c.label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                <p className="text-[10px] uppercase text-neutral-500">{c.label}</p>
-                <p className="text-xl font-bold tabular-nums text-white">{c.value}</p>
+              <div key={c.label} className="rounded-2xl border border-border bg-muted p-3">
+                <p className="text-[10px] uppercase text-muted-foreground">{c.label}</p>
+                <p className="text-xl font-bold tabular-nums text-foreground">{c.value}</p>
               </div>
             ))}
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="h-56 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
-              <p className="mb-2 text-xs font-semibold text-neutral-400">Platform volume</p>
+            <div className="h-56 rounded-2xl border border-border bg-muted p-3">
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">Platform volume</p>
               <ResponsiveContainer width="100%" height="85%">
                 <BarChart data={barData}>
                   <XAxis dataKey="name" tick={{ fill: "#a3a3a3", fontSize: 11 }} />
@@ -212,8 +212,8 @@ export function SuperAdminPanelImpl() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="h-56 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
-              <p className="mb-2 text-xs font-semibold text-neutral-400">Organizer status</p>
+            <div className="h-56 rounded-2xl border border-border bg-muted p-3">
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">Organizer status</p>
               <ResponsiveContainer width="100%" height="85%">
                 <PieChart>
                   <Pie data={pieData} dataKey="value" nameKey="name" outerRadius={70} label>
@@ -236,13 +236,13 @@ export function SuperAdminPanelImpl() {
             placeholder="Search organizers…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="border-white/10 bg-white/[0.04]"
+            className="border-border bg-muted"
           />
-          <div className="overflow-hidden rounded-2xl border border-white/10">
+          <div className="overflow-hidden rounded-2xl border border-border">
             {filteredOrgs.map((o) => (
               <div
                 key={o.id}
-                className="flex flex-col gap-2 border-b border-white/5 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 border-b border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar className="h-10 w-10">
@@ -252,31 +252,31 @@ export function SuperAdminPanelImpl() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="font-medium">{o.name}</p>
-                      {o.is_verified && <BadgeCheck className="h-4 w-4 text-sky-400" />}
+                      {o.is_verified && <BadgeCheck className="h-4 w-4 text-sky-600 dark:text-sky-400" />}
                       <Badge variant="secondary" className="text-[10px] uppercase">{o.status}</Badge>
                       {o.slug === DEFAULT_ORGANIZER_SLUG && (
                         <Badge className="bg-amber-500/20 text-[10px] text-amber-200">#1</Badge>
                       )}
                     </div>
-                    <p className="text-xs text-neutral-500">@{o.slug}</p>
+                    <p className="text-xs text-muted-foreground">@{o.slug}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {o.status !== "active" && (
-                    <Button size="sm" variant="outline" className="border-white/15" onClick={async () => { await setOrganizerStatus(o.id, "active"); toast.success("Activated"); void reload(); }}>
+                    <Button size="sm" variant="outline" className="border-border" onClick={async () => { await setOrganizerStatus(o.id, "active"); toast.success("Activated"); void reload(); }}>
                       <CheckCircle className="mr-1 h-3.5 w-3.5" /> Activate
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" className="border-white/15" onClick={async () => { await setOrganizerVerified(o.id, !o.is_verified); toast.success(o.is_verified ? "Unverified" : "Verified"); void reload(); }}>
+                  <Button size="sm" variant="outline" className="border-border" onClick={async () => { await setOrganizerVerified(o.id, !o.is_verified); toast.success(o.is_verified ? "Unverified" : "Verified"); void reload(); }}>
                     <BadgeCheck className="mr-1 h-3.5 w-3.5" /> {o.is_verified ? "Unverify" : "Verify"}
                   </Button>
                   {o.status === "active" && (
-                    <Button size="sm" variant="ghost" className="text-rose-300" onClick={async () => { await setOrganizerStatus(o.id, "suspended"); toast.success("Suspended"); void reload(); }}>
+                    <Button size="sm" variant="ghost" className="text-rose-600 dark:text-rose-300" onClick={async () => { await setOrganizerStatus(o.id, "suspended"); toast.success("Suspended"); void reload(); }}>
                       <Ban className="mr-1 h-3.5 w-3.5" /> Suspend
                     </Button>
                   )}
                   {o.slug !== DEFAULT_ORGANIZER_SLUG && (
-                    <Button size="sm" variant="ghost" className="text-rose-400" onClick={async () => {
+                    <Button size="sm" variant="ghost" className="text-rose-600 dark:text-rose-400" onClick={async () => {
                       if (!window.confirm(`Permanently delete organizer "${o.name}"? Public page, URL, and dashboard access will be removed forever.`)) return;
                       if (!window.confirm("This cannot be undone. Continue?")) return;
                       try {
@@ -296,7 +296,7 @@ export function SuperAdminPanelImpl() {
                 </div>
               </div>
             ))}
-            {!filteredOrgs.length && <p className="p-6 text-sm text-neutral-500">No organizers match.</p>}
+            {!filteredOrgs.length && <p className="p-6 text-sm text-muted-foreground">No organizers match.</p>}
           </div>
         </div>
       )}
@@ -309,7 +309,7 @@ export function SuperAdminPanelImpl() {
             <div className="space-y-3">
               <Input placeholder="Organizer name" value={name} onChange={(e) => setName(e.target.value)} />
               <Input type="email" placeholder="Gmail" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <Button className="w-full bg-neutral-100 text-black" disabled={busy} onClick={async () => {
+              <Button className="w-full bg-foreground text-black" disabled={busy} onClick={async () => {
                 if (!user) return;
                 setBusy(true);
                 const res = await inviteOrganizer({ email, name, invitedBy: user.id });
@@ -321,18 +321,18 @@ export function SuperAdminPanelImpl() {
               }}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><UserPlus className="mr-2 h-4 w-4" /> Create invite</>}
               </Button>
-              {lastInviteLink && <p className="break-all text-xs text-neutral-400">{lastInviteLink}</p>}
+              {lastInviteLink && <p className="break-all text-xs text-muted-foreground">{lastInviteLink}</p>}
             </div>
           </Section>
           <Section title="Pending invites">
             <ul className="space-y-2">
               {(stats?.pendingInvites ?? []).map((inv) => (
-                <li key={inv.id} className="rounded-xl border border-white/5 px-3 py-2.5 text-sm">
+                <li key={inv.id} className="rounded-xl border border-border px-3 py-2.5 text-sm">
                   <p className="font-medium">{inv.email}</p>
-                  <p className="text-[11px] text-neutral-500"><Clock className="inline h-3 w-3" /> {new Date(inv.created_at).toLocaleString()}</p>
+                  <p className="text-[11px] text-muted-foreground"><Clock className="inline h-3 w-3" /> {new Date(inv.created_at).toLocaleString()}</p>
                 </li>
               ))}
-              {!stats?.pendingInvites?.length && <p className="text-sm text-neutral-500">None</p>}
+              {!stats?.pendingInvites?.length && <p className="text-sm text-muted-foreground">None</p>}
             </ul>
           </Section>
         </div>
@@ -340,21 +340,21 @@ export function SuperAdminPanelImpl() {
 
       {tab === "users" && (
         <Section title="Users · Verify blue tick">
-          <p className="mb-4 text-sm text-neutral-400">Search any member and grant or remove the verified badge.</p>
+          <p className="mb-4 text-sm text-muted-foreground">Search any member and grant or remove the verified badge.</p>
           <UserVerificationPanel />
         </Section>
       )}
 
       {tab === "messages" && (
         <Section title="Platform messages">
-          <p className="mb-3 text-sm text-neutral-400">Direct user → platform admin messages (not organizer chats).</p>
-          <Button variant="outline" className="border-white/15" onClick={() => router.navigate({ to: "/messages" })}>Open messages</Button>
+          <p className="mb-3 text-sm text-muted-foreground">Direct user → platform admin messages (not organizer chats).</p>
+          <Button variant="outline" className="border-border" onClick={() => router.navigate({ to: "/messages" })}>Open messages</Button>
         </Section>
       )}
 
       {tab === "news" && (
         <Section title="Upload / manage platform news">
-          <p className="mb-3 text-sm text-neutral-400">
+          <p className="mb-3 text-sm text-muted-foreground">
             Publish news shown on /news and the platform. Title, body, cover, featured, draft/published.
           </p>
           <NewsAdminPanel />
@@ -366,8 +366,8 @@ export function SuperAdminPanelImpl() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-      <h2 className="mb-3 text-sm font-semibold text-white">{title}</h2>
+    <section className="rounded-2xl border border-border bg-muted p-4">
+      <h2 className="mb-3 text-sm font-semibold text-foreground">{title}</h2>
       {children}
     </section>
   );

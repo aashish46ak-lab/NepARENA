@@ -60,7 +60,7 @@ export function SubmissionsReview({
   if (subs.length === 0) return null;
   return (
     <div className="glass mx-auto w-full max-w-[420px] space-y-3 rounded-2xl border border-amber-500/30 p-4">
-      <h3 className="text-sm font-semibold text-amber-300">
+      <h3 className="text-sm font-semibold text-amber-600 dark:text-amber-300">
         Player submissions awaiting review ({subs.length})
       </h3>
       {subs.map((s) => (

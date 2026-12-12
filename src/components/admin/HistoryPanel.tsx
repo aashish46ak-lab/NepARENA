@@ -7,8 +7,11 @@ import { ImageUpload } from "@/components/ImageUpload";
 
 const empty: Partial<TournamentHistoryEntry> = { tournament_name: "", winner: "", runner_up: "", year: new Date().getFullYear(), banner_url: null, prize_pool: "", sort_order: 0 };
 
-export function HistoryPanel() {
-  const { rows, loading, create, update, remove } = useCrud<TournamentHistoryEntry>("tournament_history", { order: [{ column: "year", ascending: false }, { column: "sort_order", ascending: true }] });
+export function HistoryPanel({ organizerId }: { organizerId?: string | null }) {
+  const { rows, loading, create, update, remove } = useCrud<TournamentHistoryEntry>("tournament_history", {
+    order: [{ column: "year", ascending: false }, { column: "sort_order", ascending: true }],
+    eq: organizerId ? { organizer_id: organizerId } : undefined,
+  });
   return (
     <AdminSection title="Tournament history"
       action={<RowEditor triggerVariant="create" triggerLabel="Add entry" title="Add history entry" initial={empty as TournamentHistoryEntry} onSave={(v) => create(v)}>

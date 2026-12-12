@@ -243,7 +243,7 @@ function MemberProfilePage() {
   if (isLoading) {
     return (
       <PageShell force="platform" hideChrome>
-        <div className="grid min-h-[50vh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-neutral-500" /></div>
+        <div className="grid min-h-[50vh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-muted-foreground" /></div>
       </PageShell>
     );
   }
@@ -251,7 +251,7 @@ function MemberProfilePage() {
   if (!profile) {
     return (
       <PageShell force="platform" hideChrome>
-        <div className="px-4 py-16 text-center text-neutral-400">Profile not found</div>
+        <div className="px-4 py-16 text-center text-muted-foreground">Profile not found</div>
       </PageShell>
     );
   }
@@ -261,35 +261,35 @@ function MemberProfilePage() {
         <div
           id="profile-overflow-menu"
           role="menu"
-          className="fixed z-[400] min-w-[14rem] overflow-visible rounded-xl border border-white/15 bg-[#161618] py-1.5 shadow-2xl shadow-black/80"
+          className="fixed z-[400] min-w-[14rem] overflow-visible rounded-xl border border-border bg-card py-1.5 shadow-2xl shadow-black/80"
           style={{ top: menuPos.top, right: menuPos.right }}
         >
           {isOwn && (
             <>
-              <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.08]"
+              <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                 onClick={() => { closeMenu(); setEditOpen(true); }}>
-                <Settings className="h-4 w-4 shrink-0 text-neutral-400" /> Edit profile
+                <Settings className="h-4 w-4 shrink-0 text-muted-foreground" /> Edit profile
               </button>
-              <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.08]"
+              <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                 onClick={() => { closeMenu(); void navigate({ to: "/settings" }); }}>
-                <Settings className="h-4 w-4 shrink-0 text-neutral-400" /> Appearance & settings
+                <Settings className="h-4 w-4 shrink-0 text-muted-foreground" /> Appearance & settings
               </button>
               {(hasOrgMembership || isAdmin) && (
-                <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.08]"
+                <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                   onClick={() => { closeMenu(); void navigate({ to: "/dashboard", search: { t: "dashboard" } }); }}>
-                  <LayoutDashboard className="h-4 w-4 shrink-0 text-neutral-400" /> Organizer dashboard
+                  <LayoutDashboard className="h-4 w-4 shrink-0 text-muted-foreground" /> Organizer dashboard
                 </button>
               )}
               {isPlatformAdmin && (
-                <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.08]"
+                <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted"
                   onClick={() => { closeMenu(); void navigate({ to: "/platform" }); }}>
-                  <Shield className="h-4 w-4 shrink-0 text-neutral-400" /> Platform control
+                  <Shield className="h-4 w-4 shrink-0 text-muted-foreground" /> Platform control
                 </button>
               )}
-              <div className="my-1 border-t border-white/10" />
+              <div className="my-1 border-t border-border" />
             </>
           )}
-          <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.08]"
+          <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted"
             onClick={async () => {
               closeMenu();
               const url = `${window.location.origin}/members/${id}`;
@@ -298,21 +298,21 @@ function MemberProfilePage() {
                 else { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
               } catch { /* cancel */ }
             }}>
-            <Share2 className="h-4 w-4 shrink-0 text-neutral-400" /> Share profile
+            <Share2 className="h-4 w-4 shrink-0 text-muted-foreground" /> Share profile
           </button>
-          <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-white hover:bg-white/[0.08]"
+          <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-foreground hover:bg-muted"
             onClick={async () => {
               closeMenu();
               const url = `${window.location.origin}/members/${id}`;
               try { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
               catch { toast.message(url); }
             }}>
-            <Copy className="h-4 w-4 shrink-0 text-neutral-400" /> Copy link
+            <Copy className="h-4 w-4 shrink-0 text-muted-foreground" /> Copy link
           </button>
           {isOwn && (
             <>
-              <div className="my-1 border-t border-white/10" />
-              <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-rose-300 hover:bg-white/[0.08]"
+              <div className="my-1 border-t border-border" />
+              <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-rose-600 dark:text-rose-300 hover:bg-muted"
                 onClick={async () => {
                   closeMenu();
                   await signOut();
@@ -331,7 +331,7 @@ function MemberProfilePage() {
   return (
     <PageShell force="platform" hideChrome>
       <div className="mx-auto w-full max-w-md px-3 pb-24 pt-3 sm:max-w-2xl sm:px-4 md:max-w-3xl lg:max-w-4xl lg:px-6">
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#121214]/90 shadow-2xl ring-1 ring-white/5">
+        <div className="overflow-hidden rounded-3xl border border-border bg-card/90 shadow-2xl ring-1 ring-border">
           <div
             className="relative h-32 bg-gradient-to-br from-neutral-800 via-neutral-900 to-black sm:h-40"
             style={bannerUrl ? { background: `url(${bannerUrl}) center/cover` } : undefined}
@@ -339,7 +339,7 @@ function MemberProfilePage() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#121214] via-black/30 to-transparent" />
             {flag && (
               <span
-                className="absolute left-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-black/45 text-lg shadow-lg backdrop-blur-md"
+                className="absolute left-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full border border-border bg-black/45 text-lg shadow-lg backdrop-blur-md"
                 title={profile.country ?? ""}
                 aria-label={profile.country ?? "Country"}
               >
@@ -351,7 +351,7 @@ function MemberProfilePage() {
                 ref={btnRef}
                 type="button"
                 onClick={openMenu}
-                className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/75"
+                className="grid h-9 w-9 place-items-center rounded-full border border-border bg-black/55 text-foreground backdrop-blur-md transition hover:bg-black/75"
                 aria-label="More options"
                 aria-expanded={menuOpen}
               >
@@ -369,7 +369,7 @@ function MemberProfilePage() {
               </Avatar>
               <div className="mb-1 flex flex-wrap gap-2">
                 {isOwn ? (
-                  <Button size="sm" variant="outline" className="rounded-full border-white/15" onClick={() => setEditOpen(true)}>Edit profile</Button>
+                  <Button size="sm" variant="outline" className="rounded-full border-border" onClick={() => setEditOpen(true)}>Edit profile</Button>
                 ) : (
                   <>
                     <Button size="sm" variant={iFollow ? "secondary" : "default"} className="rounded-full" disabled={followBusy} onClick={() => void toggleFollow()}>
@@ -385,30 +385,30 @@ function MemberProfilePage() {
               </div>
             </div>
 
-            <h1 className="mt-3 flex flex-wrap items-center gap-1.5 text-xl font-bold text-white">
+            <h1 className="mt-3 flex flex-wrap items-center gap-1.5 text-xl font-bold text-foreground">
               {displayName}
-              {profile.is_verified && <BadgeCheck className="h-5 w-5 text-sky-400" />}
+              {profile.is_verified && <BadgeCheck className="h-5 w-5 text-sky-600 dark:text-sky-400" />}
             </h1>
-            {profile.username && <p className="text-sm text-neutral-500">@{profile.username}</p>}
+            {profile.username && <p className="text-sm text-muted-foreground">@{profile.username}</p>}
             {profile.country && (
-              <p className="mt-0.5 text-xs text-neutral-500">{flag ? `${flag} ` : ""}{profile.country}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{flag ? `${flag} ` : ""}{profile.country}</p>
             )}
-            {profile.bio && <p className="mt-2 text-sm leading-relaxed text-neutral-300">{profile.bio}</p>}
+            {profile.bio && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{profile.bio}</p>}
 
-            <div className="mt-3 flex flex-wrap gap-4 text-sm text-neutral-400">
+            <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
               <Link
                 to="/followers/$id"
                 params={{ id }}
-                className="rounded-lg px-1 py-0.5 transition hover:bg-white/[0.06] hover:text-white active:scale-[0.98]"
+                className="rounded-lg px-1 py-0.5 transition hover:bg-muted hover:text-foreground active:scale-[0.98]"
               >
-                <strong className="tabular-nums text-white">{followerCount}</strong> followers
+                <strong className="tabular-nums text-foreground">{followerCount}</strong> followers
               </Link>
               <Link
                 to="/following-people/$id"
                 params={{ id }}
-                className="rounded-lg px-1 py-0.5 transition hover:bg-white/[0.06] hover:text-white active:scale-[0.98]"
+                className="rounded-lg px-1 py-0.5 transition hover:bg-muted hover:text-foreground active:scale-[0.98]"
               >
-                <strong className="tabular-nums text-white">{followingCount}</strong> following
+                <strong className="tabular-nums text-foreground">{followingCount}</strong> following
               </Link>
             </div>
 
@@ -416,7 +416,7 @@ function MemberProfilePage() {
               <div className="mt-4 flex flex-wrap gap-2">
                 {socialEntries.map(([k, v]) => (
                   <a key={k} href={normalizeUrl(v)} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium capitalize text-neutral-200 transition hover:bg-white/[0.08]">
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium capitalize text-muted-foreground transition hover:bg-muted">
                     <PlatformIcon platform={k} className="h-3.5 w-3.5" />
                     {k === "twitter" ? "X" : k}
                   </a>
@@ -428,10 +428,10 @@ function MemberProfilePage() {
 
         <section className="mt-6">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Posts</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Posts</h2>
             {isOwn && (
               <button type="button" onClick={() => setPostOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-medium text-neutral-400 transition hover:border-sky-400/30 hover:text-sky-300">
+                className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:border-sky-400/30 hover:text-sky-600 dark:text-sky-300">
                 <Plus className="h-3 w-3" /> New post
               </button>
             )}
@@ -443,7 +443,7 @@ function MemberProfilePage() {
       {isOwn && (
         <>
           <EditProfileModal open={editOpen} onOpenChange={setEditOpen} onSaved={() => void qc.invalidateQueries({ queryKey: ["member_profile", id] })} />
-          <CreatePostModal open={postOpen} onOpenChange={setPostOpen} onCreated={() => setFeedKey((k) => k + 1)} />
+          <CreatePostModal open={postOpen} onOpenChange={setPostOpen} onPosted={() => setFeedKey((k) => k + 1)} />
         </>
       )}
     </PageShell>

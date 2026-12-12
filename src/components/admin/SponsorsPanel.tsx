@@ -19,7 +19,7 @@ export function SponsorsPanel() {
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((s) => (
             <div key={s.id} className="flex items-center gap-3 rounded-lg border border-border/60 p-3">
-              {s.logo_url && <img src={s.logo_url} alt="" className="h-10 w-10 rounded object-contain bg-white/5" />}
+              {s.logo_url && <img src={s.logo_url} alt="" className="h-10 w-10 rounded object-contain bg-muted" />}
               <div className="flex-1"><div className="font-medium">{s.name}</div><div className="text-xs text-muted-foreground capitalize">{s.tier}</div></div>
               <RowEditor title="Edit sponsor" initial={s} onSave={(v) => update(s.id, v)} onDelete={() => remove(s.id)}>
                 {({ values, set }) => <F values={values} set={set} />}

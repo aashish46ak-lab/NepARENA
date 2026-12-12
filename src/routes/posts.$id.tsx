@@ -179,7 +179,7 @@ function PostDetailPage() {
     return (
       <PageShell force="platform" hideChrome>
         <div className="grid min-h-[40vh] place-items-center">
-          <Loader2 className="h-7 w-7 animate-spin text-neutral-500" />
+          <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
         </div>
       </PageShell>
     );
@@ -188,7 +188,7 @@ function PostDetailPage() {
   if (!post) {
     return (
       <PageShell force="platform" hideChrome>
-        <div className="px-4 py-16 text-center text-neutral-400">Post not found</div>
+        <div className="px-4 py-16 text-center text-muted-foreground">Post not found</div>
       </PageShell>
     );
   }
@@ -197,7 +197,7 @@ function PostDetailPage() {
     const kids = childrenOf(c.id);
     const open = expanded[c.id] ?? depth < 1;
     return (
-      <div key={c.id} className={cn("border-t border-white/5 py-3", depth > 0 && "ml-6 border-l border-white/10 pl-3")}>
+      <div key={c.id} className={cn("border-t border-border py-3", depth > 0 && "ml-6 border-l border-border pl-3")}>
         <div className="flex gap-2.5">
           <Link to="/members/$id" params={{ id: c.user_id }}>
             <Avatar className="h-8 w-8">
@@ -207,15 +207,15 @@ function PostDetailPage() {
           </Link>
           <div className="min-w-0 flex-1">
             <p className="text-sm">
-              <Link to="/members/$id" params={{ id: c.user_id }} className="font-semibold text-white hover:underline">
+              <Link to="/members/$id" params={{ id: c.user_id }} className="font-semibold text-foreground hover:underline">
                 {c.author_name}
               </Link>{" "}
-              <span className="text-[11px] text-neutral-500">{new Date(c.created_at).toLocaleString()}</span>
+              <span className="text-[11px] text-muted-foreground">{new Date(c.created_at).toLocaleString()}</span>
             </p>
-            <p className="mt-0.5 whitespace-pre-wrap text-sm text-neutral-200">{c.body}</p>
+            <p className="mt-0.5 whitespace-pre-wrap text-sm text-muted-foreground">{c.body}</p>
             <button
               type="button"
-              className="mt-1 text-[11px] font-medium text-sky-400 hover:underline"
+              className="mt-1 text-[11px] font-medium text-sky-600 dark:text-sky-400 hover:underline"
               onClick={() => {
                 setReplyTo(c);
                 setExpanded((e) => ({ ...e, [c.id]: true }));
@@ -226,7 +226,7 @@ function PostDetailPage() {
             {kids.length > 0 && (
               <button
                 type="button"
-                className="ml-3 mt-1 text-[11px] font-medium text-neutral-400 hover:text-white"
+                className="ml-3 mt-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
                 onClick={() => setExpanded((e) => ({ ...e, [c.id]: !open }))}
               >
                 {open ? "Hide replies" : `Show ${kids.length} ${kids.length === 1 ? "reply" : "replies"}`}
@@ -246,7 +246,7 @@ function PostDetailPage() {
           <ArrowLeft className="mr-1 h-4 w-4" /> Back
         </Button>
 
-        <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <article className="rounded-2xl border border-border bg-muted p-4">
           <div className="flex gap-3">
             <Link to="/members/$id" params={{ id: post.author_id }}>
               <Avatar className="h-11 w-11">
@@ -255,19 +255,19 @@ function PostDetailPage() {
               </Avatar>
             </Link>
             <div>
-              <p className="flex items-center gap-1 font-semibold text-white">
+              <p className="flex items-center gap-1 font-semibold text-foreground">
                 {post.author_name}
-                {post.author_verified && <BadgeCheck className="h-4 w-4 text-sky-400" />}
+                {post.author_verified && <BadgeCheck className="h-4 w-4 text-sky-600 dark:text-sky-400" />}
               </p>
-              <p className="text-[11px] text-neutral-500">{new Date(post.created_at).toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">{new Date(post.created_at).toLocaleString()}</p>
             </div>
           </div>
-          {post.body && <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-neutral-100">{post.body}</p>}
+          {post.body && <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-muted-foreground">{post.body}</p>}
           {post.image_url && (
             <img src={post.image_url} alt="" className="mt-3 max-h-96 w-full rounded-xl object-cover" />
           )}
-          <div className="mt-4 flex items-center gap-4 border-t border-white/8 pt-3 text-sm text-neutral-400">
-            <button type="button" className={cn("inline-flex items-center gap-1.5 hover:text-rose-400", post.liked_by_me && "text-rose-400")} onClick={() => void toggleLike()}>
+          <div className="mt-4 flex items-center gap-4 border-t border-border pt-3 text-sm text-muted-foreground">
+            <button type="button" className={cn("inline-flex items-center gap-1.5 hover:text-rose-600 dark:text-rose-400", post.liked_by_me && "text-rose-600 dark:text-rose-400")} onClick={() => void toggleLike()}>
               <Heart className={cn("h-4 w-4", post.liked_by_me && "fill-current")} />
               {post.like_count}
             </button>
@@ -279,13 +279,13 @@ function PostDetailPage() {
         </article>
 
         <section className="mt-4">
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">Comments</h2>
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Comments</h2>
 
-          <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+          <div className="mb-3 rounded-2xl border border-border bg-muted p-3">
             {replyTo && (
-              <div className="mb-2 flex items-center justify-between text-[11px] text-sky-300">
+              <div className="mb-2 flex items-center justify-between text-[11px] text-sky-600 dark:text-sky-300">
                 <span>Replying to {replyTo.author_name}</span>
-                <button type="button" className="text-neutral-400" onClick={() => setReplyTo(null)}>Cancel</button>
+                <button type="button" className="text-muted-foreground" onClick={() => setReplyTo(null)}>Cancel</button>
               </div>
             )}
             <div className="flex items-end gap-2">
@@ -294,7 +294,7 @@ function PostDetailPage() {
                 onChange={(e) => setBody(e.target.value)}
                 placeholder={replyTo ? "Write a reply…" : "Post your reply"}
                 rows={2}
-                className="min-h-[44px] flex-1 resize-none border-white/10 bg-black/30 text-sm"
+                className="min-h-[44px] flex-1 resize-none border-border bg-muted text-sm"
                 onFocus={() => {
                   requestAnimationFrame(() => {
                     document.getElementById("post-comment-composer")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -314,7 +314,7 @@ function PostDetailPage() {
           <div id="post-comment-composer" className="h-0" aria-hidden />
 
           {roots.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-white/10 py-6 text-center text-sm text-neutral-500">
+            <p className="rounded-xl border border-dashed border-border py-6 text-center text-sm text-muted-foreground">
               No comments yet — be the first
             </p>
           ) : (

@@ -73,7 +73,7 @@ function InviteAcceptPage() {
                 </Button>
               </div>
             ) : done ? (
-              <p className="mt-8 text-emerald-400">Accepted — opening dashboard…</p>
+              <p className="mt-8 text-emerald-600 dark:text-emerald-400">Accepted — opening dashboard…</p>
             ) : (
               <Button
                 className="mt-8 btn-primary-high-contrast"

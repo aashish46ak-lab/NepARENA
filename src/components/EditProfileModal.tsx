@@ -18,7 +18,7 @@ import { ImageUpload } from "@/components/ImageUpload";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { handleError } from "@/lib/security";
+import { escapeLikePattern, handleError } from "@/lib/security";
 
 type Props = {
   open: boolean;
@@ -125,7 +125,7 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
       const { data: taken } = await supabase
         .from("profiles")
         .select("id")
-        .ilike("username", raw)
+        .ilike("username", escapeLikePattern(raw))
         .neq("id", user.id)
         .maybeSingle();
       if (taken) return toast.error("Username is already taken");
@@ -172,10 +172,10 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden border-white/12 bg-[#0e0e10] p-0 sm:max-w-lg [&>button]:hidden">
-        <div className="flex shrink-0 items-center justify-between border-b border-white/8 px-4 py-3">
+      <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden border-border bg-card p-0 sm:max-w-lg [&>button]:hidden">
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
           <DialogHeader className="space-y-0">
-            <DialogTitle className="text-base font-semibold text-white">Edit profile</DialogTitle>
+            <DialogTitle className="text-base font-semibold text-foreground">Edit profile</DialogTitle>
           </DialogHeader>
           <div className="flex items-center gap-2">
             <button
@@ -183,7 +183,7 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
               onClick={() => setPreview((v) => !v)}
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-medium transition",
-                preview ? "bg-white/15 text-white" : "text-neutral-400 hover:bg-white/8 hover:text-white",
+                preview ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-white/8 hover:text-foreground",
               )}
             >
               {preview ? "Edit" : "Preview"}
@@ -191,7 +191,7 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="grid h-8 w-8 place-items-center rounded-full text-neutral-400 transition hover:bg-white/10 hover:text-white"
+              className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -202,10 +202,10 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {loading || !form ? (
             <div className="grid place-items-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : preview ? (
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+            <div className="overflow-hidden rounded-2xl border border-border bg-muted">
               <div className="relative h-28 bg-gradient-to-br from-neutral-800 via-neutral-900 to-black">
                 {form.banner_url ? (
                   <img src={form.banner_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -217,67 +217,67 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
                   {form.avatar_url ? (
                     <img src={form.avatar_url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <div className="grid h-full w-full place-items-center bg-white/10 text-lg font-bold text-white">
+                    <div className="grid h-full w-full place-items-center bg-muted text-lg font-bold text-foreground">
                       {(form.username || form.full_name || "?").slice(0, 2).toUpperCase()}
                     </div>
                   )}
                 </div>
-                <p className="text-lg font-semibold text-white">{form.full_name || form.username || "Display name"}</p>
-                {form.username && <p className="text-sm text-neutral-400">@{form.username}</p>}
-                {form.bio && <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-300">{form.bio}</p>}
+                <p className="text-lg font-semibold text-foreground">{form.full_name || form.username || "Display name"}</p>
+                {form.username && <p className="text-sm text-muted-foreground">@{form.username}</p>}
+                {form.bio && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{form.bio}</p>}
               </div>
             </div>
           ) : (
             <div className="space-y-5">
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-neutral-500">Banner</p>
+                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Banner</p>
                 <ImageUpload value={form.banner_url} onChange={(url) => set("banner_url", url)} folder="profiles" aspect="wide" label="" />
               </div>
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-neutral-500">Profile photo</p>
+                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Profile photo</p>
                 <ImageUpload value={form.avatar_url} onChange={(url) => set("avatar_url", url)} folder="profiles" aspect="square" label="" />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-neutral-400">Display name</label>
-                  <Input value={form.full_name} onChange={(e) => set("full_name", e.target.value)} className="h-10 border-white/10 bg-white/[0.04]" placeholder="Your name" />
+                  <label className="text-xs font-medium text-muted-foreground">Display name</label>
+                  <Input value={form.full_name} onChange={(e) => set("full_name", e.target.value)} className="h-10 border-border bg-muted" placeholder="Your name" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-neutral-400">Username</label>
-                  <Input value={form.username} onChange={(e) => set("username", e.target.value)} className="h-10 border-white/10 bg-white/[0.04]" placeholder="unique_handle" />
+                  <label className="text-xs font-medium text-muted-foreground">Username</label>
+                  <Input value={form.username} onChange={(e) => set("username", e.target.value)} className="h-10 border-border bg-muted" placeholder="unique_handle" />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-neutral-400">Bio</label>
-                <Textarea value={form.bio} onChange={(e) => set("bio", e.target.value)} rows={3} maxLength={280} className="resize-none border-white/10 bg-white/[0.04]" placeholder="Tell the community about yourself" />
+                <label className="text-xs font-medium text-muted-foreground">Bio</label>
+                <Textarea value={form.bio} onChange={(e) => set("bio", e.target.value)} rows={3} maxLength={280} className="resize-none border-border bg-muted" placeholder="Tell the community about yourself" />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-neutral-400">Country</label>
-                  <Input value={form.country} onChange={(e) => set("country", e.target.value)} className="h-10 border-white/10 bg-white/[0.04]" placeholder="Nepal" />
+                  <label className="text-xs font-medium text-muted-foreground">Country</label>
+                  <Input value={form.country} onChange={(e) => set("country", e.target.value)} className="h-10 border-border bg-muted" placeholder="Nepal" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-neutral-400">Favorite club</label>
-                  <Input value={form.favourite_club} onChange={(e) => set("favourite_club", e.target.value)} className="h-10 border-white/10 bg-white/[0.04]" placeholder="e.g. Barcelona" />
+                  <label className="text-xs font-medium text-muted-foreground">Favorite club</label>
+                  <Input value={form.favourite_club} onChange={(e) => set("favourite_club", e.target.value)} className="h-10 border-border bg-muted" placeholder="e.g. Barcelona" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-neutral-400">Favorite national team</label>
-                  <Input value={form.favourite_national_team} onChange={(e) => set("favourite_national_team", e.target.value)} className="h-10 border-white/10 bg-white/[0.04]" placeholder="e.g. Brazil" />
+                  <label className="text-xs font-medium text-muted-foreground">Favorite national team</label>
+                  <Input value={form.favourite_national_team} onChange={(e) => set("favourite_national_team", e.target.value)} className="h-10 border-border bg-muted" placeholder="e.g. Brazil" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-neutral-400">Favorite player</label>
-                  <Input value={form.favourite_player} onChange={(e) => set("favourite_player", e.target.value)} className="h-10 border-white/10 bg-white/[0.04]" placeholder="e.g. Messi" />
+                  <label className="text-xs font-medium text-muted-foreground">Favorite player</label>
+                  <Input value={form.favourite_player} onChange={(e) => set("favourite_player", e.target.value)} className="h-10 border-border bg-muted" placeholder="e.g. Messi" />
                 </div>
               </div>
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-neutral-500">Social links</p>
+                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Social links</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {(["facebook", "instagram", "whatsapp", "twitter", "tiktok", "youtube"] as const).map((key) => (
                     <Input
                       key={key}
                       value={form[key]}
                       onChange={(e) => set(key, e.target.value)}
-                      className="h-10 border-white/10 bg-white/[0.04]"
+                      className="h-10 border-border bg-muted"
                       placeholder={
                         key === "twitter"
                           ? "X / Twitter URL"
@@ -292,15 +292,15 @@ export function EditProfileModal({ open, onOpenChange, onSaved }: Props) {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-neutral-400">Tags</label>
-                <Input value={form.tags} onChange={(e) => set("tags", e.target.value)} className="h-10 border-white/10 bg-white/[0.04]" placeholder="efootball, striker, nepal (comma separated)" />
+                <label className="text-xs font-medium text-muted-foreground">Tags</label>
+                <Input value={form.tags} onChange={(e) => set("tags", e.target.value)} className="h-10 border-border bg-muted" placeholder="efootball, striker, nepal (comma separated)" />
               </div>
             </div>
           )}
         </div>
 
         {!loading && form && (
-          <div className="shrink-0 border-t border-white/8 px-4 py-3">
+          <div className="shrink-0 border-t border-border px-4 py-3">
             <Button className="w-full rounded-xl bg-white font-semibold text-black hover:bg-neutral-200" disabled={saving} onClick={() => void save()}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save changes"}
             </Button>

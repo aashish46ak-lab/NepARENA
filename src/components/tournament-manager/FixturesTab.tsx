@@ -8,7 +8,10 @@ import {
 import {
   generateFixturesForTournament,
   bracketLabel,
+  pairSwissRound,
 } from "@/lib/brackets";
+import { getGame } from "@/lib/games";
+import { MapVetoPanel } from "./MapVetoPanel";
 import { parseFormatConfig, hasGroupStage } from "@/lib/tournament-format";
 import { seedKnockoutFromGroups, advanceKnockoutWinners } from "@/lib/seed-knockout";
 import { logActivity } from "@/lib/activity";
@@ -124,6 +127,13 @@ export function FixturesTab({ tournament, data }: Props) {
   );
   const canStartKnockout = hasGroupStage(fmtCfg);
   const knockoutStarted = !!fmtCfg.knockoutStarted;
+  const gameDef = getGame(tournament.game ?? fmtCfg.gameId);
+  const isSwiss = fmtCfg.preset === "swiss" || gameDef.id === "chess";
+  const isValorant = gameDef.id === "valorant";
+  const valorantBestOf =
+    fmtCfg.stages.find((s) => s.knockout)?.knockout?.bestOf ?? 3;
+  const nextSwissRound =
+    data.matches.reduce((mx, m) => Math.max(mx, m.round ?? 0), 0) + 1;
 
   const setKnockoutStarted = async (on: boolean) => {
     setBusy(true);
@@ -300,6 +310,112 @@ export function FixturesTab({ tournament, data }: Props) {
       data.reload();
     } catch (e) {
       toast.error(handleError(e, "FixturesTab.generate"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * Chess/Swiss: generate the NEXT round pairings from current standings.
+   * Players are sorted by points (then wins), paired greedily avoiding
+   * rematches; odd field gives the lowest-ranked player a bye (auto-win).
+   */
+  const generateNextSwissRound = async () => {
+    if (approved.length < 2) return toast.error("Need at least 2 approved players");
+    setBusy(true);
+    try {
+      const pts = fmtCfg.points;
+      const scores = new Map<string, { points: number; wins: number }>();
+      const playedPairs = new Set<string>();
+      const bump = (id: string, addPoints: number, addWin: boolean) => {
+        const cur = scores.get(id) ?? { points: 0, wins: 0 };
+        cur.points += addPoints;
+        if (addWin) cur.wins += 1;
+        scores.set(id, cur);
+      };
+      for (const m of data.matches) {
+        if (m.home_id && m.away_id) {
+          playedPairs.add([m.home_id, m.away_id].sort().join("|"));
+        }
+        if (!m.played || m.home_score == null || m.away_score == null) continue;
+        if (m.home_id && m.away_id) {
+          if (m.home_score > m.away_score) {
+            bump(m.home_id, pts.win, true);
+            bump(m.away_id, pts.loss, false);
+          } else if (m.home_score < m.away_score) {
+            bump(m.away_id, pts.win, true);
+            bump(m.home_id, pts.loss, false);
+          } else {
+            bump(m.home_id, pts.draw, false);
+            bump(m.away_id, pts.draw, false);
+          }
+        } else if (m.home_id && !m.away_id) {
+          bump(m.home_id, pts.win, true);
+        }
+      }
+      const sortedIds = [...approved]
+        .sort((a, b) => {
+          const sa = scores.get(a.id) ?? { points: 0, wins: 0 };
+          const sb = scores.get(b.id) ?? { points: 0, wins: 0 };
+          if (sb.points !== sa.points) return sb.points - sa.points;
+          if (sb.wins !== sa.wins) return sb.wins - sa.wins;
+          return sideLabel(a).localeCompare(sideLabel(b));
+        })
+        .map((p) => p.id);
+
+      const specs = pairSwissRound(sortedIds, nextSwissRound, playedPairs);
+      for (const s of specs) s.matchday = normalizeMatchdayLabel(s.matchday);
+      const mdName = specs[0]?.matchday;
+      if (!mdName) throw new Error("Could not build Swiss pairings");
+
+      let mdId = data.matchdays.find((d) => d.name === mdName)?.id;
+      if (!mdId) {
+        const { data: mdRow, error: mdErr } = await supabase
+          .from("matchdays")
+          .insert({
+            tournament_id: tournament.id,
+            name: mdName,
+            sort_order: data.matchdays.length,
+            is_published: false,
+            notify_enabled: false,
+          })
+          .select("id")
+          .single();
+        if (mdErr) throw mdErr;
+        mdId = (mdRow as { id: string }).id;
+      }
+
+      const payload = specs.map((s, i) => {
+        const isBye = !s.away_id;
+        return {
+          tournament_id: tournament.id,
+          matchday_id: mdId ?? null,
+          round: s.round,
+          position: s.position ?? i + 1,
+          home_id: s.home_id,
+          away_id: s.away_id,
+          played: isBye,
+          status: isBye ? "completed" : "scheduled",
+          home_score: isBye ? pts.win : null,
+          away_score: isBye ? pts.loss : null,
+          stage_id: s.stage_id ?? null,
+          stage_type: s.stage_type ?? "league",
+          group_key: null,
+          leg: 1,
+          series_key: null,
+        };
+      });
+      const { error } = await supabase.from("matches").insert(payload);
+      if (error) throw error;
+      toast.success(`Swiss Round ${nextSwissRound} generated (${payload.length} pairings)`);
+      void logActivity("fixtures.swiss.next", {
+        tournament: tournament.name,
+        round: nextSwissRound,
+        matches: payload.length,
+      });
+      data.reload();
+    } catch (e) {
+      toast.error(handleError(e, "FixturesTab.generateNextSwissRound"));
     } finally {
       setBusy(false);
     }
@@ -578,7 +694,7 @@ export function FixturesTab({ tournament, data }: Props) {
         <div className="flex items-center justify-between border-t border-border/30 pt-1.5">
           <div>
             {m.played ? (
-              <span className="text-[10px] font-medium text-emerald-400">Played</span>
+              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">Played</span>
             ) : disabled ? (
               <span className="text-[10px] text-muted-foreground">TBD sides</span>
             ) : (
@@ -599,6 +715,14 @@ export function FixturesTab({ tournament, data }: Props) {
             Save
           </Button>
         </div>
+        {isValorant && !disabled ? (
+          <MapVetoPanel
+            matchId={m.id}
+            bestOf={valorantBestOf}
+            meta={(m as unknown as { meta?: Record<string, unknown> | null }).meta ?? null}
+            onSaved={() => data.reload()}
+          />
+        ) : null}
       </div>
     );
   };
@@ -618,6 +742,17 @@ export function FixturesTab({ tournament, data }: Props) {
           )}
           {data.matches.length ? "Regenerate fixtures" : "Generate fixtures"}
         </Button>
+        {isSwiss && (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void generateNextSwissRound()}
+            disabled={busy || approved.length < 2}
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            Generate Swiss Round {nextSwissRound}
+          </Button>
+        )}
         {canStartKnockout && (
           <Button
             type="button"
@@ -639,7 +774,7 @@ export function FixturesTab({ tournament, data }: Props) {
                 if (!on) void setKnockoutStarted(false);
               }}
             />
-            <span className="text-emerald-300">Knockout live</span>
+            <span className="text-emerald-600 dark:text-emerald-300">Knockout live</span>
           </label>
         )}
         <Button

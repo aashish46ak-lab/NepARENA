@@ -73,14 +73,14 @@ function FollowingPage() {
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <Building2 className="h-6 w-6" /> Following
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           {user && followedIds.length > 0
             ? "Organizers you follow"
             : `Organizers on ${PLATFORM_NAME}`}
         </p>
 
         {isLoading && (
-          <p className="mt-8 text-sm text-neutral-500">Loading…</p>
+          <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
         )}
 
         <div className="mt-8 space-y-4">
@@ -89,7 +89,7 @@ function FollowingPage() {
               key={o.id}
               to="/o/$slug"
               params={{ slug: o.slug }}
-              className="block overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:border-white/20 hover:bg-white/[0.05]"
+              className="block overflow-hidden rounded-2xl border border-border bg-muted transition hover:border-border hover:bg-muted"
             >
               <div className="relative h-20 bg-gradient-to-r from-neutral-800 to-neutral-900">
                 {o.banner_url && (
@@ -116,14 +116,14 @@ function FollowingPage() {
                 </div>
                 <div className="min-w-0 flex-1 pt-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <h2 className="truncate font-semibold text-neutral-100">{o.name}</h2>
+                    <h2 className="truncate font-semibold text-muted-foreground">{o.name}</h2>
                     {o.is_verified && (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-sky-400" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
                     )}
                   </div>
-                  <p className="truncate text-xs text-neutral-500">@{o.slug}</p>
+                  <p className="truncate text-xs text-muted-foreground">@{o.slug}</p>
                   {(o.tagline || o.description) && (
-                    <p className="mt-1 line-clamp-2 text-sm text-neutral-400">
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                       {o.tagline || o.description}
                     </p>
                   )}
@@ -132,9 +132,9 @@ function FollowingPage() {
             </Link>
           ))}
           {shown.length === 0 && !isLoading && (
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-muted-foreground">
               No organizers followed yet. Browse{" "}
-              <Link to="/organizers" className="text-neutral-200 underline">
+              <Link to="/organizers" className="text-muted-foreground underline">
                 Organizers
               </Link>
               .

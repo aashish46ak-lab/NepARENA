@@ -38,7 +38,7 @@ export function GameResultActions({
         type="button"
         size="sm"
         variant="outline"
-        className="border-white/15"
+        className="border-border"
         onClick={() => void onShare()}
       >
         <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share
@@ -47,7 +47,7 @@ export function GameResultActions({
         type="button"
         size="sm"
         variant="outline"
-        className="border-white/15"
+        className="border-border"
         onClick={() => void onDownload()}
       >
         <Download className="mr-1.5 h-3.5 w-3.5" /> Download result

@@ -35,6 +35,7 @@ const MLBB_EA_TABS = [
   { id: "standings", label: "Standings" },
   { id: "settings", label: "Settings" },
 ] as const;
+// (labels are overridden with each game's terminology at render time)
 
 interface Props {
   tournament: Tournament;
@@ -56,7 +57,15 @@ export function TournamentManager({ tournament: initial }: Props) {
 
   const tabs = useMemo(() => {
     if (br) return BR_TABS;
-    if (!game.usesLegacyEngine) return MLBB_EA_TABS;
+    if (!game.usesLegacyEngine) {
+      return MLBB_EA_TABS.map((t) =>
+        t.id === "players"
+          ? { ...t, label: game.terminology.participants }
+          : t.id === "fixtures"
+            ? { ...t, label: game.terminology.matches }
+            : t,
+      );
+    }
 
     const list: { id: string; label: string }[] = [
       { id: "overview", label: "Overview" },
@@ -75,7 +84,7 @@ export function TournamentManager({ tournament: initial }: Props) {
     }
     list.push({ id: "settings", label: "Settings" });
     return list;
-  }, [game.usesLegacyEngine, br, formatCfg]);
+  }, [game, br, formatCfg]);
 
   return (
     <div className="space-y-4">

@@ -69,7 +69,7 @@ function FollowersPage() {
       <div className="mx-auto max-w-lg px-4 pb-24 pt-4">
         <button
           type="button"
-          className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-sm text-neutral-200 hover:bg-white/10"
+          className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
           onClick={() => {
             if (window.history.length > 1) router.history.back();
             else void router.navigate({ to: "/members/$id", params: { id } });
@@ -77,25 +77,25 @@ function FollowersPage() {
         >
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
-        <h1 className="flex items-center gap-2 text-xl font-bold text-white">
-          <Users className="h-5 w-5 text-neutral-400" />
+        <h1 className="flex items-center gap-2 text-xl font-bold text-foreground">
+          <Users className="h-5 w-5 text-muted-foreground" />
           Followers
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">People following {name}</p>
+        <p className="mt-1 text-sm text-muted-foreground">People following {name}</p>
 
-        <div className="mt-6 space-y-1 rounded-2xl border border-white/10 bg-white/[0.02]">
+        <div className="mt-6 space-y-1 rounded-2xl border border-border bg-muted">
           {isLoading && (
-            <p className="p-6 text-center text-sm text-neutral-500">Loading…</p>
+            <p className="p-6 text-center text-sm text-muted-foreground">Loading…</p>
           )}
           {!isLoading && people.length === 0 && (
-            <p className="p-6 text-center text-sm text-neutral-500">No followers yet</p>
+            <p className="p-6 text-center text-sm text-muted-foreground">No followers yet</p>
           )}
           {people.map((u) => (
             <Link
               key={u.id}
               to="/members/$id"
               params={{ id: u.id }}
-              className="flex items-center gap-3 px-3 py-3 transition hover:bg-white/[0.04]"
+              className="flex items-center gap-3 px-3 py-3 transition hover:bg-muted"
             >
               <Avatar className="h-11 w-11">
                 <AvatarImage src={u.avatar_url ?? undefined} />
@@ -104,12 +104,12 @@ function FollowersPage() {
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
+                <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
                   {u.full_name || u.username || "Player"}
                   <InlineStreak streak={streaks[u.id]} />
                 </p>
                 {u.username && (
-                  <p className="truncate text-xs text-neutral-500">@{u.username}</p>
+                  <p className="truncate text-xs text-muted-foreground">@{u.username}</p>
                 )}
               </div>
             </Link>

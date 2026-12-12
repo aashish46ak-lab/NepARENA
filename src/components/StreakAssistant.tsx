@@ -98,17 +98,17 @@ export function StreakAssistant() {
           ⚽
         </div>
         <div
-          className="mb-1 max-w-[220px] rounded-2xl border border-white/15 bg-black/85 px-3 py-2 text-xs text-neutral-100 shadow-xl backdrop-blur-md sm:max-w-[260px]"
+          className="mb-1 max-w-[220px] rounded-2xl border border-border bg-black/85 px-3 py-2 text-xs text-muted-foreground shadow-xl backdrop-blur-md sm:max-w-[260px]"
           style={{
             opacity: phase === "talk" ? 1 : 0,
             transform: phase === "talk" ? "translateY(0)" : "translateY(6px)",
             transition: "opacity 0.35s ease, transform 0.35s ease",
           }}
         >
-          <p className="font-semibold text-sky-300">👋 Hi! I'm Streak.</p>
-          <p className="mt-1 leading-relaxed text-neutral-300">{line}</p>
+          <p className="font-semibold text-sky-600 dark:text-sky-300">👋 Hi! I'm Streak.</p>
+          <p className="mt-1 leading-relaxed text-muted-foreground">{line}</p>
           {streak > 0 && (
-            <p className={cn("mt-1.5 text-[11px] font-bold", dimmed ? "text-neutral-400" : "text-amber-300")}>
+            <p className={cn("mt-1.5 text-[11px] font-bold", dimmed ? "text-muted-foreground" : "text-amber-600 dark:text-amber-300")}>
               {dimmed ? "🧊" : "🔥"}⚽ {streak} Day Streak{dimmed ? " · dim" : ""}
             </p>
           )}

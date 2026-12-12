@@ -113,21 +113,21 @@ export function MyMatchesPanel({
     }
   };
 
-  if (!userId) return <p className="rounded-xl border border-dashed border-white/10 px-3 py-8 text-center text-sm text-neutral-500">Sign in to see your matches</p>;
+  if (!userId) return <p className="rounded-xl border border-dashed border-border px-3 py-8 text-center text-sm text-muted-foreground">Sign in to see your matches</p>;
   if (!myPart) {
     if (registrationOpen) {
       return (
         <div className="space-y-3 rounded-2xl border border-sky-500/25 bg-sky-500/10 p-5 text-center">
-          <p className="text-sm font-semibold text-white">Registration is open</p>
-          <p className="text-xs text-neutral-400">Request to join to play and see your matches here.</p>
+          <p className="text-sm font-semibold text-foreground">Registration is open</p>
+          <p className="text-xs text-muted-foreground">Request to join to play and see your matches here.</p>
           {joinPending ? (
-            <p className="text-sm font-medium text-amber-300">Request pending — organizer will review</p>
+            <p className="text-sm font-medium text-amber-600 dark:text-amber-300">Request pending — organizer will review</p>
           ) : (
             <button
               type="button"
               disabled={joinBusy || !tournamentId}
               onClick={() => void requestJoin()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-100 px-4 py-2.5 text-sm font-semibold text-black hover:bg-white disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-black hover:bg-white disabled:opacity-60"
             >
               {joinBusy ? "Sending…" : "Request to join"}
             </button>
@@ -136,34 +136,34 @@ export function MyMatchesPanel({
       );
     }
     if (registrationClosed) return <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5 text-center"><p className="text-sm font-semibold text-amber-100">You're late!</p></div>;
-    return <p className="rounded-xl border border-dashed border-white/10 px-3 py-8 text-center text-sm text-neutral-500">You are not in this tournament</p>;
+    return <p className="rounded-xl border border-dashed border-border px-3 py-8 text-center text-sm text-muted-foreground">You are not in this tournament</p>;
   }
   const myId = String(myPart.id);
   const myFinished = matches.filter((m) => m.played && (String(m.home_id) === myId || String(m.away_id) === myId));
   return (
     <div className="space-y-5">
       <section className="space-y-2">
-        <h2 className="text-sm font-bold text-red-400">Pending matches ({pendingItems.length})</h2>
+        <h2 className="text-sm font-bold text-red-600 dark:text-red-400">Pending matches ({pendingItems.length})</h2>
         {pendingItems.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-white/10 px-3 py-5 text-center text-xs text-neutral-500">No matches need your attention right now</p>
+          <p className="rounded-xl border border-dashed border-border px-3 py-5 text-center text-xs text-muted-foreground">No matches need your attention right now</p>
         ) : pendingItems.map((it) => (
           <SubmitResultCard key={it.pm.match.id} matchId={it.pm.match.id} homeLabel={it.pm.homeLabel} awayLabel={it.pm.awayLabel} homePhoto={it.pm.homePhoto} awayPhoto={it.pm.awayPhoto} meta={it.pm.matchdayName} participantId={it.pm.myParticipantId} submission={it.submission} onDone={onDone} />
         ))}
       </section>
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-neutral-300">Recent results</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">Recent results</h2>
         {myFinished.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-white/10 px-3 py-5 text-center text-xs text-neutral-500">No finalized results yet</p>
+          <p className="rounded-xl border border-dashed border-border px-3 py-5 text-center text-xs text-muted-foreground">No finalized results yet</p>
         ) : myFinished.map((m) => {
           const homeName = labelOf(participants, m.home_id);
           const awayName = labelOf(participants, m.away_id);
           const hs = Number(m.home_score ?? 0);
           const as_ = Number(m.away_score ?? 0);
           return (
-            <div key={String(m.id)} className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 truncate text-right font-medium text-white">{homeName}</span>
-              <span className="shrink-0 rounded-lg bg-white/10 px-2 py-0.5 font-bold tabular-nums text-sky-300">{hs} – {as_}</span>
-              <span className="min-w-0 flex-1 truncate font-medium text-white">{awayName}</span>
+            <div key={String(m.id)} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm">
+              <span className="min-w-0 flex-1 truncate text-right font-medium text-foreground">{homeName}</span>
+              <span className="shrink-0 rounded-lg bg-muted px-2 py-0.5 font-bold tabular-nums text-sky-600 dark:text-sky-300">{hs} – {as_}</span>
+              <span className="min-w-0 flex-1 truncate font-medium text-foreground">{awayName}</span>
             </div>
           );
         })}
@@ -258,21 +258,21 @@ export function FixturesByMatchday({ matches, matchdays, participants }: { match
     const homePhoto = photoOf(participants, m.home_id);
     const awayPhoto = photoOf(participants, m.away_id);
     return (
-      <div key={String(m.id)} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-sm">
+      <div key={String(m.id)} className="flex items-center gap-2 rounded-xl border border-border bg-muted px-3 py-2.5 text-sm">
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-          {homeUid ? <Link to="/members/$id" params={{ id: homeUid }} className="truncate font-semibold text-white hover:underline">{homeName}</Link> : <span className="truncate font-semibold text-white">{homeName}</span>}
-          <Avatar className="h-8 w-8 shrink-0 rounded-full ring-1 ring-white/10">
+          {homeUid ? <Link to="/members/$id" params={{ id: homeUid }} className="truncate font-semibold text-foreground hover:underline">{homeName}</Link> : <span className="truncate font-semibold text-foreground">{homeName}</span>}
+          <Avatar className="h-8 w-8 shrink-0 rounded-full ring-1 ring-border">
             <AvatarImage src={homePhoto ?? undefined} className="object-cover" />
             <AvatarFallback className="text-[9px]">{homeName.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
         </div>
-        <span className="w-12 shrink-0 text-center font-bold tabular-nums text-sky-300">{m.played ? `${m.home_score}-${m.away_score}` : "vs"}</span>
+        <span className="w-12 shrink-0 text-center font-bold tabular-nums text-sky-600 dark:text-sky-300">{m.played ? `${m.home_score}-${m.away_score}` : "vs"}</span>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Avatar className="h-8 w-8 shrink-0 rounded-full ring-1 ring-white/10">
+          <Avatar className="h-8 w-8 shrink-0 rounded-full ring-1 ring-border">
             <AvatarImage src={awayPhoto ?? undefined} className="object-cover" />
             <AvatarFallback className="text-[9px]">{awayName.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
-          {awayUid ? <Link to="/members/$id" params={{ id: awayUid }} className="truncate font-semibold text-white hover:underline">{awayName}</Link> : <span className="truncate font-semibold text-white">{awayName}</span>}
+          {awayUid ? <Link to="/members/$id" params={{ id: awayUid }} className="truncate font-semibold text-foreground hover:underline">{awayName}</Link> : <span className="truncate font-semibold text-foreground">{awayName}</span>}
         </div>
       </div>
     );
@@ -282,7 +282,7 @@ export function FixturesByMatchday({ matches, matchdays, participants }: { match
     <div className="space-y-4">
       <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {groups.map((g) => (
-          <button key={g.name} type="button" onClick={() => setSelected(g.name)} className={cn("shrink-0 rounded-xl border px-3 py-2 text-center transition", g.name === activeName ? "border-sky-500/50 bg-sky-500/15 text-white" : "border-white/10 bg-white/[0.03] text-neutral-400 hover:bg-white/[0.06]")}>
+          <button key={g.name} type="button" onClick={() => setSelected(g.name)} className={cn("shrink-0 rounded-xl border px-3 py-2 text-center transition", g.name === activeName ? "border-sky-500/50 bg-sky-500/15 text-white" : "border-border bg-muted text-muted-foreground hover:bg-muted")}>
             <div className="text-xs font-semibold">{g.name}</div>
             <div className="mt-0.5 text-[10px] opacity-70">{g.matches.filter((m) => m.played).length}/{g.matches.length}{g.published ? " · Live" : " · Locked"}</div>
           </button>
@@ -292,9 +292,9 @@ export function FixturesByMatchday({ matches, matchdays, participants }: { match
         <div className="relative min-h-[120px]">
           {!active.published && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-black/55 backdrop-blur-md">
-              <Lock className="mb-2 h-8 w-8 text-neutral-300" />
-              <p className="text-sm font-semibold text-white">Fixtures locked</p>
-              <p className="mt-1 text-xs text-neutral-400">This matchday is not published yet.</p>
+              <Lock className="mb-2 h-8 w-8 text-muted-foreground" />
+              <p className="text-sm font-semibold text-foreground">Fixtures locked</p>
+              <p className="mt-1 text-xs text-muted-foreground">This matchday is not published yet.</p>
             </div>
           )}
           <div className={cn("space-y-4", !active.published && "pointer-events-none select-none opacity-40")}>
@@ -324,12 +324,18 @@ export function FixturesByMatchday({ matches, matchdays, participants }: { match
 }
 
 export function StandingsTable({
-  standings, participants, matches = [],
+  standings, participants, matches = [], qualifyPerGroup = 0,
+  points = { win: 3, draw: 1, loss: 0 },
 }: {
   standings: Record<string, unknown>[];
   participants: Record<string, unknown>[];
   matches?: Record<string, unknown>[];
+  /** How many advance from each group/league — from the tournament format config. */
+  qualifyPerGroup?: number;
+  /** Scoring system — football 3/1/0, chess 1/½/0 (from format config). */
+  points?: { win: number; draw: number; loss: number };
 }) {
+  const zone = qualifyPerGroup > 0 ? qualifyPerGroup : 0;
   const groupKeys = Array.from(new Set(matches.map((m) => (m.group_key as string | null) ?? null).filter((g): g is string => !!g))).sort();
   const nameOf = (pid: string) => {
     const p = participants.find((x) => String(x.id) === String(pid));
@@ -360,31 +366,59 @@ export function StandingsTable({
       const h = ensure(hid); const a = ensure(aid);
       const hs = Number(m.home_score); const as_ = Number(m.away_score);
       h.played++; a.played++; h.gf += hs; h.ga += as_; a.gf += as_; a.ga += hs;
-      if (hs > as_) { h.won++; a.lost++; h.points += 3; }
-      else if (hs < as_) { a.won++; h.lost++; a.points += 3; }
-      else { h.drawn++; a.drawn++; h.points += 1; a.points += 1; }
+      if (hs > as_) { h.won++; a.lost++; h.points += points.win; a.points += points.loss; }
+      else if (hs < as_) { a.won++; h.lost++; a.points += points.win; h.points += points.loss; }
+      else { h.drawn++; a.drawn++; h.points += points.draw; a.points += points.draw; }
     }
     for (const r of map.values()) r.gd = r.gf - r.ga;
     return [...map.values()].sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf);
   };
   const renderTable = (rows: Row[], title?: string) => (
     <div key={title ?? "all"} className="space-y-2">
-      {title && <h3 className="text-xs font-bold uppercase tracking-wider text-sky-300/90">{title}</h3>}
-      <div className="overflow-x-auto rounded-xl border border-white/10">
+      {title && <h3 className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300/90">{title}</h3>}
+      <div className="space-y-1.5 sm:hidden">
+        {rows.map((r, i) => (
+          <div
+            key={r.participant_id}
+            className={cn(
+              "flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5",
+              zone > 0 && i < zone && "border-emerald-500/40 bg-emerald-500/[0.06]",
+            )}
+          >
+            <span className="w-6 shrink-0 text-center text-xs font-bold text-muted-foreground">{i + 1}</span>
+            <Avatar className="h-8 w-8 shrink-0">
+              <AvatarImage src={photoOf(participants, r.participant_id) ?? undefined} />
+              <AvatarFallback className="text-[9px] font-bold">{nameOf(r.participant_id).slice(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{nameOf(r.participant_id)}</span>
+            <span className="shrink-0 text-right">
+              <span className="block text-base font-extrabold tabular-nums">
+                {r.points}
+                <span className="ml-0.5 text-[9px] font-semibold text-muted-foreground">PTS</span>
+              </span>
+              <span className="block text-[10px] tabular-nums text-muted-foreground">
+                {r.played}P · {r.won}W {r.drawn}D {r.lost}L · GD {r.gd > 0 ? `+${r.gd}` : r.gd}
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
         <table className="w-full min-w-[520px] text-sm">
-          <thead className="bg-white/5 text-left text-[10px] uppercase tracking-wide text-muted-foreground">
+          <thead className="bg-muted text-left text-[10px] uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-2 py-2">#</th><th className="px-2 py-2">Player</th>
-              <th className="px-1 py-2 text-center">P</th><th className="px-1 py-2 text-center">W</th>
+              <th className="px-1 py-2 text-center">MP</th><th className="px-1 py-2 text-center">W</th>
               <th className="px-1 py-2 text-center">D</th><th className="px-1 py-2 text-center">L</th>
-              <th className="px-1 py-2 text-center">GD</th><th className="px-2 py-2 text-center">Pts</th>
+              <th className="px-1 py-2 text-center">GF</th><th className="px-1 py-2 text-center">GA</th>
+              <th className="px-1 py-2 text-center">GD</th><th className="px-2 py-2 text-center">PTS</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.participant_id} className={cn("border-t border-white/5", i < 2 && "bg-emerald-500/[0.06]")}>
+              <tr key={r.participant_id} className={cn("border-t border-border", zone > 0 && i < zone && "bg-emerald-500/[0.06] shadow-[inset_3px_0_0_0] shadow-emerald-500/70")}>
                 <td className="px-2 py-2 text-xs text-muted-foreground">{i + 1}</td>
-                <td className="px-2 py-2 font-medium text-white">
+                <td className="px-2 py-2 font-medium text-foreground">
                   {(() => {
                     const part = participants.find((x) => String(x.id) === String(r.participant_id));
                     const uid = part?.user_id ? String(part.user_id) : null;
@@ -392,9 +426,9 @@ export function StandingsTable({
                     const photo = photoOf(participants, r.participant_id);
                     const inner = (
                       <span className="inline-flex min-w-0 items-center gap-2">
-                        <Avatar className="h-8 w-8 shrink-0 rounded-full ring-1 ring-white/10">
+                        <Avatar className="h-8 w-8 shrink-0 rounded-full ring-1 ring-border">
                           <AvatarImage src={photo ?? undefined} className="object-cover" />
-                          <AvatarFallback className="bg-white/10 text-[9px] font-bold">
+                          <AvatarFallback className="bg-muted text-[9px] font-bold">
                             {label.slice(0, 2).toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
@@ -402,7 +436,7 @@ export function StandingsTable({
                       </span>
                     );
                     return uid ? (
-                      <Link to="/members/$id" params={{ id: uid }} className="hover:text-sky-300 hover:underline">
+                      <Link to="/members/$id" params={{ id: uid }} className="hover:text-sky-600 dark:text-sky-300 hover:underline">
                         {inner}
                       </Link>
                     ) : (
@@ -414,13 +448,21 @@ export function StandingsTable({
                 <td className="px-1 py-2 text-center tabular-nums">{r.won}</td>
                 <td className="px-1 py-2 text-center tabular-nums">{r.drawn}</td>
                 <td className="px-1 py-2 text-center tabular-nums">{r.lost}</td>
+                <td className="px-1 py-2 text-center tabular-nums">{r.gf}</td>
+                <td className="px-1 py-2 text-center tabular-nums">{r.ga}</td>
                 <td className="px-1 py-2 text-center tabular-nums">{r.gd > 0 ? `+${r.gd}` : r.gd}</td>
-                <td className="px-2 py-2 text-center font-bold tabular-nums text-white">{r.points}</td>
+                <td className="px-2 py-2 text-center font-bold tabular-nums text-foreground">{r.points}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {zone > 0 && rows.length > zone ? (
+        <p className="flex items-center gap-1.5 px-1 text-[10px] text-muted-foreground">
+          <span className="inline-block h-2 w-2 shrink-0 rounded-sm bg-emerald-500/70" />
+          Qualification zone (top {zone})
+        </p>
+      ) : null}
     </div>
   );
   if (groupKeys.length > 0) {
@@ -454,22 +496,22 @@ export function PlayersList({ participants }: { participants: Record<string, unk
         const photo = pickUrl(p.photo_url, p.avatar_url, p.club_logo_url);
         const uid = p.user_id ? String(p.user_id) : null;
         return (
-          <li key={String(p.id)} className="flex items-center justify-between rounded-xl border border-white/10 px-3 py-2.5 text-sm">
+          <li key={String(p.id)} className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-sm">
             {uid ? (
-              <Link to="/members/$id" params={{ id: uid }} className="flex min-w-0 items-center gap-2.5 hover:text-sky-300">
-                <Avatar className="h-8 w-8 rounded-full ring-1 ring-white/10">
+              <Link to="/members/$id" params={{ id: uid }} className="flex min-w-0 items-center gap-2.5 hover:text-sky-600 dark:text-sky-300">
+                <Avatar className="h-8 w-8 rounded-full ring-1 ring-border">
                   <AvatarImage src={photo ?? undefined} className="object-cover" />
-                  <AvatarFallback className="bg-white/10 text-[10px] font-bold">{pname.slice(0, 2).toUpperCase()}</AvatarFallback>
+                  <AvatarFallback className="bg-muted text-[10px] font-bold">{pname.slice(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <span className="truncate font-semibold text-white">{pname}</span>
+                <span className="truncate font-semibold text-foreground">{pname}</span>
               </Link>
             ) : (
               <span className="flex min-w-0 items-center gap-2.5">
-                <Avatar className="h-8 w-8 rounded-full ring-1 ring-white/10">
+                <Avatar className="h-8 w-8 rounded-full ring-1 ring-border">
                   <AvatarImage src={photo ?? undefined} className="object-cover" />
-                  <AvatarFallback className="bg-white/10 text-[10px] font-bold">{pname.slice(0, 2).toUpperCase()}</AvatarFallback>
+                  <AvatarFallback className="bg-muted text-[10px] font-bold">{pname.slice(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <span className="truncate font-semibold text-white">{pname}</span>
+                <span className="truncate font-semibold text-foreground">{pname}</span>
               </span>
             )}
             <Badge variant="outline" className="capitalize">{String(p.status ?? "")}</Badge>

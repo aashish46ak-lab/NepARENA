@@ -31,7 +31,7 @@ function FeedPage() {
       <PlatformTopBar showLogo={false} pageTitle="Feed" />
       <div className="mx-auto max-w-md px-3 pb-28 pt-3">
         <StoriesRow className="mb-3" />
-        <div className="mb-4 flex gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+        <div className="mb-4 flex gap-1 rounded-full border border-border bg-muted p-1">
           {(
             [
               ["for_you", "For You"],
@@ -45,8 +45,8 @@ function FeedPage() {
               className={cn(
                 "flex-1 rounded-full py-2 text-sm font-semibold transition",
                 tab === id
-                  ? "bg-white/10 text-white"
-                  : "text-neutral-500 hover:text-neutral-300",
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:text-muted-foreground",
               )}
             >
               {label}

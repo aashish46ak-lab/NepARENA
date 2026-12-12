@@ -235,32 +235,32 @@ export function GoatVoteBooth() {
   return (
     <div
       id="goat-vote"
-      className="overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-slate-950 via-[#0b1220] to-black"
+      className="overflow-hidden rounded-3xl border border-border bg-gradient-to-b from-slate-950 via-[#0b1220] to-black"
     >
-      <div className="flex items-start justify-between gap-2 border-b border-white/5 px-4 py-4 sm:px-6">
+      <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-4 sm:px-6">
         <div className="text-left sm:flex-1 sm:text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-sky-400/90">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-sky-600 dark:text-sky-400/90">
             Community poll
           </p>
-          <h2 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">
+          <h2 className="mt-1 text-xl font-black tracking-tight text-foreground sm:text-2xl">
             VOTE YOUR GOAT
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-muted-foreground">
             Messi vs Ronaldo · vote requires login
           </p>
-          <p className="mt-2 text-sm font-medium text-slate-300">
+          <p className="mt-2 text-sm font-medium text-muted-foreground">
             Total votes:{" "}
-            <span className="tabular-nums text-white">
+            <span className="tabular-nums text-foreground">
               {isLoading ? "…" : total.toLocaleString()}
             </span>
           </p>
         </div>
         <div className="flex shrink-0 flex-col gap-1.5">
-          <Button size="sm" variant="outline" className="border-white/15" onClick={() => void sharePoll()}>
+          <Button size="sm" variant="outline" className="border-border" onClick={() => void sharePoll()}>
             <Share2 className="mr-1.5 h-3.5 w-3.5" />
             Share
           </Button>
-          <Button size="sm" variant="outline" className="border-white/15" onClick={() => void downloadResults()}>
+          <Button size="sm" variant="outline" className="border-border" onClick={() => void downloadResults()}>
             <Download className="mr-1.5 h-3.5 w-3.5" />
             Result
           </Button>
@@ -304,7 +304,7 @@ export function GoatVoteBooth() {
       </div>
 
       <div className="px-4 pb-4 pt-1 sm:px-6">
-        <div className="flex h-3 overflow-hidden rounded-full bg-white/5 ring-1 ring-white/10">
+        <div className="flex h-3 overflow-hidden rounded-full bg-muted ring-1 ring-border">
           <div
             className="h-full bg-gradient-to-r from-sky-400 to-sky-600 transition-all duration-700"
             style={{ width: `${messiPct}%` }}
@@ -314,9 +314,9 @@ export function GoatVoteBooth() {
             style={{ width: `${ronaldoPct}%` }}
           />
         </div>
-        <div className="mt-2 flex justify-between text-[11px] font-semibold tabular-nums text-slate-400">
-          <span className="text-sky-300">{messiPct}%</span>
-          <span className="text-rose-300">{ronaldoPct}%</span>
+        <div className="mt-2 flex justify-between text-[11px] font-semibold tabular-nums text-muted-foreground">
+          <span className="text-sky-600 dark:text-sky-300">{messiPct}%</span>
+          <span className="text-rose-600 dark:text-rose-300">{ronaldoPct}%</span>
         </div>
       </div>
     </div>
@@ -347,10 +347,10 @@ function Side({
   busy: boolean;
 }) {
   return (
-    <div className={cn("relative flex flex-col border-white/5 p-3 sm:p-4", name === "Messi" ? "border-r" : "")}>
+    <div className={cn("relative flex flex-col border-border p-3 sm:p-4", name === "Messi" ? "border-r" : "")}>
       <div className={cn("absolute inset-0 bg-gradient-to-b to-transparent opacity-50", accent)} />
       <div className="relative flex flex-1 flex-col items-center">
-        <div className="relative h-36 w-full overflow-hidden rounded-2xl ring-1 ring-white/15 sm:h-44">
+        <div className="relative h-36 w-full overflow-hidden rounded-2xl ring-1 ring-border sm:h-44">
           <img
             src={photo}
             alt={name}
@@ -362,12 +362,12 @@ function Side({
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black to-transparent" />
         </div>
-        <p className="mt-3 text-base font-bold text-white sm:text-lg">{name}</p>
-        <p className="mt-1 text-2xl font-black tabular-nums text-white">{pct}%</p>
-        <p className="text-xs tabular-nums text-slate-400">
+        <p className="mt-3 text-base font-bold text-foreground sm:text-lg">{name}</p>
+        <p className="mt-1 text-2xl font-black tabular-nums text-foreground">{pct}%</p>
+        <p className="text-xs tabular-nums text-muted-foreground">
           {votes.toLocaleString()} votes
         </p>
-        <div className="mt-2 h-1.5 w-full max-w-[120px] overflow-hidden rounded-full bg-white/10">
+        <div className="mt-2 h-1.5 w-full max-w-[120px] overflow-hidden rounded-full bg-muted">
           <div className={cn("h-full rounded-full transition-all duration-700", bar)} style={{ width: `${pct}%` }} />
         </div>
         <Button
@@ -377,7 +377,7 @@ function Side({
           className={cn(
             "mt-3 w-full max-w-[140px] font-semibold",
             voted
-              ? "bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/20"
+              ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/20"
               : name === "Messi"
                 ? "bg-sky-500 text-white hover:bg-sky-400"
                 : "bg-rose-500 text-white hover:bg-rose-400",

@@ -49,7 +49,7 @@ export function PhotoLightbox({
         <div className="flex w-full items-center justify-end gap-2">
           <button
             type="button"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            className="grid h-9 w-9 place-items-center rounded-full bg-muted text-foreground hover:bg-white/20"
             onClick={(e) => {
               e.stopPropagation();
               setScale((s) => Math.max(1, s - 0.35));
@@ -60,7 +60,7 @@ export function PhotoLightbox({
           </button>
           <button
             type="button"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            className="grid h-9 w-9 place-items-center rounded-full bg-muted text-foreground hover:bg-white/20"
             onClick={(e) => {
               e.stopPropagation();
               setScale((s) => Math.min(3, s + 0.35));
@@ -71,7 +71,7 @@ export function PhotoLightbox({
           </button>
           <button
             type="button"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            className="grid h-9 w-9 place-items-center rounded-full bg-muted text-foreground hover:bg-white/20"
             onClick={onClose}
             aria-label="Close"
           >

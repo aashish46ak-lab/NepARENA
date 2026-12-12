@@ -9,7 +9,7 @@ function pad(n: number) {
 
 function Card({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="w-20 sm:w-24 bg-white/6 border border-white/8 backdrop-blur-md rounded-xl p-3 flex flex-col items-center justify-center animate-[fade-in_350ms_ease]">
+    <div className="w-20 sm:w-24 bg-white/6 border border-border backdrop-blur-md rounded-xl p-3 flex flex-col items-center justify-center animate-[fade-in_350ms_ease]">
       <div className="text-2xl sm:text-3xl font-bold">{value}</div>
       <div className="text-[10px] uppercase mt-1 text-muted-foreground">{label}</div>
     </div>

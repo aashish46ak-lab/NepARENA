@@ -30,10 +30,10 @@ export function CookieConsent() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[150] p-3 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
-      <div className="pointer-events-auto mx-auto flex max-w-lg flex-col gap-3 rounded-2xl border border-white/12 bg-[#121214]/95 p-4 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center">
-        <p className="flex-1 text-xs leading-relaxed text-neutral-300">
+      <div className="pointer-events-auto mx-auto flex max-w-lg flex-col gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center">
+        <p className="flex-1 text-xs leading-relaxed text-muted-foreground">
           We use cookies for login, security, analytics, and ads.{" "}
-          <Link to="/privacy" className="text-sky-400 hover:underline">
+          <Link to="/privacy" className="text-sky-600 dark:text-sky-400 hover:underline">
             Privacy Policy
           </Link>
           .

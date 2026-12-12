@@ -154,7 +154,7 @@ export function OrganizerChatFab({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-white/15"
+        className="relative inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted"
         aria-label={`Message ${organizerName}`}
       >
         <MessageCircle className="h-4 w-4" />
@@ -168,13 +168,13 @@ export function OrganizerChatFab({
 
       {open && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-          <div className="flex h-[min(92vh,560px)] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#0f0f0f] shadow-2xl sm:rounded-3xl">
-            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+          <div className="flex h-[min(92vh,560px)] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-border bg-card shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
               {organizerLogo ? (
                 <img
                   src={organizerLogo}
                   alt=""
-                  className="h-10 w-10 rounded-full object-cover ring-1 ring-white/20"
+                  className="h-10 w-10 rounded-full object-cover ring-1 ring-border"
                 />
               ) : (
                 <div className="grid h-10 w-10 place-items-center rounded-full bg-neutral-700 text-xs font-bold">
@@ -183,12 +183,12 @@ export function OrganizerChatFab({
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{organizerName}</p>
-                <p className="text-[11px] text-neutral-500">Messages</p>
+                <p className="text-[11px] text-muted-foreground">Messages</p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-neutral-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -196,12 +196,12 @@ export function OrganizerChatFab({
 
             <div className="flex-1 space-y-2 overflow-y-auto p-3">
               {!user && (
-                <p className="rounded-xl bg-white/5 p-3 text-sm text-neutral-400">
+                <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">
                   Sign in to message {organizerName}. Your saved name will be used.
                 </p>
               )}
               {user && messages.length === 0 && (
-                <p className="py-8 text-center text-xs text-neutral-500">
+                <p className="py-8 text-center text-xs text-muted-foreground">
                   No messages yet — say hello 👋
                 </p>
               )}
@@ -211,7 +211,7 @@ export function OrganizerChatFab({
                   className={cn(
                     "max-w-[82%] rounded-2xl px-3 py-2 text-sm",
                     m.is_from_organizer
-                      ? "bg-white/10 text-neutral-100"
+                      ? "bg-muted text-muted-foreground"
                       : "ml-auto bg-sky-500/90 text-white",
                   )}
                 >
@@ -226,7 +226,7 @@ export function OrganizerChatFab({
                   <p
                     className={cn(
                       "mt-1 text-[10px]",
-                      m.is_from_organizer ? "text-neutral-500" : "text-white/70",
+                      m.is_from_organizer ? "text-muted-foreground" : "text-foreground/70",
                     )}
                   >
                     {new Date(m.created_at).toLocaleTimeString([], {
@@ -239,9 +239,9 @@ export function OrganizerChatFab({
               <div ref={bottomRef} />
             </div>
 
-            <div className="border-t border-white/10 p-3">
+            <div className="border-t border-border p-3">
               {!user ? (
-                <Button asChild className="w-full bg-neutral-100 text-black">
+                <Button asChild className="w-full bg-foreground text-black">
                   <Link to="/auth">Sign in to send</Link>
                 </Button>
               ) : (
@@ -266,7 +266,7 @@ export function OrganizerChatFab({
                     <button
                       type="button"
                       onClick={() => fileRef.current?.click()}
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-neutral-400 hover:text-white"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground hover:text-foreground"
                       aria-label="Add photo"
                     >
                       <ImagePlus className="h-5 w-5" />
@@ -292,7 +292,7 @@ export function OrganizerChatFab({
                         }
                       }}
                       placeholder={`Message as ${displayName}…`}
-                      className="min-h-10 flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm outline-none focus:border-white/25"
+                      className="min-h-10 flex-1 rounded-xl border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-border"
                     />
                     <Button
                       size="icon"

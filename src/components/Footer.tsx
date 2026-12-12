@@ -8,18 +8,18 @@ import { PLATFORM_NAME } from "@/lib/organizers";
 export function Footer({ mode = "organizer" }: { mode?: "platform" | "organizer" }) {
   if (mode === "platform") {
     return (
-      <footer className="mt-16 border-t border-white/10">
-        <div className="mx-auto flex max-w-md flex-wrap justify-center gap-x-4 gap-y-2 px-4 pt-6 text-xs text-neutral-400">
-          <Link to="/about" className="hover:text-white">About</Link>
-          <Link to="/rules" className="hover:text-white">Rules</Link>
-          <Link to="/news" className="hover:text-white">News</Link>
-          <Link to="/guides" className="hover:text-white">Guides</Link>
-          <Link to="/privacy" className="hover:text-white">Privacy</Link>
-          <Link to="/terms" className="hover:text-white">Terms</Link>
-          <Link to="/ownership" className="hover:text-white">Contact</Link>
-          <a href="/ads.txt" className="hover:text-white">Ads</a>
+      <footer className="mt-16 border-t border-border">
+        <div className="mx-auto flex max-w-md flex-wrap justify-center gap-x-4 gap-y-2 px-4 pt-6 text-xs text-muted-foreground">
+          <Link to="/about" className="hover:text-foreground">About</Link>
+          <Link to="/rules" className="hover:text-foreground">Rules</Link>
+          <Link to="/news" className="hover:text-foreground">News</Link>
+          <Link to="/guides" className="hover:text-foreground">Guides</Link>
+          <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+          <Link to="/terms" className="hover:text-foreground">Terms</Link>
+          <Link to="/ownership" className="hover:text-foreground">Contact</Link>
+          <a href="/ads.txt" className="hover:text-foreground">Ads</a>
         </div>
-        <div className="py-4 text-center text-xs text-neutral-500">
+        <div className="py-4 text-center text-xs text-muted-foreground">
           © {PLATFORM_NAME}. All Rights Reserved.
         </div>
       </footer>

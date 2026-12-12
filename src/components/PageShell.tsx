@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { isChatOpenStored, subscribeChatOpen } from "@/lib/chat-nav";
 import { useRouterState } from "@tanstack/react-router";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -23,6 +24,8 @@ export function PageShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const mode =
     force ?? (isPlatformPath(pathname) ? "platform" : "organizer");
+  const [chatOpen, setChatOpen] = useState<boolean>(() => isChatOpenStored());
+  useEffect(() => subscribeChatOpen(setChatOpen), []);
 
   useEffect(() => {
     if (mode === "organizer") {
@@ -52,6 +55,7 @@ export function PageShell({
     !pathname.startsWith("/auth") &&
     !pathname.startsWith("/reset-password") &&
     !pathname.startsWith("/dashboard") &&
+    !(pathname.startsWith("/messages") && chatOpen) &&
     !pathname.startsWith("/platform") &&
     !(
       pathname.startsWith("/games/") &&
@@ -78,6 +82,7 @@ export function PageShell({
       }
     >
       {!hideChrome && <Header mode={mode} />}
+      {/* Theme is changed only from Settings → Appearance (no floating toggles). */}
       <main
         className={`flex-1 ${padBottom ? "pb-20 sm:pb-24 lg:pb-6" : ""}`}
       >

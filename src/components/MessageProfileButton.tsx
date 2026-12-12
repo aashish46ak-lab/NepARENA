@@ -51,7 +51,7 @@ export function MessageProfileButton({
     <Button
       size="sm"
       variant="outline"
-      className="rounded-full border-white/15"
+      className="rounded-full border-border"
       disabled={busy}
       onClick={() => void openChat()}
       aria-label={peerName || name ? `Message ${peerName || name}` : "Message"}

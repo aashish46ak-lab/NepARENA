@@ -39,11 +39,11 @@ function splitRemaining(ms: number): Parts {
 
 function Unit({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-[4.25rem] flex-1 flex-col items-center rounded-2xl border border-white/10 bg-white/[0.06] px-2 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:min-w-[5rem] sm:px-3 sm:py-3.5">
-      <span className="font-mono text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+    <div className="flex min-w-[4.25rem] flex-1 flex-col items-center rounded-2xl border border-border bg-muted px-2 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md sm:min-w-[5rem] sm:px-3 sm:py-3.5">
+      <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
         {value}
       </span>
-      <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">
+      <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         {label}
       </span>
     </div>
@@ -88,7 +88,7 @@ export function LaunchGate({ children }: { children: React.ReactNode }) {
   if (unlocked) return <>{children}</>;
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#050507]">
+    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-card">
       {/* Ambient background (blurred preview) */}
       <div
         className="pointer-events-none absolute inset-0 scale-110 opacity-60 blur-2xl"
@@ -107,27 +107,27 @@ export function LaunchGate({ children }: { children: React.ReactNode }) {
               alt={PLATFORM_NAME}
               width={72}
               height={72}
-              className="h-[4.5rem] w-[4.5rem] rounded-2xl object-contain shadow-2xl ring-1 ring-white/15"
+              className="h-[4.5rem] w-[4.5rem] rounded-2xl object-contain shadow-2xl ring-1 ring-border"
               onError={(e) => {
                 e.currentTarget.src = "/pwa-192x192.png";
               }}
             />
-            <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.35em] text-sky-300/90">
+            <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.35em] text-sky-600 dark:text-sky-300/90">
               Official opening
             </p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {PLATFORM_NAME}
             </h1>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-neutral-400">
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
               Multi-organizer esports platform for Nepal & beyond. We open{" "}
-              <span className="font-medium text-neutral-200">10 Sep 2026 · 10:00 AM NPT</span>.
+              <span className="font-medium text-muted-foreground">10 Sep 2026 · 10:00 AM NPT</span>.
             </p>
           </div>
 
-          <div className="rounded-3xl border border-white/12 bg-[#0c0c10]/85 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
+          <div className="rounded-3xl border border-border bg-card/85 p-5 shadow-2xl backdrop-blur-xl sm:p-6">
             {!launched ? (
               <>
-                <p className="text-center text-xs font-medium text-neutral-400">
+                <p className="text-center text-xs font-medium text-muted-foreground">
                   Launching in
                 </p>
                 <div className="mt-4 flex gap-2 sm:gap-2.5">
@@ -136,7 +136,7 @@ export function LaunchGate({ children }: { children: React.ReactNode }) {
                   <Unit label="Mins" value={pad(remaining.mins)} />
                   <Unit label="Secs" value={pad(remaining.secs)} />
                 </div>
-                <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/5">
+                <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 transition-[width] duration-300"
                     style={{
@@ -147,7 +147,7 @@ export function LaunchGate({ children }: { children: React.ReactNode }) {
                     }}
                   />
                 </div>
-                <p className="mt-4 text-center text-[11px] leading-relaxed text-neutral-500">
+                <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
                   The platform is in private prep. Only platform admins can enter until the
                   countdown ends.
                 </p>
@@ -160,15 +160,15 @@ export function LaunchGate({ children }: { children: React.ReactNode }) {
                   </span>
                 </div>
                 <div>
-                  <p className="text-lg font-semibold text-white">We're live</p>
-                  <p className="mt-1 text-sm text-neutral-400">
+                  <p className="text-lg font-semibold text-foreground">We're live</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
                     NepARENA is open. Tap below to enter the platform.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleEnter}
-                  className="mt-1 w-full rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-black shadow-lg transition hover:bg-neutral-100 active:scale-[0.98]"
+                  className="mt-1 w-full rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-background shadow-lg transition hover:bg-foreground active:scale-[0.98]"
                 >
                   Get Started
                 </button>
@@ -177,11 +177,11 @@ export function LaunchGate({ children }: { children: React.ReactNode }) {
           </div>
 
           {!isPlatformAdmin && (
-            <p className="mt-6 text-center text-[11px] text-neutral-500">
+            <p className="mt-6 text-center text-[11px] text-muted-foreground">
               Platform admin?{" "}
               <Link
                 to="/auth"
-                className="font-medium text-sky-400 underline-offset-2 hover:text-sky-300 hover:underline"
+                className="font-medium text-sky-600 dark:text-sky-400 underline-offset-2 hover:text-sky-600 dark:text-sky-300 hover:underline"
               >
                 Sign in
               </Link>

@@ -74,7 +74,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
 
   return (
     <div
-      className="fixed inset-0 z-[9990] bg-black text-white na-fade-in"
+      className="fixed inset-0 z-[9990] bg-background text-foreground na-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-title"
@@ -100,7 +100,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
         <button
           type="button"
           onClick={finish}
-          className="rounded-full border border-white/25 bg-black/60 px-5 py-2.5 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/10 active:scale-95"
+          className="rounded-full border border-border bg-black/60 px-5 py-2.5 text-sm font-bold text-foreground backdrop-blur-sm transition hover:bg-muted active:scale-95"
         >
           Skip
         </button>
@@ -108,7 +108,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
 
       <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 pb-32 pt-16 text-center sm:pb-36">
         <div key={slide} className="w-full max-w-sm na-slide-right sm:max-w-md">
-          <div className="mx-auto grid h-36 w-36 place-items-center rounded-2xl border border-white/10 bg-white/[0.04] transition sm:h-44 sm:w-44 md:h-52 md:w-52">
+          <div className="mx-auto grid h-36 w-36 place-items-center rounded-2xl border border-border bg-muted transition sm:h-44 sm:w-44 md:h-52 md:w-52">
             <img
               src="/neparena-logo-ui.png"
               alt=""
@@ -120,7 +120,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
               }}
             />
           </div>
-          <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+          <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
             {slide + 1} of {SLIDES.length}
           </p>
           <h2
@@ -129,14 +129,14 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
           >
             {current.title}
           </h2>
-          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-neutral-400 sm:text-base">
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground sm:text-base">
             {current.text}
           </p>
         </div>
       </div>
 
       <div
-        className="absolute bottom-0 left-0 right-0 z-20 border-t border-white/10 bg-black/95 px-4 pt-3 backdrop-blur-md sm:px-6"
+        className="absolute bottom-0 left-0 right-0 z-20 border-t border-border bg-black/95 px-4 pt-3 backdrop-blur-md sm:px-6"
         style={{
           paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))",
         }}
@@ -163,7 +163,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
                 <button
                   type="button"
                   onClick={finish}
-                  className="flex h-14 w-full items-center justify-center rounded-full bg-white text-base font-bold text-black transition active:scale-[0.98] hover:bg-neutral-100"
+                  className="flex h-14 w-full items-center justify-center rounded-full bg-white text-base font-bold text-background transition active:scale-[0.98] hover:bg-foreground"
                 >
                   Go to home
                 </button>
@@ -179,7 +179,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
                   <button
                     type="button"
                     onClick={finish}
-                    className="flex h-12 w-full items-center justify-center rounded-full border border-white/20 text-sm font-semibold text-neutral-200 transition hover:bg-white/5 active:scale-[0.98]"
+                    className="flex h-12 w-full items-center justify-center rounded-full border border-border text-sm font-semibold text-muted-foreground transition hover:bg-muted active:scale-[0.98]"
                   >
                     Explore as guest
                   </button>
@@ -193,7 +193,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
                   type="button"
                   onClick={() => setSlide((s) => Math.max(0, s - 1))}
                   aria-label="Back"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/10 active:scale-95"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-muted transition hover:bg-muted active:scale-95"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </button>
@@ -201,7 +201,7 @@ export function WelcomeFlow({ enabled, onDone }: { enabled: boolean; onDone?: ()
               <button
                 type="button"
                 onClick={() => setSlide((s) => Math.min(SLIDES.length - 1, s + 1))}
-                className="flex h-14 flex-1 items-center justify-center gap-1 rounded-full bg-white text-base font-bold text-black transition hover:bg-neutral-100 active:scale-[0.98]"
+                className="flex h-14 flex-1 items-center justify-center gap-1 rounded-full bg-white text-base font-bold text-background transition hover:bg-foreground active:scale-[0.98]"
               >
                 Continue
                 <ChevronRight className="h-5 w-5" />

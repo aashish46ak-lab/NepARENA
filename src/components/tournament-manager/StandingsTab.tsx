@@ -424,7 +424,36 @@ export function StandingsTab({ tournament, data }: StandingsProps) {
         </Button>
       </div>
 
-      <div className="glass rounded-2xl overflow-x-auto bg-background">
+      <div className="space-y-1.5 sm:hidden">
+        {rows.map((s: any, i: number) => {
+          const name = labelOf(s.participant_id, s.player_name, s.club);
+          const photo = photoOf(s.participant_id);
+          const uid = userIdOf(s.participant_id);
+          const gd = Number(s.goal_diff ?? 0);
+          const card = (
+            <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5">
+              <span className="w-6 shrink-0 text-center text-xs font-bold text-muted-foreground">{i + 1}</span>
+              <Avatar className="h-8 w-8 shrink-0 rounded-full ring-1 ring-border/60">
+                <AvatarImage src={photo ?? undefined} className="object-cover" />
+                <AvatarFallback className="bg-secondary text-[10px] font-bold">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>
+              <span className="shrink-0 text-right">
+                <span className="block text-base font-extrabold tabular-nums">{s.points}<span className="ml-0.5 text-[9px] font-semibold text-muted-foreground">PTS</span></span>
+                <span className="block text-[10px] tabular-nums text-muted-foreground">
+                  {s.played}P · {s.won}W {s.drawn}D {s.lost}L · GD {gd > 0 ? `+${gd}` : gd}
+                </span>
+              </span>
+            </div>
+          );
+          return uid ? (
+            <Link key={s.participant_id} to="/members/$id" params={{ id: uid }}>{card}</Link>
+          ) : (
+            <div key={s.participant_id}>{card}</div>
+          );
+        })}
+      </div>
+      <div className="glass hidden rounded-2xl overflow-x-auto bg-background sm:block">
         <table className="w-full text-sm min-w-[650px]">
           <thead>
             <tr className="text-xs uppercase tracking-wider text-muted-foreground border-b border-border/60">
@@ -464,7 +493,7 @@ export function StandingsTab({ tournament, data }: StandingsProps) {
                       <Link
                         to="/members/$id"
                         params={{ id: uid }}
-                        className="hover:text-sky-400 transition-colors"
+                        className="hover:text-sky-600 dark:text-sky-400 transition-colors"
                       >
                         {cell}
                       </Link>
@@ -474,9 +503,9 @@ export function StandingsTab({ tournament, data }: StandingsProps) {
                   </td>
                   <td className="p-2.5 text-center font-bold text-xs">{s.points}</td>
                   <td className="p-2.5 text-center text-xs">{s.played}</td>
-                  <td className="p-2.5 text-center text-xs text-emerald-400">{s.won}</td>
+                  <td className="p-2.5 text-center text-xs text-emerald-600 dark:text-emerald-400">{s.won}</td>
                   <td className="p-2.5 text-center text-xs">{s.drawn}</td>
-                  <td className="p-2.5 text-center text-xs text-rose-400">{s.lost}</td>
+                  <td className="p-2.5 text-center text-xs text-rose-600 dark:text-rose-400">{s.lost}</td>
                   <td className="p-2.5 text-center text-xs">{s.goals_for ?? s.gf ?? 0}</td>
                   <td className="p-2.5 text-center text-xs">{s.goals_against ?? s.ga ?? 0}</td>
                   <td className="p-2.5 text-center text-xs">

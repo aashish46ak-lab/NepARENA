@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { uploadPublicImage } from "@/lib/upload";
 
 function Empty({ text }: { text: string }) {
-  return <p className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-xs text-neutral-500">{text}</p>;
+  return <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">{text}</p>;
 }
 
 export function GalleryBlock({
@@ -93,11 +93,11 @@ export function GalleryBlock({
 
   return (
     <section className="space-y-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-        <Images className="h-3.5 w-3.5 text-violet-300" /> Gallery
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Images className="h-3.5 w-3.5 text-violet-600 dark:text-violet-300" /> Gallery
       </h2>
       {userId ? (
-        <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+        <div className="space-y-2 rounded-2xl border border-border bg-muted p-3">
           <input
             ref={fileRef}
             type="file"
@@ -112,7 +112,7 @@ export function GalleryBlock({
               type="button"
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
-              className="flex w-full flex-col items-center gap-1 rounded-xl border border-dashed border-white/15 py-8 text-neutral-400"
+              className="flex w-full flex-col items-center gap-1 rounded-xl border border-dashed border-border py-8 text-muted-foreground"
             >
               {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
               <span className="text-xs font-medium">Add photo</span>
@@ -122,7 +122,7 @@ export function GalleryBlock({
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder="Optional caption"
-            className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground"
           />
           <Button size="sm" disabled={!preview || busy} onClick={() => void submit()} className="w-full">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
@@ -130,17 +130,17 @@ export function GalleryBlock({
           </Button>
         </div>
       ) : (
-        <p className="text-center text-xs text-neutral-500">Sign in to post in the gallery</p>
+        <p className="text-center text-xs text-muted-foreground">Sign in to post in the gallery</p>
       )}
       {displayItems.length === 0 ? (
         <Empty text="No gallery posts yet — be the first" />
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {displayItems.map((g) => (
-            <figure key={g.id} className="overflow-hidden rounded-xl border border-white/10">
+            <figure key={g.id} className="overflow-hidden rounded-xl border border-border">
               <img src={g.image_url} alt="" className="aspect-square w-full object-cover" />
               {g.caption && (
-                <figcaption className="truncate px-2 py-1.5 text-[11px] text-neutral-400">{g.caption}</figcaption>
+                <figcaption className="truncate px-2 py-1.5 text-[11px] text-muted-foreground">{g.caption}</figcaption>
               )}
             </figure>
           ))}

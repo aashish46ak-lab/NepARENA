@@ -52,6 +52,35 @@ export function sanitizeFilterValue(input: unknown, maxLength = 200): string {
 }
 
 /**
+ * Escapes a user term for use inside a LIKE/ILIKE pattern so `%`, `_` and `\`
+ * are matched literally instead of acting as wildcards. Pair with ilikePattern.
+ */
+export function escapeLikePattern(input: unknown, maxLength = 200): string {
+  if (input === null || input === undefined) return "";
+  return String(input)
+    .replace(/[\x00-\x1F\x7F]/g, "")
+    .replace(/\\/g, "\\\\")
+    .replace(/%/g, "\\%")
+    .replace(/_/g, "\\_")
+    .slice(0, maxLength);
+}
+
+/** Builds a safe contains-pattern (`%term%`) for .ilike() calls. */
+export function ilikePattern(input: unknown): string {
+  return `%${escapeLikePattern(input)}%`;
+}
+
+/** True when the value looks like a route slug (lowercase, hyphens, 1-80 chars). */
+export function isSlugParam(input: unknown): boolean {
+  return typeof input === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input) && input.length <= 80;
+}
+
+/** True when the value is a well-formed UUID (route :id / :dashboardid params). */
+export function isUuidParam(input: unknown): boolean {
+  return sanitizeUuid(input) !== "";
+}
+
+/**
  * Sanitizes a string for safe use in RPC function parameters.
  * Strips dangerous characters and limits length.
  */

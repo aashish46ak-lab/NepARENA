@@ -229,19 +229,19 @@ export function KnockoutSetupPanel({
         onClick={() => !busy && onClose()}
         aria-hidden
       />
-      <div className="relative z-[1] flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#0e1118] shadow-2xl">
-        <div className="border-b border-white/10 px-4 py-3">
+      <div className="relative z-[1] flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+        <div className="border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-amber-400" />
+            <Trophy className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-white">Setup playoffs</h2>
-              <p className="text-[11px] text-neutral-400">
+              <h2 className="text-sm font-bold text-foreground">Setup playoffs</h2>
+              <p className="text-[11px] text-muted-foreground">
                 Group standings · pick who qualifies · seed bracket
               </p>
             </div>
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-xs text-neutral-400 hover:bg-white/5"
+              className="rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
               onClick={() => !busy && onClose()}
             >
               Close
@@ -256,7 +256,7 @@ export function KnockoutSetupPanel({
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-neutral-400">
+            <span className="text-muted-foreground">
               Suggested: top {qpg} per group
             </span>
             <Button
@@ -277,13 +277,13 @@ export function KnockoutSetupPanel({
             >
               Clear
             </Button>
-            <span className="ml-auto font-semibold text-sky-300">
+            <span className="ml-auto font-semibold text-sky-600 dark:text-sky-300">
               {selected.size} selected
             </span>
           </div>
 
           {groupKeys.length === 0 ? (
-            <p className="py-8 text-center text-sm text-neutral-500">
+            <p className="py-8 text-center text-sm text-muted-foreground">
               No group standings yet. Finish group matches first.
             </p>
           ) : (
@@ -292,16 +292,16 @@ export function KnockoutSetupPanel({
               return (
                 <div
                   key={gk}
-                  className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]"
+                  className="overflow-hidden rounded-xl border border-border bg-muted"
                 >
-                  <div className="border-b border-white/8 bg-white/[0.04] px-3 py-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-sky-300">
+                  <div className="border-b border-border bg-muted px-3 py-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
                       {groupTitle(gk)}
                     </h3>
                   </div>
-                  <div className="divide-y divide-white/5">
+                  <div className="divide-y divide-border">
                     {rows.length === 0 ? (
-                      <p className="px-3 py-3 text-xs text-neutral-500">
+                      <p className="px-3 py-3 text-xs text-muted-foreground">
                         No results yet
                       </p>
                     ) : (
@@ -320,7 +320,7 @@ export function KnockoutSetupPanel({
                               "flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition",
                               isOn
                                 ? "bg-emerald-500/10"
-                                : "hover:bg-white/[0.04]",
+                                : "hover:bg-muted",
                             )}
                           >
                             <div
@@ -328,7 +328,7 @@ export function KnockoutSetupPanel({
                                 "flex h-5 w-5 shrink-0 items-center justify-center rounded border",
                                 isOn
                                   ? "border-emerald-400 bg-emerald-500/30 text-emerald-200"
-                                  : "border-white/20 text-transparent",
+                                  : "border-border text-transparent",
                               )}
                             >
                               {isOn && <Check className="h-3 w-3" />}
@@ -336,28 +336,28 @@ export function KnockoutSetupPanel({
                             <span
                               className={cn(
                                 "w-5 shrink-0 text-center text-[11px] font-bold",
-                                rank <= qpg ? "text-amber-300" : "text-neutral-500",
+                                rank <= qpg ? "text-amber-600 dark:text-amber-300" : "text-muted-foreground",
                               )}
                             >
                               {rank}
                             </span>
                             <Avatar className="h-7 w-7 shrink-0">
                               <AvatarImage src={photo ?? undefined} />
-                              <AvatarFallback className="bg-white/10 text-[9px]">
+                              <AvatarFallback className="bg-muted text-[9px]">
                                 {name.slice(0, 2).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-semibold text-white">
+                              <p className="truncate text-xs font-semibold text-foreground">
                                 {name}
                               </p>
-                              <p className="text-[10px] text-neutral-500">
+                              <p className="text-[10px] text-muted-foreground">
                                 {r.played}P · {r.pts}pts · GD {r.gd > 0 ? "+" : ""}
                                 {r.gd}
                               </p>
                             </div>
                             {isOn && (
-                              <span className="shrink-0 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                              <span className="shrink-0 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-600 dark:text-emerald-300">
                                 Qualifies
                               </span>
                             )}
@@ -372,14 +372,14 @@ export function KnockoutSetupPanel({
           )}
 
           {koSlots.length > 0 && (
-            <p className="text-center text-[11px] text-neutral-500">
+            <p className="text-center text-[11px] text-muted-foreground">
               First KO round has {koSlots.length} match slot(s). Teams are paired
               in selection order (1vs2, 3vs4…).
             </p>
           )}
         </div>
 
-        <div className="flex gap-2 border-t border-white/10 px-4 py-3">
+        <div className="flex gap-2 border-t border-border px-4 py-3">
           <Button
             type="button"
             variant="outline"

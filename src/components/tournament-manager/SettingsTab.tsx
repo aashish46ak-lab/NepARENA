@@ -27,7 +27,7 @@ import {
   type FormatConfig,
 } from "@/lib/tournament-format";
 import { FormatBuilder } from "./FormatBuilder";
-import { handleError } from "@/lib/security";
+import { handleError, validateUrl } from "@/lib/security";
 
 const STATUSES: { value: TournamentStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
@@ -113,6 +113,7 @@ export function SettingsTab({
         is_featured:
           status === "completed" || status === "archived" ? false : featured,
         bracket_type: bracketTypeFromPreset(format.preset),
+        ...(format.gameId ? { game: format.gameId } : {}),
         format_config: format as unknown as Record<string, unknown>,
         max_players: maxPlayers === "" ? null : Number(maxPlayers),
         registration_deadline: deadline
@@ -222,7 +223,7 @@ export function SettingsTab({
     <div className="pt-4 max-w-2xl space-y-5">
       <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 px-4 py-3 text-xs text-sky-100/90">
         <p className="font-semibold text-sky-200">Quick setup</p>
-        <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-neutral-300">
+        <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-muted-foreground">
           <li>Set <strong>Tournament status</strong> (e.g. Registration Open)</li>
           <li>Pick a simple format below (or leave default)</li>
           <li>Save — then generate fixtures on the Fixtures tab</li>
@@ -265,7 +266,7 @@ export function SettingsTab({
               </SelectContent>
             </Select>
             {status === "completed" && tournament.status !== "completed" && (
-              <p className="text-xs text-amber-300 flex items-start gap-1.5 mt-1">
+              <p className="text-xs text-amber-600 dark:text-amber-300 flex items-start gap-1.5 mt-1">
                 <Trophy className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 Saving will write top 3 from standings into History and Hall of
                 Fame.
