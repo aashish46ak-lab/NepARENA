@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
-import { MessageCircle, Send, Loader2, ImagePlus, X, ArrowLeft, Check, CheckCheck, Mic } from "lucide-react";
+import { MessageCircle, Send, Loader2, ImagePlus, X, ArrowLeft, Check, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import { uploadPublicImage } from "@/lib/upload";
-import { uploadVoiceFile } from "@/components/VoiceRecorder";
+import { VoiceRecorderButton, uploadVoiceFile } from "@/components/VoiceRecorder";
 import { cn } from "@/lib/utils";
 import { getOrCreateDm, sendDmMessage } from "@/lib/dm";
 import { sanitizeUuid } from "@/lib/security";
@@ -409,18 +409,20 @@ export function MessagesInbox({
     if (el) el.scrollTop = el.scrollHeight;
   }, [msgs, active, kbPad]);
 
-  const send = async () => {
+  const send = async (override?: { photoFile?: File | null }) => {
     if (!user || !active) return;
     const body = text.trim();
-    if (!body && !photo) return;
+    const photoToSend = override?.photoFile !== undefined ? override.photoFile : photo;
+    if (!override && !body && !photoToSend) return;
+    if (override && !photoToSend) return;
     setBusy(true);
     try {
       let image_url: string | null = null;
       let voiceBody: string | null = null;
-      if (photo && photo.type.startsWith("audio")) {
-        voiceBody = `__voice__:${await uploadVoiceFile(photo, user.id)}`;
-      } else if (photo) {
-        image_url = await uploadPublicImage(photo, "avatars", { folder: "messages" });
+      if (photoToSend && photoToSend.type.startsWith("audio")) {
+        voiceBody = `__voice__:${await uploadVoiceFile(photoToSend, user.id)}`;
+      } else if (photoToSend) {
+        image_url = await uploadPublicImage(photoToSend, "avatars", { folder: "messages" });
       }
       if (mode === "platform") {
         const payload: Record<string, unknown> = {
@@ -715,47 +717,12 @@ export function MessagesInbox({
                 placeholder="Message…"
                 className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-border bg-muted px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
               />
-              <Button
-                size="sm"
-                variant="outline"
+              <VoiceRecorderButton
                 disabled={busy}
-                title="Voice message"
-                onClick={() => {
-                  void (async () => {
-                    try {
-                      if (!navigator.mediaDevices?.getUserMedia) {
-                        toast.error("Voice not supported on this device");
-                        return;
-                      }
-                      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                      const rec = new MediaRecorder(stream);
-                      const chunks: BlobPart[] = [];
-                      rec.ondataavailable = (e) => {
-                        if (e.data.size) chunks.push(e.data);
-                      };
-                      rec.onstop = () => {
-                        stream.getTracks().forEach((tr) => tr.stop());
-                        const blob = new Blob(chunks, { type: "audio/webm" });
-                        const file = new File([blob], `voice-${Date.now()}.webm`, {
-                          type: "audio/webm",
-                        });
-                        setPhoto(file as unknown as File);
-                        setText((prev) => prev || "Voice message");
-                        toast.message("Voice attached — tap send");
-                      };
-                      rec.start();
-                      toast.message("Recording 8s…");
-                      window.setTimeout(() => {
-                        if (rec.state === "recording") rec.stop();
-                      }, 8000);
-                    } catch {
-                      toast.error("Microphone permission denied");
-                    }
-                  })();
+                onSend={async (file) => {
+                  await send({ photoFile: file });
                 }}
-              >
-                <Mic className="h-4 w-4" />
-              </Button>
+              />
               <Button size="sm" disabled={busy} onClick={() => void send()}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { getOrCreateDm, listDmMessages, sendDmMessage } from "@/lib/dm";
+import { VoiceRecorderButton, uploadVoiceFile } from "@/components/VoiceRecorder";
 import { sanitizeUuid } from "@/lib/security";
 
 type Msg = {
@@ -212,24 +213,28 @@ export function OrganizerChat({
     };
   }, [isPanel]);
 
-  const send = async () => {
+  const send = async (override?: { photoFile?: File | null }) => {
     if (!user) {
       toast.message("Sign in to message the organizer");
       return;
     }
     const body = text.trim();
-    if (!body && !photo) return;
+    const photoToSend = override?.photoFile !== undefined ? override.photoFile : photo;
+    if (!body && !photoToSend) return;
     setBusy(true);
     try {
       let image_url: string | null = null;
-      if (photo) {
-        image_url = await uploadPublicImage(photo, "messages");
+      let voiceBody: string | null = null;
+      if (photoToSend && photoToSend.type.startsWith("audio")) {
+        voiceBody = `__voice__:${await uploadVoiceFile(photoToSend, user.id)}`;
+      } else if (photoToSend) {
+        image_url = await uploadPublicImage(photoToSend, "messages");
       }
 
       const row = {
         organizer_id: organizerId,
         user_id: user.id,
-        body: body || (image_url ? "Photo" : ""),
+        body: voiceBody || body || (image_url ? "Photo" : ""),
         image_url,
         is_from_organizer: false,
         sender_name: displayName,
@@ -241,7 +246,7 @@ export function OrganizerChat({
       if (error) {
         const { error: e2 } = await supabase.from("platform_messages").insert({
           user_id: user.id,
-          body: `[org:${organizerId}] ${body || "Photo"}`,
+          body: `[org:${organizerId}] ${voiceBody || body || "Photo"}`,
           is_from_admin: false,
           read_by_admin: false,
           read_by_user: true,
@@ -256,7 +261,7 @@ export function OrganizerChat({
             await sendDmMessage({
               conversationId: cid,
               senderId: user.id,
-              body: body || undefined,
+              body: voiceBody || body || undefined,
               imageUrl: image_url || undefined,
             });
           }
@@ -396,9 +401,11 @@ export function OrganizerChat({
                     className="mb-1 max-h-48 w-full rounded-xl object-cover"
                   />
                 )}
-                {m.body && m.body !== "Photo" && (
+                {m.body?.startsWith("__voice__:") ? (
+                  <audio controls preload="metadata" src={m.body.slice("__voice__:".length)} className="w-[200px] max-w-full" aria-label="Voice message" />
+                ) : m.body && m.body !== "Photo" ? (
                   <p className="whitespace-pre-wrap break-words leading-snug">{m.body}</p>
-                )}
+                ) : null}
                 <p
                   className={cn(
                     "text-right text-[10px]",
@@ -472,18 +479,28 @@ export function OrganizerChat({
                 autoComplete="off"
                 className="min-h-10 flex-1 rounded-xl border border-border bg-muted px-3 py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-sky-400/40 sm:text-sm"
               />
-              <Button
-                size="icon"
-                disabled={busy || (!text.trim() && !photo)}
-                onClick={() => void send()}
-                className="h-10 w-10 shrink-0 bg-sky-500 text-white hover:bg-sky-400 disabled:opacity-40"
-              >
-                {busy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
+              {text.trim() || photo ? (
+                <Button
+                  size="icon"
+                  disabled={busy}
+                  onClick={() => void send()}
+                  className="h-10 w-10 shrink-0 bg-sky-500 text-white hover:bg-sky-400 disabled:opacity-40"
+                  aria-label="Send message"
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              ) : (
+                <VoiceRecorderButton
+                  disabled={busy}
+                  onSend={async (file) => {
+                    await send({ photoFile: file });
+                  }}
+                />
+              )}
             </div>
           </>
         )}

@@ -35,6 +35,29 @@ export async function uploadVoiceFile(file: File, userId?: string): Promise<stri
 }
 
 /**
+ * Asks for microphone permission the browser way: checks the permission
+ * state first (so a previously-denied mic gets clear guidance instead of a
+ * silent failure), then lets getUserMedia show the native prompt.
+ * Returns false when recording cannot proceed (unsupported/denied).
+ */
+export async function ensureMicrophonePermission(): Promise<boolean> {
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    toast.error("Voice recording needs a secure connection — open the site via HTTPS or localhost, then tap the mic again.");
+    return false;
+  }
+  try {
+    const perm = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+    if (perm?.state === "denied") {
+      toast.error("Microphone is blocked for this site. Allow microphone access in your browser's site settings, then tap the mic again.", { duration: 6000 });
+      return false;
+    }
+  } catch {
+    /* state unknown (older browsers): getUserMedia prompt still applies */
+  }
+  return true;
+}
+
+/**
  * Mic button that expands into a recording bar (Instagram-style):
  * tap mic → recording with timer → send uploads + calls onSend.
  */
@@ -77,21 +100,7 @@ export function VoiceRecorderButton({
 
   const start = async () => {
     if (disabled || recording) return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      toast.error("Voice recording is not supported on this device");
-      return;
-    }
-    // Explicit permission pre-check so a blocked mic explains itself
-    // instead of failing silently (browser still prompts when allowed).
-    try {
-      const perm = await navigator.permissions?.query({ name: "microphone" as PermissionName });
-      if (perm?.state === "denied") {
-        toast.error("Microphone is blocked for this site — allow microphone access in your browser site settings, then tap the mic again.");
-        return;
-      }
-    } catch {
-      /* older browsers: getUserMedia prompt below still applies */
-    }
+    if (!(await ensureMicrophonePermission())) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
