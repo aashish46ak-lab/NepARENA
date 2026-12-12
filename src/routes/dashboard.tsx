@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, type ElementType } from "react";
+import { Suspense, lazy, useEffect, type ElementType } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrganizer } from "@/hooks/useOrganizer";
@@ -10,7 +10,10 @@ import {
   History, Link2, ShieldCheck, Flag, MessageCircle,
   Newspaper, MoreVertical, User, ChevronDown, FileText, ExternalLink, ArrowLeft, X,
 } from "lucide-react";
-import { DashboardOverview } from "@/components/admin/DashboardOverview";
+// Lazy: recharts (~430KB) only loads when the Overview tab is shown.
+const DashboardOverview = lazy(() =>
+  import("@/components/admin/DashboardOverview").then((m) => ({ default: m.DashboardOverview })),
+);
 import { TournamentsPanel } from "@/components/admin/TournamentsPanel";
 import { UsersPanel } from "@/components/admin/UsersPanel";
 import { HistoryPanel } from "@/components/admin/HistoryPanel";
@@ -576,7 +579,11 @@ export function DashboardShell({
               </>
             )}
           </div>
-          {active === "dashboard" && <DashboardOverview organizerId={organizerId} gameId={activeGameId} />}
+          {active === "dashboard" && (
+            <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" aria-label="Loading overview" />}>
+              <DashboardOverview organizerId={organizerId} gameId={activeGameId} />
+            </Suspense>
+          )}
           {active === "feed" && (
             <SocialFeed
               organizerId={organizerId}

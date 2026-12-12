@@ -7,10 +7,7 @@ import { escapeLikePattern, safeOrFilter } from "./security";
 
 export const PLATFORM_NAME = "NepARENA";
 
-export const SUPER_ADMIN_EMAILS = [
-  "aashish46ak@gmail.com",
-  "baralk851@gmail.com",
-] as const;
+export const SUPER_ADMIN_EMAILS = ["aashish46ak@gmail.com"] as const;
 
 export const SUPER_ADMIN_EMAIL = SUPER_ADMIN_EMAILS[0];
 export const DEFAULT_ORGANIZER_SLUG = "efootball-nepal";

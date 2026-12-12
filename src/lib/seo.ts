@@ -11,10 +11,10 @@ export const SITE_NAME = "NepARENA";
 
 /** Primary SERP title — tournament hosting + eFootball intent */
 export const SITE_TITLE =
-  "NepARENA – Online Tournament Hosting Platform for eFootball & Esports";
+  "NepARENA – Esports Tournament Hosting | eFootball, Free Fire, PUBG, Valorant";
 
 export const SITE_DESCRIPTION =
-  "Host and join eFootball and esports tournaments on NepARENA. Multi-organizer platform with live brackets, standings, registration, organizer pages, and player profiles — free to use.";
+  "Host and join esports tournaments on NepARENA — eFootball, Free Fire, PUBG/BGMI, MLBB, EA FC, Valorant and Chess. Live brackets, standings, registration forms, organizer pages and player profiles. Free to use, made in Nepal.";
 
 /** Keyword cluster for homepage & default pages (not a ranking guarantee alone) */
 export const SITE_KEYWORDS = [
@@ -31,6 +31,15 @@ export const SITE_KEYWORDS = [
   "esports organizer",
   "Nepal esports",
   "eFootball Nepal",
+  "free fire tournament",
+  "free fire tournament nepal",
+  "pubg tournament",
+  "bgmi tournament",
+  "pubg mobile tournament nepal",
+  "valorant tournament",
+  "chess tournament online",
+  "mlbb tournament",
+  "ea fc tournament",
   "competitive gaming platform",
   "online cup registration",
 ].join(", ");
@@ -136,9 +145,16 @@ export function organizationJsonLd(): string {
     founder: {
       "@type": "Person",
       name: FOUNDER_NAME,
+      email: "aashish46ak@gmail.com",
     },
     knowsAbout: [
       "eFootball tournaments",
+      "Free Fire tournaments",
+      "PUBG and BGMI tournaments",
+      "Mobile Legends tournaments",
+      "EA FC tournaments",
+      "Valorant tournaments",
+      "Chess tournaments",
       "esports tournament hosting",
       "online brackets",
       "multi-organizer platforms",

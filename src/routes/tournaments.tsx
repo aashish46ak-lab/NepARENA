@@ -254,7 +254,7 @@ function TournamentCard({ tournament: t }: { tournament: Tournament }) {
       <Link to="/tournaments/$id" params={{ id: t.id }} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
         <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted sm:h-16 sm:w-16">
           {t.banner_url ? (
-            <img src={t.banner_url} alt="" className="h-full w-full object-cover" />
+            <img src={t.banner_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           ) : (
             <Trophy className="h-6 w-6 text-muted-foreground" />
           )}

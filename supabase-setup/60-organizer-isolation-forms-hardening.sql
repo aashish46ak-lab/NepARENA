@@ -55,8 +55,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT lower(coalesce(auth.jwt() ->> 'email', '')) IN (
-    'aashish46ak@gmail.com',
-    'baralk851@gmail.com'
+    'aashish46ak@gmail.com'
   );
 $$;
 
