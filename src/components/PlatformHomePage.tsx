@@ -113,11 +113,8 @@ export function PlatformHomePage() {
               Esports tournament hosting in Nepal
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              NepARENA is a free online tournament hosting platform built in Itahari, Nepal by{" "}
-              <Link to="/ownership" className="font-medium text-sky-600 hover:underline dark:text-sky-400">
-                Ashish Khadka
-              </Link>
-              . Organizers from across Nepal host eFootball, Free Fire, PUBG/BGMI, MLBB, EA FC,
+              NepARENA is a free online tournament hosting platform built in Itahari, Nepal.
+              Organizers from across Nepal host eFootball, Free Fire, PUBG/BGMI, MLBB, EA FC,
               Valorant and Chess tournaments with registration forms, live brackets, standings and
               manual payment verification — no spreadsheets or scattered group chats.
             </p>

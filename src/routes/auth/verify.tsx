@@ -314,7 +314,7 @@ function VerifyPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@email.com"
+                  placeholder="you@gmail.com"
                   className="h-11 border-border bg-muted text-foreground"
                 />
               </div>

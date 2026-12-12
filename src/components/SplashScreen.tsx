@@ -45,7 +45,9 @@ export function SplashScreen({ onDone }: { onDone?: () => void }) {
       aria-label="NepARENA is loading"
       role="status"
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,0.2),transparent_55%)]" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 top-10 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute -left-20 bottom-10 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl" />
       <div className="relative flex flex-col items-center px-6 text-center animate-in fade-in zoom-in-95 duration-500">
         <img
           src="/neparena-logo-ui.png"
@@ -58,6 +60,9 @@ export function SplashScreen({ onDone }: { onDone?: () => void }) {
         <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
           Nepal’s tournament platform
         </p>
+        <div className="mt-6 h-1 w-40 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full w-1/2 rounded-full bg-sky-500 motion-safe:animate-pulse" />
+        </div>
       </div>
     </div>
   );

@@ -19,8 +19,18 @@ export function Footer({ mode = "organizer" }: { mode?: "platform" | "organizer"
           <Link to="/ownership" className="hover:text-foreground">Contact</Link>
           <a href="/ads.txt" className="hover:text-foreground">Ads</a>
         </div>
-        <div className="py-4 text-center text-xs text-muted-foreground">
-          © {PLATFORM_NAME}. All Rights Reserved.
+        <div className="px-4 pb-4 pt-1 text-center text-xs text-muted-foreground">
+          <p>
+            Developed by{" "}
+            <Link to="/ownership" className="font-medium text-foreground hover:text-sky-600 dark:hover:text-sky-400">
+              Ashish Khadka
+            </Link>{" "}
+            ·{" "}
+            <a href="mailto:aashish46ak@gmail.com" className="hover:text-foreground">
+              aashish46ak@gmail.com
+            </a>
+          </p>
+          <p className="pt-2">© {PLATFORM_NAME}. All Rights Reserved.</p>
         </div>
       </footer>
     );
