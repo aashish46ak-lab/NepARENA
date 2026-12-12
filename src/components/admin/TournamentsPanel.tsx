@@ -6,11 +6,16 @@ import { RowEditor, Field } from "./RowEditor";
 import { archiveTournamentToHistory } from "@/components/tournament-manager/shared";
 import {
   FORMAT_KIND_LABELS,
+  VALORANT_MODES,
   formatConfigForGame,
   getGame,
   kindForBracketType,
   listGames,
+  participantModeForValorant,
+  resolveValorantMode,
+  teamSizeForMode,
   type TournamentFormatKind,
+  type ValorantMode,
 } from "@/lib/games";
 import { cn } from "@/lib/utils";
 import type { Tournament } from "@/lib/supabase";
@@ -469,31 +474,88 @@ function TournamentFields({
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Participant Mode">
-          <Select
-            value={currentMode}
-            onValueChange={(v) =>
+        {game.id === "valorant" ? (
+          <Field label="Valorant Mode">
+            <Select
+              value={resolveValorantMode({
+                game_config: values.game_config as Record<string, unknown> | null,
+                format_config: values.format_config as Record<string, unknown> | null,
+              })}
+              onValueChange={(v) => {
+                const mode = v as ValorantMode;
+                set({
+                  format_config: {
+                    ...((values.format_config as Record<string, unknown> | null) ?? {}),
+                    gameMode: participantModeForValorant(mode),
+                    valorantMode: mode,
+                    teamSize: teamSizeForMode(mode),
+                  },
+                  game_config: {
+                    ...((values.game_config as Record<string, unknown> | null) ?? {}),
+                    participant_mode: mode,
+                    team_size: teamSizeForMode(mode),
+                  },
+                });
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.values(VALORANT_MODES).map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.label} ({m.teamSize}v{m.teamSize})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : (
+          <Field label="Participant Mode">
+            <Select
+              value={currentMode}
+              onValueChange={(v) =>
+                set({
+                  format_config: {
+                    ...((values.format_config as Record<string, unknown> | null) ?? {}),
+                    gameMode: v,
+                  },
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {game.participantModes.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {MODE_LABELS[m] ?? m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
+      </div>
+      {kind === "double_elimination" ? (
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2">
+          <Switch
+            checked={Boolean((values.format_config as { grandFinalReset?: boolean } | null)?.grandFinalReset)}
+            onCheckedChange={(v) =>
               set({
                 format_config: {
                   ...((values.format_config as Record<string, unknown> | null) ?? {}),
-                  gameMode: v,
+                  grandFinalReset: v,
                 },
               })
             }
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {game.participantModes.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {MODE_LABELS[m] ?? m}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
+          />
+          <span className="text-sm font-medium">
+            Grand final reset match{" "}
+            <span className="font-normal text-muted-foreground">(if lower-bracket champion wins the first final)</span>
+          </span>
+        </label>
+      ) : null}
       <p className="-mt-2 text-[11px] leading-relaxed text-muted-foreground">
         Public registration for {game.name} will ask for: {game.registrationFields.map((f) => f.label).join(", ")}.
       </p>

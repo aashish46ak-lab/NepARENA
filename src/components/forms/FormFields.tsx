@@ -80,10 +80,11 @@ export function FormFields({
           }
 
           const value = answers[field.id] ?? field.default_value;
+          const isRiotField = /riot/i.test(field.label);
           const common = {
             id: field.id,
             required: field.required,
-            placeholder: field.placeholder,
+            placeholder: field.placeholder || (isRiotField ? "emperor#SHIN" : undefined),
             minLength: field.min_length ?? undefined,
             maxLength: field.max_length ?? 10000,
             disabled: preview,
@@ -107,6 +108,11 @@ export function FormFields({
               {field.description && (
                 <p className="break-words text-xs text-muted-foreground">{field.description}</p>
               )}
+              {isRiotField ? (
+                <p className="text-[11px] text-sky-600 dark:text-sky-400">
+                  Format: <span className="font-mono font-semibold">username#TAG</span> — e.g. emperor#SHIN
+                </p>
+              ) : null}
               {field.field_type === "long_text" ? (
                 <Textarea {...common} value={String(value)} onChange={(event) => set(field.id, event.target.value)} />
               ) : field.field_type === "select" ? (

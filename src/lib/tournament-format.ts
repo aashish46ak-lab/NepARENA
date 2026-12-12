@@ -88,6 +88,12 @@ export interface FormatConfig {
   gameId?: string;
   /** Participant mode within the game (solo/duo/squad/team_5v5/1v1). */
   gameMode?: string;
+  /** Valorant mode (5v5_standard / 2v2_skirmish / 1v1_skirmish). */
+  valorantMode?: string;
+  /** Players per team (synced from the selected game mode). */
+  teamSize?: number;
+  /** Double-elimination grand-final reset match when lower champion wins. */
+  grandFinalReset?: boolean;
   stages: StageDefinition[];
   points: PointsConfig;
   tieBreakers: TieBreaker[];
@@ -231,6 +237,9 @@ export function parseFormatConfig(raw: unknown, bracketType?: string | null): Fo
     preset: (o.preset as FormatPreset) || fallback.preset,
     gameId: typeof o.gameId === "string" ? o.gameId : undefined,
     gameMode: typeof o.gameMode === "string" ? o.gameMode : undefined,
+    valorantMode: typeof o.valorantMode === "string" ? o.valorantMode : undefined,
+    teamSize: typeof o.teamSize === "number" && o.teamSize > 0 ? o.teamSize : undefined,
+    grandFinalReset: o.grandFinalReset === true,
     stages,
     points: {
       win: Number((o.points as PointsConfig)?.win ?? 3),

@@ -206,8 +206,8 @@ const GAMES: Record<GameId, GameDefinition> = {
     usesLegacyEngine: false,
     participantModes: ["team_5v5"],
     defaultMode: "team_5v5",
-    formats: ["group_knockout", "single_elimination", "double_elimination"],
-    defaultFormat: "group_knockout",
+    formats: ["double_elimination", "group_knockout", "single_elimination"],
+    defaultFormat: "double_elimination",
     seriesFormats: ["bo1", "bo3", "bo5"],
     registrationFields: [
       { key: "team_name", label: "Team name", type: "text", required: true },
@@ -332,6 +332,8 @@ export function formatConfigForGame(
   config.gameId = game.id;
   config.gameMode = game.defaultMode;
   if (game.id === "valorant") {
+    config.valorantMode = "5v5_standard";
+    config.teamSize = 5;
     config.stages = config.stages.map((s) =>
       s.knockout
         ? { ...s, knockout: { ...s.knockout, bestOf: 3, extraTime: false, penalties: false, awayGoals: false } }

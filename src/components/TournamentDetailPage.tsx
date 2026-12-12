@@ -25,7 +25,9 @@ import {
 } from "@/lib/tournament-format";
 import { MyMatchesPanel, FixturesByMatchday, StandingsTable, PlayersList } from "@/components/TournamentDetailHelpers";
 import { ActiveForms } from "@/components/forms/ActiveForms";
-import { getGame, isBattleRoyale } from "@/lib/games";
+import { getGame, isBattleRoyale, resolveValorantMode, VALORANT_MODES } from "@/lib/games";
+import { DoubleElimBracketManager } from "@/components/tournament-manager/DoubleElimBracketManager";
+import { GameRegisterForm } from "@/components/tournaments/games/GameRegisterForm";
 import { BrLeaderboard } from "@/components/tournaments/games/BrLeaderboard";
 import { getOrCreateDm } from "@/lib/dm";
 import { isUuidParam } from "@/lib/security";
@@ -238,6 +240,12 @@ export function TournamentDetailPage() {
     ((tournament as { game?: string | null }).game as string | undefined) ?? formatCfg.gameId,
   );
   const isBr = isBattleRoyale(game.id);
+  const isDoubleElim =
+    formatCfg.preset === "double_elimination" ||
+    String((tournament as { bracket_type?: string | null }).bracket_type ?? "").toLowerCase() ===
+      "double_elimination" ||
+    String((tournament as { bracket_format?: string | null }).bracket_format ?? "").toLowerCase() ===
+      "double_elimination";
 
   const tabs: { id: TabId; label: string; icon: typeof Trophy }[] = [
     { id: "overview", label: "Overview", icon: LayoutGrid },
@@ -376,6 +384,19 @@ export function TournamentDetailPage() {
                   {[
                     ["Status", status.replace(/_/g, " ") || "—"],
                     ["Game", game.name],
+                    ...(game.id === "valorant"
+                      ? [
+                          [
+                            "Mode",
+                            VALORANT_MODES[
+                              resolveValorantMode({
+                                game_config: tournamentTyped.game_config as Record<string, unknown> | null,
+                                format_config: tournamentTyped.format_config as Record<string, unknown> | null,
+                              })
+                            ]?.label ?? "5v5 Standard Tournament",
+                          ] as [string, string],
+                        ]
+                      : []),
                     ["Format", String(formatCfg.preset).replace(/_/g, " ")],
                     [
                       "Starts",
@@ -435,12 +456,24 @@ export function TournamentDetailPage() {
             </div>
           )}
           {tab === "my_matches" && (
-            <MyMatchesPanel userId={user?.id} tournamentId={id} myPart={myPart} registrationOpen={registrationOpen} registrationClosed={registrationClosed && !myPart} pendingItems={pendingItems} matches={data.matches} participants={data.participants} onDone={() => { void refetchPending(); void qc.invalidateQueries({ queryKey: ["tournament", id] }); }} />
+            <>
+              {game.id === "valorant" && registrationOpen && !myPart ? (
+                <div className="mb-3">
+                  <GameRegisterForm
+                    tournament={tournamentTyped}
+                    onDone={() => { void refetchPending(); void qc.invalidateQueries({ queryKey: ["tournament", id] }); }}
+                  />
+                </div>
+              ) : null}
+              <MyMatchesPanel userId={user?.id} tournamentId={id} myPart={myPart} registrationOpen={registrationOpen} registrationClosed={registrationClosed && !myPart} pendingItems={pendingItems} matches={data.matches} participants={data.participants} onDone={() => { void refetchPending(); void qc.invalidateQueries({ queryKey: ["tournament", id] }); }} />
+            </>
           )}
           {tab === "fixtures" && (
             <FixturesByMatchday matches={data.matches} matchdays={data.matchdays} participants={data.participants} />
           )}
-          {tab === "bracket" && showBracketTab && (
+          {tab === "bracket" && showBracketTab && isDoubleElim ? (
+            <DoubleElimBracketManager tournament={tournamentTyped} participants={playersTyped} readOnly />
+          ) : tab === "bracket" && showBracketTab ? (
             <BracketTree
               matches={bracketMatches}
               allMatches={(data.matches ?? []) as unknown as Match[]}
@@ -453,7 +486,7 @@ export function TournamentDetailPage() {
               eventDate={(tournament as { starts_at?: string | null }).starts_at ?? null}
               groupCount={4}
             />
-          )}
+          ) : null}
           {tab === "standings" && showStandingsTab && (
             <StandingsTable standings={data.standings} participants={data.participants} matches={data.matches} qualifyPerGroup={qualifyPerGroup} points={formatCfg.points} />
           )}

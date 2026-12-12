@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Calendar, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getGame } from "@/lib/games";
 
 type Tourney = {
   id: string; name: string; status: string; starts_at: string | null;
@@ -155,7 +156,7 @@ export function SquareCard({
           </span>
           {t.game && (
             <span className="rounded-full border border-white/25 bg-black/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur-md">
-              {t.game}
+              {getGame(t.game).theme.iconHint} {getGame(t.game).shortName}
             </span>
           )}
         </div>

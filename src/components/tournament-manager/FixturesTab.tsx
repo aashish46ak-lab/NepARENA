@@ -134,6 +134,9 @@ export function FixturesTab({ tournament, data }: Props) {
     fmtCfg.stages.find((s) => s.knockout)?.knockout?.bestOf ?? 3;
   const nextSwissRound =
     data.matches.reduce((mx, m) => Math.max(mx, m.round ?? 0), 0) + 1;
+  const hasDoubleElim = data.matches.some(
+    (m) => (m as unknown as { bracket_section?: string | null }).bracket_section,
+  );
 
   const setKnockoutStarted = async (on: boolean) => {
     setBusy(true);
@@ -554,6 +557,10 @@ export function FixturesTab({ tournament, data }: Props) {
   };
 
   const saveOneMatch = async (m: Match) => {
+    if ((m as unknown as { bracket_section?: string | null }).bracket_section) {
+      toast.message("Use the Bracket tab to advance double-elimination matches — winners move automatically there.");
+      return;
+    }
     if (!m.home_id || !m.away_id) return toast.error("Both sides required");
     const d = draftScores[m.id] ?? { hs: "", as: "" };
     const hs = d.hs.trim();
@@ -729,6 +736,12 @@ export function FixturesTab({ tournament, data }: Props) {
 
   return (
     <div className="space-y-4 pt-4">
+      {hasDoubleElim ? (
+        <p className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-foreground">
+          Double-elimination bracket detected — generate and advance winners from the{" "}
+          <strong>Bracket tab</strong> so winners/losers move automatically.
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           onClick={generate}

@@ -5,6 +5,7 @@ import { parseFormatConfig, hasGroupStage } from "@/lib/tournament-format";
 import { Button } from "@/components/ui/button";
 import { Trophy, Sparkles } from "lucide-react";
 import { KnockoutSetupPanel } from "./KnockoutSetupPanel";
+import { DoubleElimBracketManager } from "./DoubleElimBracketManager";
 import type { TournamentData } from "./shared";
 
 /** Organizer admin — real knockout bracket tree (not fixtures list). */
@@ -27,6 +28,19 @@ export function ManagerBracketTab({
   );
   const knockoutStarted = pureKo || !hasGroupStage(fmt) || fmt.knockoutStarted === true;
   const players = data.players as TournamentParticipant[];
+
+  const isDoubleElim =
+    fmt.preset === "double_elimination" ||
+    String(tournament.bracket_type ?? "").toLowerCase() === "double_elimination" ||
+    String((tournament as { bracket_format?: string | null }).bracket_format ?? "").toLowerCase() ===
+      "double_elimination";
+  if (isDoubleElim) {
+    return (
+      <div className="pt-4">
+        <DoubleElimBracketManager tournament={tournament} participants={players} />
+      </div>
+    );
+  }
 
   const knockoutMatches = useMemo(() => {
     const all = data.matches as Match[];

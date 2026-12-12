@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import type { TournamentData } from "./shared";
 import { InvitationsTab } from "./InvitationsTab";
 import { handleError, safeOrFilter, sanitizeFilterValue } from "@/lib/security";
+import { captainRiotId, parseRoster } from "@/lib/games/valorant";
 
 interface Props {
   tournament: Tournament;
@@ -108,6 +109,8 @@ export function PlayersTab({ tournament, data }: Props) {
           {pending.map((p) => {
             const prof = p.user_id ? data.profiles.get(p.user_id) : undefined;
             const avatar = p.photo_url ?? prof?.avatar_url ?? null;
+const riotId = captainRiotId(p as unknown as { riot_id?: string | null; roster?: unknown });
+const rosterIds = parseRoster((p as unknown as { roster?: unknown }).roster);
             return (
               <div
                 key={p.id}
@@ -127,6 +130,12 @@ export function PlayersTab({ tournament, data }: Props) {
                     {p.player_name}
                     {prof?.username ? " · @" + prof.username : ""}
                   </div>
+                  {riotId ? (
+                    <div className="font-mono text-[11px] text-muted-foreground">
+                      {riotId}
+                      {rosterIds.length > 1 ? ` · squad of ${rosterIds.length}` : ""}
+                    </div>
+                  ) : null}
                 </div>
                 <Badge className="text-amber-600 dark:text-amber-300 border-amber-500/40" variant="outline">
                   pending
@@ -173,6 +182,8 @@ export function PlayersTab({ tournament, data }: Props) {
             .map((p) => {
               const prof = p.user_id ? data.profiles.get(p.user_id) : undefined;
               const avatar = p.photo_url ?? prof?.avatar_url ?? null;
+const riotId = captainRiotId(p as unknown as { riot_id?: string | null; roster?: unknown });
+const rosterIds = parseRoster((p as unknown as { roster?: unknown }).roster);
               const club = p.club ?? prof?.favourite_club ?? null;
               const playerName = p.player_name;
               const st = statsOf(p.id);
@@ -213,6 +224,21 @@ export function PlayersTab({ tournament, data }: Props) {
                     <div className="text-sm text-muted-foreground truncate">
                       {playerName}
                     </div>
+                    {riotId ? (
+                      <div className="font-mono text-[11px] text-muted-foreground">{riotId}</div>
+                    ) : null}
+                    {rosterIds.length > 1 ? (
+                      <details className="mt-0.5">
+                        <summary className="cursor-pointer text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+                          Squad roster ({rosterIds.length})
+                        </summary>
+                        <ul className="mt-1 space-y-0.5">
+                          {rosterIds.map((r) => (
+                            <li key={r} className="font-mono text-[11px] text-muted-foreground">{r}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : null}
                   </div>
 
                   <Badge

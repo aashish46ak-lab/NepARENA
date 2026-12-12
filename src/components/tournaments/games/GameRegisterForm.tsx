@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { handleError } from "@/lib/security";
+import { ValorantRegisterForm } from "./ValorantRegisterForm";
 
 export function GameRegisterForm({
   tournament,
@@ -39,6 +40,11 @@ export function GameRegisterForm({
 
   const set = (key: string, v: string) =>
     setValues((prev) => ({ ...prev, [key]: v }));
+
+  // Valorant gets its dedicated Riot ID form (modes 5v5 / 2v2 / 1v1).
+  if (game.id === "valorant") {
+    return <ValorantRegisterForm tournament={tournament} onDone={onDone} />;
+  }
 
   const submit = async () => {
     if (!user) {

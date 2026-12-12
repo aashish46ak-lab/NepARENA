@@ -10,7 +10,7 @@ import { SettingsTab } from "./SettingsTab";
 import { VerificationsTab } from "./VerificationsTab";
 import { BrRoundsTab } from "./BrRoundsTab";
 import { GroupsTab } from "./GroupsTab";
-import { getGame, isBattleRoyale } from "@/lib/games";
+import { VALORANT_MODES, getGame, isBattleRoyale, resolveValorantMode } from "@/lib/games";
 import { GameBadge } from "@/components/tournaments/games/GameBadge";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
@@ -91,7 +91,14 @@ export function TournamentManager({ tournament: initial }: Props) {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold">{tournament.name}</h1>
-          <GameBadge gameId={tournament.game} />
+          <GameBadge
+            gameId={tournament.game}
+            modeLabel={
+              game.id === "valorant"
+                ? VALORANT_MODES[resolveValorantMode(tournament as { game_config?: Record<string, unknown> | null; format_config?: Record<string, unknown> | null })].shortLabel
+                : null
+            }
+          />
         </div>
         <p className="text-sm text-muted-foreground capitalize">
           Manage · {tournament.status.replace(/_/g, " ")} · {game.shortName}

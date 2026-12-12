@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { captainRiotId, parseRoster } from "@/lib/games/valorant";
 import { normalizeMatchdayLabel } from "@/components/tournament-manager/shared";
 import { SubmitResultCard } from "@/components/SubmitResultCard";
 import type { PendingMatch, MatchSubmission } from "@/lib/matches-pending";
@@ -495,6 +496,8 @@ export function PlayersList({ participants }: { participants: Record<string, unk
         );
         const photo = pickUrl(p.photo_url, p.avatar_url, p.club_logo_url);
         const uid = p.user_id ? String(p.user_id) : null;
+        const riotId = captainRiotId(p as { riot_id?: string | null; roster?: unknown });
+        const rosterIds = parseRoster((p as { roster?: unknown }).roster);
         return (
           <li key={String(p.id)} className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-sm">
             {uid ? (
@@ -503,7 +506,24 @@ export function PlayersList({ participants }: { participants: Record<string, unk
                   <AvatarImage src={photo ?? undefined} className="object-cover" />
                   <AvatarFallback className="bg-muted text-[10px] font-bold">{pname.slice(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <span className="truncate font-semibold text-foreground">{pname}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-foreground">{pname}</span>
+                  {riotId ? (
+                    <span className="block truncate font-mono text-[10px] text-muted-foreground">{riotId}</span>
+                  ) : null}
+                  {rosterIds.length > 1 ? (
+                    <details className="mt-0.5">
+                      <summary className="cursor-pointer text-[10px] font-semibold text-sky-600 dark:text-sky-400">
+                        Squad roster ({rosterIds.length})
+                      </summary>
+                      <ul className="mt-1 space-y-0.5">
+                        {rosterIds.map((r) => (
+                          <li key={r} className="truncate font-mono text-[11px] text-muted-foreground">{r}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                </span>
               </Link>
             ) : (
               <span className="flex min-w-0 items-center gap-2.5">
@@ -511,7 +531,24 @@ export function PlayersList({ participants }: { participants: Record<string, unk
                   <AvatarImage src={photo ?? undefined} className="object-cover" />
                   <AvatarFallback className="bg-muted text-[10px] font-bold">{pname.slice(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <span className="truncate font-semibold text-foreground">{pname}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-foreground">{pname}</span>
+                  {riotId ? (
+                    <span className="block truncate font-mono text-[10px] text-muted-foreground">{riotId}</span>
+                  ) : null}
+                  {rosterIds.length > 1 ? (
+                    <details className="mt-0.5">
+                      <summary className="cursor-pointer text-[10px] font-semibold text-sky-600 dark:text-sky-400">
+                        Squad roster ({rosterIds.length})
+                      </summary>
+                      <ul className="mt-1 space-y-0.5">
+                        {rosterIds.map((r) => (
+                          <li key={r} className="truncate font-mono text-[11px] text-muted-foreground">{r}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
+                </span>
               </span>
             )}
             <Badge variant="outline" className="capitalize">{String(p.status ?? "")}</Badge>

@@ -114,6 +114,14 @@ export function SettingsTab({
           status === "completed" || status === "archived" ? false : featured,
         bracket_type: bracketTypeFromPreset(format.preset),
         ...(format.gameId ? { game: format.gameId } : {}),
+        game_config: {
+          ...((tournament.game_config as Record<string, unknown> | null) ?? {}),
+          ...(format.valorantMode
+            ? { participant_mode: format.valorantMode, team_size: format.teamSize ?? 5 }
+            : format.gameMode
+              ? { participant_mode: format.gameMode }
+              : {}),
+        },
         format_config: format as unknown as Record<string, unknown>,
         max_players: maxPlayers === "" ? null : Number(maxPlayers),
         registration_deadline: deadline
@@ -137,6 +145,23 @@ export function SettingsTab({
       if (error) {
         toast.error(handleError(error, "SettingsTab.save"));
         return;
+      }
+
+      // Best-effort dedicated columns (migration 60-valorant). Ignored
+      // silently on databases where those columns don't exist yet —
+      // the same values already live in game_config/format_config.
+      try {
+        await supabase
+          .from("tournaments")
+          .update({
+            game_mode: format.valorantMode ?? "5v5_standard",
+            team_size: format.teamSize ?? 5,
+            bracket_format: bracketTypeFromPreset(format.preset),
+            grand_final_reset: !!format.grandFinalReset,
+          } as never)
+          .eq("id", tournament.id);
+      } catch {
+        /* columns not migrated yet */
       }
 
       const link = "/tournaments/" + tournament.id;

@@ -24,10 +24,15 @@ import {
 import { cn } from "@/lib/utils";
 import {
   FORMAT_KIND_LABELS,
+  VALORANT_MODES,
   formatConfigForGame,
   getGame,
   listGames,
+  participantModeForValorant,
+  resolveValorantMode,
+  teamSizeForMode,
   type TournamentFormatKind,
+  type ValorantMode,
 } from "@/lib/games";
 import {
   ChevronDown,
@@ -185,6 +190,49 @@ export function FormatBuilder({
           })}
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">{game.description}</p>
+        {game.id === "valorant" ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Mode</span>
+            {Object.values(VALORANT_MODES).map((m) => {
+              const active = resolveValorantMode({ format_config: value as unknown as Record<string, unknown> }) === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    onChange({
+                      ...value,
+                      valorantMode: m.id,
+                      teamSize: teamSizeForMode(m.id),
+                      gameMode: participantModeForValorant(m.id as ValorantMode),
+                    })
+                  }
+                  className={cn(
+                    "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition",
+                    active
+                      ? "border-sky-500 bg-sky-500/10 text-foreground ring-1 ring-sky-500/40"
+                      : "border-border bg-muted/40 text-muted-foreground hover:border-sky-400/30 hover:text-foreground",
+                  )}
+                >
+                  {m.label} ({m.teamSize}v{m.teamSize})
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        {value.preset === "double_elimination" ? (
+          <label className="mt-2.5 flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2">
+            <Switch
+              checked={!!value.grandFinalReset}
+              onCheckedChange={(v) => onChange({ ...value, grandFinalReset: v })}
+            />
+            <span className="text-sm font-medium">
+              Grand final reset match{" "}
+              <span className="font-normal text-muted-foreground">(needed only if lower-bracket champion wins)</span>
+            </span>
+          </label>
+        ) : null}
       </div>
 
       <div>
