@@ -28,6 +28,17 @@ export const Route = createFileRoute("/auth/")({
 });
 
 type Mode = "login" | "signup" | "forgot";
+
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+      <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z" />
+    </svg>
+  );
+}
 const emailSchema = z.string().trim().email().max(255);
 
 function AuthPage() {
@@ -60,6 +71,37 @@ function AuthPage() {
   useEffect(() => {
     if (search.email) setEmail(search.email);
   }, [search.email]);
+
+  // Surface OAuth (Google) failures returned as ?error=... params.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error_description") || params.get("error");
+    if (err) {
+      toast.error(decodeURIComponent(err));
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+
+  const googleSignIn = async () => {
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth`,
+        queryParams: { prompt: "select_account" },
+      },
+    });
+    if (error) {
+      setBusy(false);
+      toast.error(
+        /provider|not enabled|unsupported|oauth/i.test(error.message)
+          ? "Google sign-in isn't enabled yet — use email below. (Admin: enable Google in Supabase → Authentication → Providers.)"
+          : handleError(error, "auth.google"),
+      );
+    }
+    // On success the browser redirects to Google, then back to /auth
+    // with a session — the user effect above routes onward.
+  };
 
   const login = async () => {
     const parsed = emailSchema.safeParse(email);
@@ -138,6 +180,25 @@ function AuthPage() {
         <p className="mt-1 text-sm text-muted-foreground">NepARENA — multi-organizer esports</p>
       </div>
       <div className="space-y-4 rounded-2xl border border-border bg-muted p-6">
+        {mode !== "forgot" ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void googleSignIn()}
+              className="min-h-[48px] w-full gap-2.5 rounded-full border-border bg-white text-[15px] font-medium text-[#3c4043] shadow-sm transition hover:bg-gray-50 dark:bg-white dark:text-[#3c4043] dark:hover:bg-gray-100"
+            >
+              <GoogleIcon className="h-5 w-5 shrink-0" />
+              Continue with Google
+            </Button>
+            <div className="flex items-center gap-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">or</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        ) : null}
         {mode === "signup" && (
           <div className="space-y-1.5">
             <Label>Name</Label>
