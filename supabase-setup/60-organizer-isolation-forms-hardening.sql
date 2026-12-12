@@ -147,9 +147,12 @@ AS $$
   );
 $$;
 
--- NOTE: parameter intentionally named p_form (not p_form_id) to match the
--- definition from migrations 50/51/57/58 — Postgres rejects CREATE OR REPLACE
--- when an input parameter is renamed (42P13), which broke the first run.
+-- DROP first: Postgres rejects CREATE OR REPLACE when an existing function
+-- (migrations 50/51/57/58, any parameter name) would be renamed — error
+-- 42P13 "cannot change name of input parameter". CASCADE also drops the
+-- dependent policies (submissions_* / form_upload_read), which are
+-- recreated later in this same file (sections 4 and 8).
+DROP FUNCTION IF EXISTS public.can_manage_form(uuid) CASCADE;
 CREATE OR REPLACE FUNCTION public.can_manage_form(p_form uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -179,6 +182,7 @@ GRANT EXECUTE ON FUNCTION public.can_manage_registration_forms(uuid) TO authenti
 GRANT EXECUTE ON FUNCTION public.can_manage_form(uuid) TO authenticated, service_role;
 
 -- ── 2) Organizer branding RPC (ownership-checked, never auto-creates) ──────
+DROP FUNCTION IF EXISTS public.admin_save_organizer_theme(text, text, text, text, text, text, text, text, text);
 CREATE OR REPLACE FUNCTION public.admin_save_organizer_theme(
   p_slug text,
   p_name text,
@@ -415,6 +419,7 @@ CREATE TRIGGER trg_enforce_submission_payment_status
   FOR EACH ROW EXECUTE FUNCTION public.enforce_submission_payment_status();
 
 -- Recreate submit RPC: explicit Pending payment + clean duplicate message.
+DROP FUNCTION IF EXISTS public.submit_registration_form(uuid, jsonb, text);
 CREATE OR REPLACE FUNCTION public.submit_registration_form(
   p_form_id uuid,
   p_answers jsonb,
@@ -577,6 +582,7 @@ REVOKE ALL ON FUNCTION public.submit_registration_form(uuid, jsonb, text) FROM P
 GRANT EXECUTE ON FUNCTION public.submit_registration_form(uuid, jsonb, text) TO anon, authenticated, service_role;
 
 -- Organizer-only payment approval RPC.
+DROP FUNCTION IF EXISTS public.set_submission_payment_status(uuid, text);
 CREATE OR REPLACE FUNCTION public.set_submission_payment_status(
   p_submission_id uuid,
   p_payment_status text
@@ -605,6 +611,7 @@ $$;
 REVOKE ALL ON FUNCTION public.set_submission_payment_status(uuid, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.set_submission_payment_status(uuid, text) TO authenticated, service_role;
 
+DROP FUNCTION IF EXISTS public.admin_insert_form_submission(uuid, text, jsonb, text);
 CREATE OR REPLACE FUNCTION public.admin_insert_form_submission(
   p_form_id uuid,
   p_email text,
@@ -643,6 +650,7 @@ REVOKE ALL ON FUNCTION public.admin_insert_form_submission(uuid, text, jsonb, te
 GRANT EXECUTE ON FUNCTION public.admin_insert_form_submission(uuid, text, jsonb, text) TO authenticated, service_role;
 
 -- ── 7) Public participant list (returns { form, participants }) ────────────
+DROP FUNCTION IF EXISTS public.list_public_form_participants(uuid);
 CREATE OR REPLACE FUNCTION public.list_public_form_participants(p_form_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
