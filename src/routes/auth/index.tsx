@@ -41,6 +41,19 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 const emailSchema = z.string().trim().email().max(255);
 
+/** Turn raw Supabase/Google OAuth errors into plain guidance. */
+function googleErrorMessage(raw: string, code?: string | null): string {
+  const m = `${code ?? ""} ${raw}`.toLowerCase();
+  if (/identity_already_exists|already.*(linked|exists)|email.*conflict|same.*email/.test(m)) {
+    return "An account with this Gmail already exists. Sign in with your password below, then link Google in Settings → Account — after that, Continue with Google opens this same account.";
+  }
+  if (/not enabled|unsupported|provider/.test(m)) {
+    return "Google sign-in isn't enabled yet — use email below. (Admin: enable Google in Supabase → Authentication → Providers.)";
+  }
+  if (/denied|cancel/.test(m)) return "Google sign-in was cancelled.";
+  return decodeURIComponent(raw);
+}
+
 function AuthPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -77,7 +90,7 @@ function AuthPage() {
     const params = new URLSearchParams(window.location.search);
     const err = params.get("error_description") || params.get("error");
     if (err) {
-      toast.error(decodeURIComponent(err));
+      toast.error(googleErrorMessage(err, params.get("error_code")), { duration: 7000 });
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
@@ -93,14 +106,13 @@ function AuthPage() {
     });
     if (error) {
       setBusy(false);
-      toast.error(
-        /provider|not enabled|unsupported|oauth/i.test(error.message)
-          ? "Google sign-in isn't enabled yet — use email below. (Admin: enable Google in Supabase → Authentication → Providers.)"
-          : handleError(error, "auth.google"),
-      );
+      toast.error(googleErrorMessage(error.message, error.code), { duration: 7000 });
     }
     // On success the browser redirects to Google, then back to /auth
-    // with a session — the user effect above routes onward.
+    // with a session — the user effect above routes onward. If the
+    // Gmail already belongs to a NepARENA account, Supabase links the
+    // Google identity to that same user (verified emails), so the
+    // visitor lands in their existing account, not a duplicate.
   };
 
   const login = async () => {
@@ -192,6 +204,9 @@ function AuthPage() {
               <GoogleIcon className="h-5 w-5 shrink-0" />
               Continue with Google
             </Button>
+            <p className="-mt-1 text-center text-[11px] leading-relaxed text-muted-foreground">
+              Already have an account with this Gmail? Google sign-in opens that same account.
+            </p>
             <div className="flex items-center gap-3" aria-hidden="true">
               <span className="h-px flex-1 bg-border" />
               <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">or</span>
