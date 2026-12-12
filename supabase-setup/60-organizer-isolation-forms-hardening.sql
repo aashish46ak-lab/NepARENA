@@ -147,7 +147,10 @@ AS $$
   );
 $$;
 
-CREATE OR REPLACE FUNCTION public.can_manage_form(p_form_id uuid)
+-- NOTE: parameter intentionally named p_form (not p_form_id) to match the
+-- definition from migrations 50/51/57/58 — Postgres rejects CREATE OR REPLACE
+-- when an input parameter is renamed (42P13), which broke the first run.
+CREATE OR REPLACE FUNCTION public.can_manage_form(p_form uuid)
 RETURNS boolean
 LANGUAGE sql
 STABLE
@@ -156,7 +159,7 @@ SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.forms f
-    WHERE f.id = p_form_id
+    WHERE f.id = p_form
       AND public.can_manage_registration_forms(f.organizer_id)
   );
 $$;
