@@ -47,9 +47,15 @@ export function PlatformHomePage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1320px] px-3 pb-8 pt-3 sm:px-4 lg:px-6 lg:pt-5">
-        <div className="lg:grid lg:grid-cols-[minmax(0,590px)_320px] lg:justify-center lg:gap-6 xl:gap-10">
-        <div className="mx-auto w-full min-w-0 max-w-[590px] lg:mx-0">
+      <div className="mx-auto w-full max-w-[1440px] px-3 pb-8 pt-3 sm:px-4 lg:px-6 lg:pt-5">
+        <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)_320px] lg:gap-6 xl:gap-8">
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <HomeTournamentStrip />
+              <TopOrganizersCard />
+            </div>
+          </aside>
+        <div className="mx-auto w-full min-w-0 max-w-[590px]">
           {user && (
             <div className="mb-3">
               <StoriesRow />
@@ -135,10 +141,8 @@ export function PlatformHomePage() {
         </div>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <HomeLeftRail />
-              <HomeTournamentStrip />
-              <TopOrganizersCard />
             </div>
           </aside>
         </div>
