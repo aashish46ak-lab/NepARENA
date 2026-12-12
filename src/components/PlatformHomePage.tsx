@@ -47,15 +47,15 @@ export function PlatformHomePage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1440px] px-3 pb-8 pt-3 sm:px-4 lg:px-6 lg:pt-5">
-        <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)_320px] lg:gap-6 xl:gap-8">
-          <aside className="hidden lg:block">
-            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <HomeTournamentStrip />
+      <div className="mx-auto w-full max-w-[1680px] px-3 pb-8 pt-3 sm:px-4 lg:px-8 lg:pt-5 xl:px-10 2xl:max-w-none">
+        <div className="lg:grid lg:grid-cols-[minmax(248px,300px)_minmax(0,600px)_minmax(248px,300px)] lg:justify-between lg:gap-5 xl:grid-cols-[minmax(280px,340px)_minmax(0,640px)_minmax(280px,340px)] xl:gap-8">
+          <aside className="hidden min-w-0 lg:block">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] w-full min-w-0 space-y-4 overflow-x-hidden overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <HomeTournamentStrip variant="stack" />
               <TopOrganizersCard />
             </div>
           </aside>
-        <div className="mx-auto w-full min-w-0 max-w-[590px]">
+        <div className="mx-auto w-full min-w-0 max-w-[640px] lg:mx-0 lg:justify-self-center">
           {user && (
             <div className="mb-3">
               <StoriesRow />
@@ -140,8 +140,8 @@ export function PlatformHomePage() {
           </section>
         </div>
 
-          <aside className="hidden lg:block">
-            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <aside className="hidden min-w-0 lg:block">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] w-full min-w-0 overflow-x-hidden overflow-y-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <HomeLeftRail />
             </div>
           </aside>
@@ -197,7 +197,7 @@ function HomeLeftRail() {
   ];
 
   return (
-    <nav aria-label="Shortcuts" className="space-y-4">
+    <nav aria-label="Shortcuts" className="w-full min-w-0 space-y-4">
       {user ? (
         <Link
           to="/members/$id"
@@ -281,7 +281,7 @@ function TopOrganizersCard() {
   });
   if (!organizers.length) return null;
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div className="w-full min-w-0 rounded-2xl border border-border bg-card p-4">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold">Top organizers</h3>
         <Link to="/organizers" className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">

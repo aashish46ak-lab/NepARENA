@@ -54,7 +54,7 @@ function statusTone(status: string) {
   return "bg-neutral-600 text-foreground";
 }
 
-export function HomeTournamentStrip() {
+export function HomeTournamentStrip({ variant = "row" }: { variant?: "row" | "stack" }) {
   const { user } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,14 +145,22 @@ export function HomeTournamentStrip() {
         <div className="flex items-center gap-2 px-0.5">
           <span className="text-xs font-semibold text-foreground sm:text-sm">Cups</span>
         </div>
-        <div className="flex gap-3 overflow-hidden">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-40 w-56 shrink-0 animate-pulse rounded-2xl bg-muted sm:w-64"
-            />
-          ))}
-        </div>
+        {variant === "stack" ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-[76px] w-full animate-pulse rounded-2xl bg-muted" />
+            ))}
+          </div>
+        ) : (
+          <div className="flex gap-3 overflow-hidden">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-40 w-56 shrink-0 animate-pulse rounded-2xl bg-muted sm:w-64"
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -176,6 +184,94 @@ export function HomeTournamentStrip() {
           </div>
           <ChevronRight className="h-4 w-4 shrink-0" />
         </Link>
+      </div>
+    );
+  }
+
+  if (variant === "stack") {
+    return (
+      <div className="w-full min-w-0 space-y-2.5">
+        <div className="flex items-center gap-2 px-0.5">
+          <span className="text-xs font-semibold text-foreground sm:text-sm">Live &amp; upcoming</span>
+          <Link
+            to="/tournaments"
+            className="ml-auto text-[11px] font-medium text-sky-600 dark:text-sky-400 hover:underline sm:text-xs"
+          >
+            See all
+          </Link>
+        </div>
+        <div className="space-y-2">
+          {rows.slice(0, 4).map((t) => {
+            const org = t.organizers;
+            const cover = t.banner_url || org?.logo_url || t.logo_url || null;
+            const coverIsOrgLogo = !t.banner_url && !!(org?.logo_url || t.logo_url);
+            const isLive = LIVE.has(String(t.status).toLowerCase());
+            const canJoin = ["registration_open", "open", "registration", "upcoming"].includes(
+              String(t.status).toLowerCase(),
+            );
+            return (
+              <Link
+                key={t.id}
+                to="/tournaments/$id"
+                params={{ id: t.id }}
+                className="group flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-border bg-card p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-400/40 hover:shadow-md hover:shadow-sky-500/10 active:scale-[0.99]"
+              >
+                <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-neutral-800 to-neutral-950">
+                  {cover ? (
+                    <img
+                      src={cover}
+                      alt=""
+                      loading="lazy"
+                      className={cn(
+                        "h-full w-full transition duration-300 group-hover:scale-[1.05]",
+                        coverIsOrgLogo ? "object-contain p-1.5" : "object-cover",
+                      )}
+                    />
+                  ) : (
+                    <span className="text-base font-bold text-muted-foreground">
+                      {(org?.name || t.name || "?").slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
+                    {t.name}
+                  </span>
+                  {org ? (
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
+                      <span className="truncate">{org.name}</span>
+                      {org.is_verified ? (
+                        <CheckCircle2 className="h-3 w-3 shrink-0 text-sky-600 dark:text-sky-400" />
+                      ) : null}
+                    </span>
+                  ) : null}
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[9px] font-bold tracking-wide",
+                        statusTone(t.status),
+                      )}
+                    >
+                      {isLive ? (
+                        <span className="relative flex h-1.5 w-1.5">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+                        </span>
+                      ) : null}
+                      {statusLabel(t.status)}
+                    </span>
+                    {canJoin ? (
+                      <span className="inline-flex rounded-full bg-sky-500 px-2 py-0.5 text-[9px] font-bold text-white transition group-hover:bg-sky-400">
+                        Request to join
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </Link>
+            );
+          })}
+        </div>
       </div>
     );
   }
