@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { inviteOrganizer } from "@/lib/organizers";
 import { handleError } from "@/lib/security";
+import { parseGameKeys } from "@/lib/games";
 
 type Req = {
   id: string;
@@ -114,6 +115,58 @@ export function OrganizerRequestsPanel() {
       if (status === "approved" && user) {
         const req = list.find((x) => x.id === id);
         if (req) {
+          // Game-expansion request: activate extra games on the EXISTING
+          // organizer instead of creating a new one.
+          const existingOrgId = (
+            req.social_links as { existingOrganizerId?: string } | null | undefined
+          )?.existingOrganizerId;
+          if (existingOrgId) {
+            const requested = parseGameKeys(req.social_links?.games ?? req.social_links?.game);
+            const { data: orgRow } = await supabase
+              .from("organizers")
+              .select("primary_game")
+              .eq("id", existingOrgId)
+              .maybeSingle();
+            const merged = [
+              ...new Set([
+                ...parseGameKeys((orgRow as { primary_game?: string | null } | null)?.primary_game),
+                ...requested,
+              ]),
+            ];
+            let upd = await supabase
+              .from("organizers")
+              .update({ primary_game: merged.join(","), games: merged } as never)
+              .eq("id", existingOrgId);
+            if (upd.error) {
+              upd = await supabase
+                .from("organizers")
+                .update({ primary_game: merged.join(",") })
+                .eq("id", existingOrgId);
+            }
+            if (upd.error) {
+              toast.error(`Game activation failed: ${upd.error.message}`);
+            } else {
+              toast.success(`${req.org_name} can now host: ${merged.join(", ")}`);
+              if (req.user_id) {
+                try {
+                  const { notify } = await import("@/lib/notifications");
+                  await notify({
+                    userId: req.user_id,
+                    title: "New games activated",
+                    body: `Your organizer can now host: ${merged.join(", ")}`,
+                    type: "tournament",
+                    link: "/dashboard",
+                    actorId: user.id,
+                  });
+                } catch {
+                  /* non-blocking */
+                }
+              }
+            }
+            await load();
+            return;
+          }
+
           const baseSlug =
             req.org_name
               .toLowerCase()

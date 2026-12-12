@@ -91,20 +91,26 @@ export function ActiveForms({
             return (
               <article
                 key={f.id}
-                className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition hover:border-sky-400/40"
+                className={cn(
+                  "overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition hover:border-sky-400/40",
+                  layout === "grid2" && "flex h-full flex-col",
+                )}
               >
                 {href ? (
-                  <a href={href} className="group block p-4">
+                  <a href={href} className={cn("group", layout === "grid2" ? "flex flex-1 flex-col p-3" : "block p-4")}>
                     {f.cover_image ? (
-                      <img
-                        src={f.cover_image}
-                        alt=""
-                        className="mb-3 h-28 w-full rounded-xl object-cover"
-                        loading="lazy"
-                      />
+                      <div className={cn("mb-2.5 w-full overflow-hidden rounded-xl bg-muted", layout === "grid2" ? "h-24 shrink-0" : "h-28")}>
+                        <img
+                          src={f.cover_image}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
                     ) : null}
-                    <div className="mb-2 flex items-start justify-between gap-2">
-                      <h3 className="line-clamp-2 text-sm font-semibold text-card-foreground group-hover:text-sky-600 dark:group-hover:text-sky-300">
+                    <div className="mb-1.5 flex items-start justify-between gap-2">
+                      <h3 className={cn("line-clamp-2 text-sm font-semibold text-card-foreground group-hover:text-sky-600 dark:group-hover:text-sky-300", layout === "grid2" && "min-h-[2.5rem]")}>
                         {f.title}
                       </h3>
                       <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
@@ -119,7 +125,7 @@ export function ActiveForms({
                     ) : (
                       <div className="mb-3" />
                     )}
-                    <p className="mb-3 text-[11px] text-muted-foreground">
+                    <p className={cn("text-[11px] text-muted-foreground", layout === "grid2" ? "mb-2 mt-auto" : "mb-3")}>
                       {f.registration_count ?? 0}
                       {f.max_registrations != null ? ` / ${f.max_registrations}` : ""} registered
                     </p>

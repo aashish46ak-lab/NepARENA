@@ -27,7 +27,7 @@ import { FormsPanel } from "@/components/forms/FormsPanel";
 import { supabase } from "@/lib/supabase";
 import { dashboardIdOf, isSuperAdminEmail } from "@/lib/organizers";
 import { isSlugParam, isUuidParam } from "@/lib/security";
-import { getGame, parseGameKeys, type GameId } from "@/lib/games";
+import { getGame, listGames, parseGameKeys, type GameId } from "@/lib/games";
 import { useState } from "react";
 
 export const Route = createFileRoute("/dashboard")({
@@ -489,6 +489,25 @@ export function DashboardShell({
                 </button>
               );
             })}
+            {activatedGames.length < listGames().length ? (
+              forcedSlug && forcedDashboardId ? (
+                <Link
+                  to="/$orgname/dashboard/$dashboardid/$section"
+                  params={{ orgname: forcedSlug, dashboardid: forcedDashboardId, section: "settings" }}
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-dashed border-border px-3 text-sm font-semibold text-muted-foreground transition hover:border-sky-400/40 hover:text-foreground"
+                >
+                  + Request game
+                </Link>
+              ) : (
+                <Link
+                  to="/dashboard"
+                  search={{ t: "settings" }}
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-dashed border-border px-3 text-sm font-semibold text-muted-foreground transition hover:border-sky-400/40 hover:text-foreground"
+                >
+                  + Request game
+                </Link>
+              )
+            ) : null}
           </div>
         ) : null}
 

@@ -10,7 +10,7 @@ import { Trophy, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Reset password — eFootball Nepal" }, { name: "description", content: "Set a new password for your eFootball Nepal account." }] }),
+  head: () => ({ meta: [{ title: "Reset password — NepARENA" }, { name: "description", content: "Set a new password for your NepARENA account." }] }),
   component: ResetPage,
 });
 
@@ -55,7 +55,7 @@ function ResetPage() {
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center gap-2 justify-center mb-6 font-bold">
           <div className="h-10 w-10 rounded-lg bg-gradient-brand grid place-items-center glow-brand"><Trophy className="h-5 w-5 text-primary-foreground" /></div>
-          <span className="text-gradient-brand text-xl">eFootball Nepal</span>
+          <span className="text-gradient-brand text-xl">NepARENA</span>
         </Link>
         <form onSubmit={submit} className="glass rounded-2xl p-6 md:p-8 space-y-4">
           <h1 className="text-2xl font-bold">Set a new password</h1>

@@ -70,9 +70,20 @@ function answerText(value: unknown): string {
 }
 
 function primaryName(form: RegistrationForm, row: Registration): string {
+  // Prefer the in-game name the player actually entered, then full name,
+  // then their platform profile — never a generic "Player N" placeholder.
+  const ignField = form.fields.find((f) => /in[- ]?game|\bign\b/i.test(f.label));
+  if (ignField && row.submission_data[ignField.id]) return answerText(row.submission_data[ignField.id]);
   const nameField = form.fields.find((f) => /full\s*name|display\s*name|^name$/i.test(f.label));
   if (nameField && row.submission_data[nameField.id]) return answerText(row.submission_data[nameField.id]);
   return row.profile?.full_name || row.profile?.username || row.user_email || "Player";
+}
+
+function gameIdText(form: RegistrationForm, row: Registration): string | null {
+  const idField = form.fields.find((f) => /game\s?id|\buid\b|player\s?id/i.test(f.label));
+  if (!idField) return null;
+  const v = answerText(row.submission_data[idField.id]);
+  return v === "—" ? null : v;
 }
 
 function fieldByLabel(form: RegistrationForm, re: RegExp): FormField | undefined {
@@ -691,7 +702,14 @@ function Registrations({
                             ) : (
                               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold">{name.slice(0, 2).toUpperCase()}</span>
                             )}
-                            <span className="max-w-[11rem] truncate font-medium">{name}</span>
+                            <span className="min-w-0">
+                              <span className="block max-w-[11rem] truncate font-medium">{name}</span>
+                              {gameIdText(form, row) ? (
+                                <span className="block max-w-[11rem] truncate text-[11px] text-muted-foreground">
+                                  ID: {gameIdText(form, row)}
+                                </span>
+                              ) : null}
+                            </span>
                           </div>
                         </td>
                         {fields.slice(0, 3).map((f) => (
@@ -764,6 +782,9 @@ function Registrations({
                           <PaymentBadge pay={pay} />
                         </div>
                         <p className="truncate text-[11px] text-muted-foreground">{row.user_email}</p>
+                        {gameIdText(form, row) ? (
+                          <p className="truncate text-[11px] font-medium text-muted-foreground">Game ID: {gameIdText(form, row)}</p>
+                        ) : null}
                         <p className="mt-1 truncate text-[11px] text-muted-foreground">
                           {new Date(row.submitted_at).toLocaleString()}
                         </p>

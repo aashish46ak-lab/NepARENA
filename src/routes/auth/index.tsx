@@ -27,7 +27,7 @@ export const Route = createFileRoute("/auth/")({
   component: AuthPage,
 });
 
-type Mode = "login" | "signup";
+type Mode = "login" | "signup" | "forgot";
 const emailSchema = z.string().trim().email().max(255);
 
 function AuthPage() {
@@ -76,6 +76,19 @@ function AuthPage() {
     toast.success("Welcome back!");
   };
 
+  const sendReset = async () => {
+    const parsed = emailSchema.safeParse(email);
+    if (!parsed.success) { toast.error("Enter a valid email."); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    if (error) { toast.error(handleError(error, "auth.resetPassword")); return; }
+    toast.success("Password reset link sent — check your email.");
+    setMode("login");
+  };
+
   const signup = async () => {
     if (!name.trim()) { toast.error("Enter your name."); return; }
     const parsed = emailSchema.safeParse(email);
@@ -121,7 +134,7 @@ function AuthPage() {
           height={256}
           className="mx-auto mb-5 h-36 w-36 object-contain"
         />
-        <h1 className="text-2xl font-bold text-foreground">{mode === "login" ? "Welcome back" : "Create account"}</h1>
+        <h1 className="text-2xl font-bold text-foreground">{mode === "login" ? "Welcome back" : mode === "signup" ? "Create account" : "Forgot password?"}</h1>
         <p className="mt-1 text-sm text-muted-foreground">NepARENA — multi-organizer esports</p>
       </div>
       <div className="space-y-4 rounded-2xl border border-border bg-muted p-6">
@@ -141,6 +154,12 @@ function AuthPage() {
             <Input className="pl-10" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
           </div>
         </div>
+        {mode === "forgot" ? (
+          <p className="-mt-1 text-sm text-muted-foreground">
+            Enter your account email and we&apos;ll send you a link to set a new password.
+          </p>
+        ) : null}
+        {mode !== "forgot" ? (
         <div className="space-y-1.5">
           <Label>Password</Label>
           <div className="relative">
@@ -151,11 +170,23 @@ function AuthPage() {
             </button>
           </div>
         </div>
-        <Button className="w-full" disabled={busy} onClick={() => void (mode === "login" ? login() : signup())}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "login" ? <><LogIn className="mr-2 h-4 w-4" /> Sign in</> : <><UserPlus className="mr-2 h-4 w-4" /> Sign up</>}
+        ) : null}
+        {mode === "login" ? (
+          <div className="text-right">
+            <button
+              type="button"
+              className="text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
+              onClick={() => setMode("forgot")}
+            >
+              Forgot password?
+            </button>
+          </div>
+        ) : null}
+        <Button className="w-full" disabled={busy} onClick={() => void (mode === "login" ? login() : mode === "signup" ? signup() : sendReset())}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "login" ? <><LogIn className="mr-2 h-4 w-4" /> Sign in</> : mode === "signup" ? <><UserPlus className="mr-2 h-4 w-4" /> Sign up</> : "Send reset link"}
         </Button>
-        <button type="button" className="w-full text-center text-sm text-sky-600 dark:text-sky-400 hover:underline" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
-          {mode === "login" ? "Need an account? Sign up" : "Already have an account? Sign in"}
+        <button type="button" className="w-full text-center text-sm text-sky-600 dark:text-sky-400 hover:underline" onClick={() => setMode(mode === "forgot" ? "login" : mode === "login" ? "signup" : "login")}>
+          {mode === "forgot" ? "Back to sign in" : mode === "login" ? "Need an account? Sign up" : "Already have an account? Sign in"}
         </button>
       </div>
       <p className="mt-6 text-center text-xs text-muted-foreground">

@@ -81,6 +81,17 @@ export function VoiceRecorderButton({
       toast.error("Voice recording is not supported on this device");
       return;
     }
+    // Explicit permission pre-check so a blocked mic explains itself
+    // instead of failing silently (browser still prompts when allowed).
+    try {
+      const perm = await navigator.permissions?.query({ name: "microphone" as PermissionName });
+      if (perm?.state === "denied") {
+        toast.error("Microphone is blocked for this site — allow microphone access in your browser site settings, then tap the mic again.");
+        return;
+      }
+    } catch {
+      /* older browsers: getUserMedia prompt below still applies */
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;

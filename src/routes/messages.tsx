@@ -198,6 +198,7 @@ function MessagesPage() {
   const typingChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimerRef = useRef<number | null>(null);
   const lastTypingSentRef = useRef(0);
+  const nearBottomRef = useRef(true);
   const [tab, setTab] = useState<"inbox" | "requests">("inbox");
   const [query, setQuery] = useState("");
   const [composeOpen, setComposeOpen] = useState(false);
@@ -442,7 +443,11 @@ function MessagesPage() {
           void (async () => {
             if (activeId) {
               setMessages(await listDmMessages(activeId));
-              setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 40);
+              // Only yank to bottom when the reader is already near the end —
+              // reading history shouldn't jump when a new message arrives.
+              if (nearBottomRef.current) {
+                setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 40);
+              }
             }
             await reloadThreads();
           })();
@@ -603,9 +608,29 @@ function MessagesPage() {
     setBusy(true);
     const body = text.trim();
     setText("");
+    // Optimistic: show the message instantly, replace with server rows on refetch.
+    const tempId = `temp-${Date.now()}`;
+    nearBottomRef.current = true;
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: tempId,
+        conversation_id: activeId,
+        sender_id: user.id,
+        body,
+        image_url: null,
+        reaction: null,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+    window.setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 30);
     const res = await sendDmMessage({ conversationId: activeId, senderId: user.id, body });
     setBusy(false);
-    if (res.error) toast.error(res.error);
+    if (res.error) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setText(body);
+      toast.error(res.error);
+    }
     else {
       setMessages(await listDmMessages(activeId));
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 40);
@@ -954,7 +979,13 @@ function MessagesPage() {
                     </Button>
                   </div>
 
-                  <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-3 [-webkit-overflow-scrolling:touch]">
+                  <div
+                    className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-3 [-webkit-overflow-scrolling:touch]"
+                    onScroll={(e) => {
+                      const el = e.currentTarget;
+                      nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+                    }}
+                  >
                     {visibleMessages.map((m, idx) => {
                       if (m.deleted_at) return null;
                       const mine = m.sender_id === user.id;

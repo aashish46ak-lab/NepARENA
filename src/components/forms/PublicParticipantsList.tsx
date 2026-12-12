@@ -38,11 +38,30 @@ function normalizeParticipant(raw: Record<string, unknown>): Participant {
   if (!Object.keys(other).length && raw.public_details) {
     other.details = raw.public_details;
   }
+  const pickOther = (re: RegExp): string => {
+    for (const [k, v] of Object.entries(other)) {
+      if (re.test(k) && v != null && String(v).trim()) return String(v);
+    }
+    return "";
+  };
+  const ign = String(raw.in_game_name ?? "") || pickOther(/ign|in.?game/i);
+  const gameId = String(raw.game_id ?? "") || pickOther(/game\s?id|\buid\b|player\s?id/i);
+  let playerName = String(raw.player_name ?? "");
+  // RPC may fall back to generic "Player 1/2" labels — prefer the name/IGN
+  // the player actually submitted, then their platform profile name.
+  if (!playerName.trim() || /^Player\s*\d*$/i.test(playerName.trim())) {
+    playerName =
+      ign ||
+      pickOther(/full\s?name|display\s?name|^name$/i) ||
+      pickOther(/name/i) ||
+      playerName ||
+      "Player";
+  }
   return {
     id: String(raw.id ?? crypto.randomUUID()),
-    player_name: String(raw.player_name ?? "Player"),
-    in_game_name: String(raw.in_game_name ?? ""),
-    game_id: String(raw.game_id ?? ""),
+    player_name: playerName,
+    in_game_name: ign,
+    game_id: gameId,
     avatar_url: (raw.avatar_url as string) || (raw.profile as string) || null,
     other,
     payment_status: String(raw.payment_status ?? "Pending"),

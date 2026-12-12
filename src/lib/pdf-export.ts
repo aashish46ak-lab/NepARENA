@@ -36,6 +36,8 @@ function answerText(value: unknown): string {
 }
 
 function primaryName(form: RegistrationForm, row: Registration): string {
+  const ignField = form.fields.find((f) => /in[- ]?game|\bign\b/i.test(f.label));
+  if (ignField && row.submission_data[ignField.id]) return answerText(row.submission_data[ignField.id]);
   const nameField = form.fields.find((f) => /full\s*name|display\s*name|^name$/i.test(f.label));
   if (nameField && row.submission_data[nameField.id]) return answerText(row.submission_data[nameField.id]);
   return row.profile?.full_name || row.profile?.username || row.user_email || "Player";

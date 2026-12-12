@@ -14,6 +14,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { saveOrganizerTheme } from "@/lib/save-organizer-theme";
 import { listGames, parseGameKeys, type GameId } from "@/lib/games";
+import { notifyPlatformAdmins } from "@/lib/organizers";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
 type BrandingRow = {
@@ -50,6 +52,9 @@ export function SiteSettingsPanel({
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const [requestGames, setRequestGames] = useState<GameId[]>([]);
+  const [reqBusy, setReqBusy] = useState(false);
 
   useEffect(() => {
     if (!organizerId) {
@@ -107,12 +112,51 @@ export function SiteSettingsPanel({
   const patch = (p: Partial<BrandingRow>) => setRow((prev) => (prev ? { ...prev, ...p } : prev));
 
   const selectedGames = parseGameKeys(row.games ?? row.primary_game);
+  const unactivatedGames = listGames().filter((g) => !selectedGames.includes(g.id));
+
   const toggleGame = (id: GameId) => {
     const next = selectedGames.includes(id)
       ? selectedGames.filter((g) => g !== id)
       : [...selectedGames, id];
     if (!next.length) return toast.error("Select at least one game");
     patch({ games: next });
+  };
+
+  const sendGameRequest = async () => {
+    if (!user || !row || !requestGames.length || reqBusy) return;
+    setReqBusy(true);
+    try {
+      const { error } = await supabase.from("organizer_requests").insert({
+        user_id: user.id,
+        org_name: row.name,
+        contact_email: user.email ?? "",
+        description: `Existing organizer (${row.slug}) requests activation for: ${requestGames.join(", ")}`,
+        social_links: {
+          games: requestGames,
+          game: requestGames[0],
+          existingOrganizerId: row.id,
+          type: "game-expansion",
+        },
+        status: "pending",
+      });
+      if (error) throw error;
+      try {
+        await notifyPlatformAdmins({
+          title: "Game activation request",
+          body: `${row.name} wants to activate: ${requestGames.join(", ")}`,
+          link: "/platform",
+          actorId: user.id,
+        });
+      } catch {
+        /* non-blocking */
+      }
+      toast.success("Activation request sent — platform admin will review it.");
+      setRequestGames([]);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not send request");
+    } finally {
+      setReqBusy(false);
+    }
   };
 
   const save = async () => {
@@ -249,6 +293,50 @@ export function SiteSettingsPanel({
                 Games your community runs on — shown on your public page cards.
               </p>
             </Field>
+            {unactivatedGames.length > 0 ? (
+              <div className="rounded-xl border border-dashed border-border p-3">
+                <p className="text-xs font-semibold">Host more games?</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Request activation for games your organizer doesn&apos;t run yet. The platform admin reviews each request.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {unactivatedGames.map((g) => {
+                    const sel = requestGames.includes(g.id);
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        aria-pressed={sel}
+                        onClick={() =>
+                          setRequestGames((prev) =>
+                            prev.includes(g.id) ? prev.filter((x) => x !== g.id) : [...prev, g.id],
+                          )
+                        }
+                        className={cn(
+                          "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition",
+                          sel
+                            ? "border-amber-400/60 bg-amber-500/15 text-foreground ring-1 ring-amber-400/40"
+                            : "border-border bg-muted/40 text-muted-foreground hover:border-amber-400/30",
+                        )}
+                      >
+                        <span aria-hidden>{g.theme.iconHint}</span>
+                        {g.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="mt-2.5 rounded-full bg-amber-500 px-4 font-semibold text-black hover:bg-amber-400"
+                  disabled={!requestGames.length || reqBusy}
+                  onClick={() => void sendGameRequest()}
+                >
+                  {reqBusy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+                  Send activation request
+                </Button>
+              </div>
+            ) : null}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Primary colour">
                 <div className="flex items-center gap-2">
