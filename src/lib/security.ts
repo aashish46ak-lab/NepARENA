@@ -169,18 +169,33 @@ export function publicErrorMessage(err: unknown, fallback = "Something went wron
           ? String((err as { message: unknown }).message)
           : fallback;
 
-  // Never surface internal DB / schema details to end users
+  // Never surface internal DB / schema details to end users — but keep
+  // schema/setup failures distinct from real permission denials so the
+  // user (and support) can tell a missing migration from an RLS reject.
   const lower = raw.toLowerCase();
+  const code = (err as { code?: string } | null)?.code ?? "";
+  const isSchemaError =
+    code === "42703" ||
+    code === "42P01" ||
+    code === "42P13" ||
+    code.startsWith("PGRST") ||
+    lower.includes("schema cache") ||
+    lower.includes("does not exist") ||
+    lower.includes("could not find the table") ||
+    lower.includes("could not find the function") ||
+    lower.includes("column") ||
+    lower.includes("relation");
+  if (isSchemaError) {
+    return "This feature needs a database update — run the latest SQL migrations in Supabase (supabase-setup/), then try again.";
+  }
   if (
+    code === "42501" ||
     lower.includes("permission denied") ||
     lower.includes("row-level security") ||
+    lower.includes("violates row-level security") ||
     lower.includes("jwt") ||
-    lower.includes("policy") ||
-    lower.includes("column") ||
-    lower.includes("relation") ||
-    lower.includes("schema cache") ||
-    lower.includes("violates") ||
-    lower.includes("sql")
+    lower === "forbidden" ||
+    lower.includes("not authorized")
   ) {
     return "You don't have permission to do that.";
   }

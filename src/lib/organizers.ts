@@ -4,6 +4,7 @@
  */
 import { supabase } from "./supabase";
 import { escapeLikePattern, safeOrFilter } from "./security";
+import { parseGameKeys } from "./games";
 
 export const PLATFORM_NAME = "NepARENA";
 
@@ -102,6 +103,47 @@ function fillDefaultBranding(o: Organizer): Organizer {
   return o;
 }
 
+/**
+ * Collapses duplicate organizer rows (same normalized name, e.g. from
+ * double approvals creating slug-2 rows) into one entry: verified first,
+ * then logo/banner present, then earliest created. Games are merged.
+ */
+export function dedupeOrganizers(list: Organizer[]): Organizer[] {
+  const byName = new Map<string, Organizer>();
+  const score = (o: Organizer) =>
+    (o.is_verified ? 4 : 0) +
+    (o.logo_url ? 2 : 0) +
+    (o.banner_url ? 1 : 0) +
+    (o.status === "active" ? 1 : 0);
+  for (const org of list) {
+    const key = (org.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (!key) continue;
+    const prev = byName.get(key);
+    if (!prev) {
+      byName.set(key, org);
+      continue;
+    }
+    const winner = score(org) > score(prev) ? org : prev;
+    const loser = winner === org ? prev : org;
+    const games = [
+      ...new Set([
+        ...parseGameKeys(org.games ?? org.primary_game),
+        ...parseGameKeys(prev.games ?? prev.primary_game),
+      ]),
+    ];
+    byName.set(key, {
+      ...winner,
+      banner_url: winner.banner_url || loser.banner_url,
+      logo_url: winner.logo_url || loser.logo_url,
+      description: winner.description || loser.description,
+      tagline: winner.tagline || loser.tagline,
+      games: games.length ? games : winner.games,
+      primary_game: games.length ? games.join(",") : winner.primary_game,
+    });
+  }
+  return [...byName.values()];
+}
+
 export async function listActiveOrganizers(): Promise<Organizer[]> {
   const { data, error } = await supabase
     .from("organizers")
@@ -113,10 +155,12 @@ export async function listActiveOrganizers(): Promise<Organizer[]> {
     console.warn("listActiveOrganizers", error.message);
     return [];
   }
-  return ((data ?? []) as Record<string, unknown>[])
-    .map((r) => mapOrgRow(r))
-    .filter((o): o is Organizer => !!o)
-    .filter((o) => o.status === "active" || o.is_verified);
+  return dedupeOrganizers(
+    ((data ?? []) as Record<string, unknown>[])
+      .map((r) => mapOrgRow(r))
+      .filter((o): o is Organizer => !!o)
+      .filter((o) => o.status === "active" || o.is_verified),
+  );
 }
 
 export async function listAllOrganizers(): Promise<Organizer[]> {
@@ -125,9 +169,11 @@ export async function listAllOrganizers(): Promise<Organizer[]> {
     .select(ORG_SELECT_MIN)
     .order("created_at", { ascending: false })
     .limit(100);
-  return ((data ?? []) as Record<string, unknown>[])
-    .map((r) => mapOrgRow(r))
-    .filter((o): o is Organizer => !!o);
+  return dedupeOrganizers(
+    ((data ?? []) as Record<string, unknown>[])
+      .map((r) => mapOrgRow(r))
+      .filter((o): o is Organizer => !!o),
+  );
 }
 
 export async function getOrganizerById(id: string): Promise<Organizer | null> {

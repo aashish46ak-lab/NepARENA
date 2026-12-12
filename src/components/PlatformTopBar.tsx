@@ -3,7 +3,9 @@
  */
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { MessageCircle, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/useAuth";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { InstallTopButton } from "@/components/InstallFAB";
@@ -23,6 +25,18 @@ export function PlatformTopBar({ onCreatePost, className, showLogo, pageTitle }:
   const [postModalOpen, setPostModalOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isHome = pathname === "/" || pathname === "";
+  const { data: msgUnread = 0 } = useQuery({
+    queryKey: ["topbar_unread", user?.id, pathname],
+    enabled: !!user?.id,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("dm_threads").select("unread_count").eq("user_id", user!.id);
+      return ((data ?? []) as { unread_count?: number | null }[]).reduce(
+        (acc, r) => acc + (Number(r.unread_count) || 0),
+        0,
+      );
+    },
+  });
   const displayLogo = showLogo ?? isHome;
   const showActions = isHome;
 
@@ -83,6 +97,20 @@ export function PlatformTopBar({ onCreatePost, className, showLogo, pageTitle }:
           </div>
 
           <div className="flex min-w-[2.75rem] items-center justify-end gap-1">
+            {user ? (
+              <Link
+                to="/messages"
+                aria-label={msgUnread > 0 ? `Messages, ${msgUnread} unread` : "Messages"}
+                className="relative grid h-10 w-10 place-items-center rounded-full text-foreground/80 transition hover:bg-muted active:scale-95"
+              >
+                <MessageCircle className="h-5 w-5" />
+                {msgUnread > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-background">
+                    {msgUnread > 99 ? "99+" : msgUnread}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
             {showActions && user ? (
               <span data-onboard="notifications" className="inline-flex">
                 <NotificationsBell />

@@ -467,7 +467,7 @@ export function DashboardShell({
 
         {activatedGames.length > 0 ? (
           <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Active game">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Game</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Switch game:</span>
             {activatedGames.map((id) => {
               const g = getGame(id);
               const selected = activeGameId === id;
@@ -476,6 +476,8 @@ export function DashboardShell({
                   key={id}
                   type="button"
                   aria-pressed={selected}
+                  aria-label={`Switch to ${g.name}`}
+                  title={`Switch to ${g.name}`}
                   onClick={() => switchGame(id)}
                   className={cn(
                     "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition",

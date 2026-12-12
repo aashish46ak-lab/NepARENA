@@ -36,7 +36,9 @@ export function PlatformHomePage() {
 
   return (
     <PageShell force="platform" hideChrome>
-      <PlatformTopBar showLogo onCreatePost={user ? () => setPostOpen(true) : undefined} />
+      {/* Desktop homepage has its own 3-column chrome (no top navbar);
+          the top bar still shows on mobile here and on every other page. */}
+      <PlatformTopBar showLogo className="lg:hidden" onCreatePost={user ? () => setPostOpen(true) : undefined} />
       {user && <StreakAssistant />}
 
       <div className="sticky top-0 z-30 border-b border-border bg-background/90 py-2.5 backdrop-blur-xl sm:py-3">
