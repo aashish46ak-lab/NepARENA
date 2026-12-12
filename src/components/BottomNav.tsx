@@ -107,6 +107,9 @@ function SideNavBar({
   userId?: string;
   msgUnread: number;
 }) {
+  // Desktop homepage is navbar-free (its own 3-column chrome instead);
+  // every other page keeps the side rail as before.
+  if (pathname === "/") return null;
   const activeIndex = resolveActiveIndex(pathname);
   return (
     <aside className="pointer-events-none fixed bottom-0 left-0 top-0 z-40 hidden w-20 flex-col items-center justify-center py-6 lg:flex">
