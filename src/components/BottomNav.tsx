@@ -112,7 +112,7 @@ function SideNavBar({
   if (pathname === "/") return null;
   const activeIndex = resolveActiveIndex(pathname);
   return (
-    <aside className="pointer-events-none fixed bottom-0 left-0 top-0 z-40 hidden w-20 flex-col items-center justify-center py-6 lg:flex">
+    <aside className="pointer-events-none fixed bottom-0 right-0 top-0 z-40 hidden w-20 flex-col items-center justify-center py-6 lg:flex">
       <div className="pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-border bg-card/90 p-2 shadow-xl backdrop-blur-md">
         {TABS.map((tab, i) => {
           const active = i === activeIndex;

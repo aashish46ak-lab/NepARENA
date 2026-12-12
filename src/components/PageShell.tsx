@@ -69,7 +69,7 @@ export function PageShell({
   return (
     <div
       className={`min-h-screen flex flex-col bg-background text-foreground transition-[padding] duration-300 ${
-        navVisible && pathname !== "/" ? "lg:pl-24" : ""
+        navVisible && pathname !== "/" ? "lg:pr-24" : ""
       } ${
         mode === "organizer" ? "bg-[image:var(--org-page-bg)]" : ""
       }`}
