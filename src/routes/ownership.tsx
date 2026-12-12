@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { buildSeoHead } from "@/lib/seo";
 import { PageShell } from "@/components/PageShell";
 import { PLATFORM_NAME } from "@/lib/organizers";
-import { Mail, ArrowLeft } from "lucide-react";
+import { Mail, ArrowLeft, MapPin } from "lucide-react";
 
 export const Route = createFileRoute("/ownership")({
   head: () => ({
@@ -47,6 +47,10 @@ function OwnershipPage() {
               <Mail className="h-3.5 w-3.5" />
               aashish46ak@gmail.com
             </a>
+            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <MapPin className="h-3.5 w-3.5" />
+              Itahari, Koshi Province, Nepal
+            </p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Platform creator — system architecture, product vision, development and roadmap for
               NepARENA, the multi-organizer platform hosting tournaments across eFootball, Free Fire,

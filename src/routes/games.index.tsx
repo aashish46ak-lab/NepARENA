@@ -14,7 +14,7 @@ export const Route = createFileRoute("/games/")({
   head: () => ({
     ...buildSeoHead({
       title: "Mini Games",
-      description: "Play football mini-games on NepARENA — penalty, quiz, ranking and more.",
+      description: "Play free football mini-games on NepARENA, built in Itahari Nepal — penalty shootout, daily quiz, blind ranking and more. No install needed.",
       path: "/games",
     }),
   }),

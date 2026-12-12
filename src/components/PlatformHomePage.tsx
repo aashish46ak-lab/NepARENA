@@ -106,6 +106,37 @@ export function PlatformHomePage() {
               <SocialFeed key={`${feedMode}-${feedKey}`} mode={feedMode} />
             </div>
           </section>
+
+          <section className="mt-8 border-t border-border pt-6" aria-label="About NepARENA">
+            <h2 className="text-base font-bold text-foreground sm:text-lg">
+              Esports tournament hosting in Nepal
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              NepARENA is a free online tournament hosting platform built in Itahari, Nepal by{" "}
+              <Link to="/ownership" className="font-medium text-sky-600 hover:underline dark:text-sky-400">
+                Ashish Khadka
+              </Link>
+              . Organizers from across Nepal host eFootball, Free Fire, PUBG/BGMI, MLBB, EA FC,
+              Valorant and Chess tournaments with registration forms, live brackets, standings and
+              manual payment verification — no spreadsheets or scattered group chats.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Players can discover cups on the{" "}
+              <Link to="/tournaments" className="font-medium text-sky-600 hover:underline dark:text-sky-400">
+                tournaments page
+              </Link>
+              , follow their favourite{" "}
+              <Link to="/organizers" className="font-medium text-sky-600 hover:underline dark:text-sky-400">
+                organizers
+              </Link>
+              , register from their phone, and track results, standings and payments in one place.
+              Running your own community?{" "}
+              <Link to="/become-organizer" className="font-medium text-sky-600 hover:underline dark:text-sky-400">
+                Become an organizer
+              </Link>{" "}
+              and launch your first tournament in minutes.
+            </p>
+          </section>
         </div>
 
           <aside className="hidden lg:block">

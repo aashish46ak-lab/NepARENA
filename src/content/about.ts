@@ -12,7 +12,7 @@ export const ABOUT = {
     {
       id: "story",
       title: "How we got here",
-      body: `Like a lot of gaming communities, we started with passion and a messy toolkit — group chats, spreadsheets, and "send me the score on Instagram." It worked until it didn't: missed match times, unclear rules, and arguments with no paper trail.\n\nNepARENA was built to fix that everyday frustration. We're based around the Nepal esports scene and open to players and organizers everywhere who want cleaner competition and clearer tools.`,
+      body: `Like a lot of gaming communities, we started with passion and a messy toolkit — group chats, spreadsheets, and "send me the score on Instagram." It worked until it didn't: missed match times, unclear rules, and arguments with no paper trail.\n\nNepARENA was built to fix that everyday frustration by Ashish Khadka, its creator, from Itahari, Nepal. We're based around the Nepal esports scene and open to players and organizers everywhere who want cleaner competition and clearer tools.`,
     },
     {
       id: "why",

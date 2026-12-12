@@ -35,10 +35,10 @@ export const Route = createFileRoute("/tournaments")({
     ...buildSeoHead({
       title: "Live & Upcoming Esports Tournaments",
       description:
-        "Browse live, upcoming, and completed eFootball and esports tournaments on NepARENA. Register online, follow brackets, and track standings.",
+        "Browse live, upcoming, and completed esports tournaments in Nepal on NepARENA — eFootball, Free Fire, PUBG, Valorant, Chess and more. Register online, follow brackets, and track standings.",
       path: "/tournaments",
       keywords:
-        "efootball tournament, online tournament registration, live brackets, tournament standings, NepARENA tournaments, host tournament",
+        "tournament hosting nepal, esports tournament nepal, efootball tournament, free fire tournament nepal, pubg tournament nepal, valorant tournament, chess tournament online, online tournament registration, live brackets, tournament standings, NepARENA tournaments, host tournament",
     }),
   }),
   component: TournamentsLayout,

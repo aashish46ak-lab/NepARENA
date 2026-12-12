@@ -11,10 +11,10 @@ export const SITE_NAME = "NepARENA";
 
 /** Primary SERP title — tournament hosting + eFootball intent */
 export const SITE_TITLE =
-  "NepARENA – Esports Tournament Hosting | eFootball, Free Fire, PUBG, Valorant";
+  "NepARENA – Esports Tournament Hosting Nepal | eFootball, Free Fire, PUBG";
 
 export const SITE_DESCRIPTION =
-  "Host and join esports tournaments on NepARENA — eFootball, Free Fire, PUBG/BGMI, MLBB, EA FC, Valorant and Chess. Live brackets, standings, registration forms, organizer pages and player profiles. Free to use, made in Nepal.";
+  "Host and join esports tournaments on NepARENA — eFootball, Free Fire, PUBG, Valorant & Chess. Built in Itahari, Nepal by Ashish Khadka. Free to use.";
 
 /** Keyword cluster for homepage & default pages (not a ranking guarantee alone) */
 export const SITE_KEYWORDS = [
@@ -42,11 +42,19 @@ export const SITE_KEYWORDS = [
   "ea fc tournament",
   "competitive gaming platform",
   "online cup registration",
+  "tournament hosting nepal",
+  "best tournament hosting platform nepal",
+  "esports tournament nepal",
+  "host tournament in nepal",
+  "itahari esports",
+  "nepal gaming platform",
 ].join(", ");
 
 export const SITE_OG_IMAGE = `${SITE_URL}/neparena-cover.jpg`;
 export const SITE_LOGO = `${SITE_URL}/neparena-logo.png`;
 export const FOUNDER_NAME = "Ashish Khadka";
+export const FOUNDER_EMAIL = "aashish46ak@gmail.com";
+export const FOUNDER_LOCATION = "Itahari, Koshi Province, Nepal";
 
 export type SeoInput = {
   title?: string;
@@ -145,7 +153,20 @@ export function organizationJsonLd(): string {
     founder: {
       "@type": "Person",
       name: FOUNDER_NAME,
-      email: "aashish46ak@gmail.com",
+      email: FOUNDER_EMAIL,
+      jobTitle: "Founder & Creator",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Itahari",
+        addressRegion: "Koshi Province",
+        addressCountry: "NP",
+      },
+    },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Itahari",
+      addressRegion: "Koshi Province",
+      addressCountry: "NP",
     },
     knowsAbout: [
       "eFootball tournaments",
@@ -159,7 +180,7 @@ export function organizationJsonLd(): string {
       "online brackets",
       "multi-organizer platforms",
     ],
-    areaServed: "Worldwide",
+    areaServed: ["Nepal", "Worldwide"],
     sameAs: [] as string[],
     contactPoint: {
       "@type": "ContactPoint",
